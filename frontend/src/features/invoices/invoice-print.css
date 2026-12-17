@@ -1,0 +1,75 @@
+/*
+ * Bố cục hóa đơn như tờ giấy: màu cố định (nền trắng, chữ đen) và KHÔNG theo theme sáng/tối,
+ * vì đây là bản in. Phần còn lại của app vẫn dùng tokens.
+ */
+.invoice-sheet {
+  --inv-ink: #111827;
+  --inv-muted: #4b5563;
+  --inv-line: #d1d5db;
+  position: relative;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 10mm;
+  background: #fff;
+  color: var(--inv-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  border: 1px solid var(--inv-line);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  max-width: 100%;
+  overflow: hidden;
+}
+.invoice-sheet[data-paper='A4'] { width: 210mm; }
+.invoice-sheet[data-paper='A5'] { width: 148mm; padding: 8mm; font-size: 12px; }
+.invoice-sheet[data-paper='K80'] { width: 80mm; padding: 4mm; font-size: 11px; }
+
+.invoice-sheet h1, .invoice-sheet h2, .invoice-sheet p { margin: 0; }
+.invoice-store { text-align: center; }
+.invoice-store h2 { font-size: 1.5em; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
+.invoice-store p { color: var(--inv-muted); }
+.invoice-title { margin: 10px 0 2px; text-align: center; font-size: 1.35em; font-weight: 800; letter-spacing: 0.04em; }
+.invoice-meta { text-align: center; color: var(--inv-muted); }
+.invoice-meta strong { color: var(--inv-ink); }
+
+.invoice-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; margin: 12px 0; padding: 8px 0; border-top: 1px dashed var(--inv-line); border-bottom: 1px dashed var(--inv-line); }
+.invoice-sheet[data-paper='K80'] .invoice-parties { grid-template-columns: 1fr; }
+.invoice-parties dt { color: var(--inv-muted); font-size: 0.85em; }
+.invoice-parties dd { margin: 0 0 4px; font-weight: 600; }
+
+.invoice-table { width: 100%; border-collapse: collapse; }
+.invoice-table th { padding: 5px 4px; border-bottom: 1.5px solid var(--inv-ink); text-align: left; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.03em; }
+.invoice-table td { padding: 5px 4px; border-bottom: 1px solid var(--inv-line); vertical-align: top; }
+.invoice-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.invoice-table .sub { display: block; color: var(--inv-muted); font-size: 0.85em; }
+.invoice-sheet[data-paper='K80'] .invoice-table .col-index { display: none; }
+
+.invoice-totals { width: 100%; max-width: 70mm; margin: 10px 0 0 auto; }
+.invoice-sheet[data-paper='K80'] .invoice-totals { max-width: none; }
+.invoice-totals div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.invoice-totals dt, .invoice-totals dd { margin: 0; }
+.invoice-totals .note { display: block; color: var(--inv-muted); font-size: 0.8em; }
+.invoice-totals .grand { margin-top: 4px; padding-top: 6px; border-top: 1.5px solid var(--inv-ink); font-size: 1.15em; font-weight: 800; }
+.invoice-totals .debt { font-weight: 700; }
+
+.invoice-payment { margin-top: 10px; padding: 6px 8px; border: 1px solid var(--inv-line); border-radius: 4px; }
+.invoice-payment ul { margin: 2px 0 0; padding-left: 16px; color: var(--inv-muted); }
+
+.invoice-footer { margin-top: 14px; text-align: center; }
+.invoice-footer .thanks { font-weight: 600; }
+.invoice-footer .legal { margin-top: 6px; color: var(--inv-muted); font-size: 0.8em; }
+.invoice-footer .demo { margin-top: 4px; color: #b45309; font-size: 0.8em; font-weight: 700; }
+
+.invoice-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transform: rotate(-24deg); font-size: 4em; font-weight: 800; letter-spacing: 0.08em; color: rgb(185 28 28 / 0.16); border: 0; white-space: nowrap; }
+.invoice-cancelled-note { margin: 8px 0 0; text-align: center; color: #b91c1c; font-weight: 700; }
+
+/* Bản in nằm trong portal gắn vào <body>, ẩn trên màn hình. Khi in: ẩn toàn bộ ứng dụng, chỉ giữ hóa đơn. */
+.invoice-print-portal { display: none; }
+@media print {
+  html, body { background: #fff !important; }
+  #root { display: none !important; }
+  .invoice-print-portal { display: block !important; }
+  .invoice-print-portal .invoice-sheet { width: 100% !important; margin: 0; border: 0; box-shadow: none; padding: 0; }
+  .invoice-table tr, .invoice-totals, .invoice-payment, .invoice-footer { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

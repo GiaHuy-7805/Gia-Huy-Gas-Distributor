@@ -1,0 +1,51 @@
+# Danh sách Use Case
+
+Ưu tiên: **M** = MUST, **S** = SHOULD, **C** = COULD.
+
+| Mã | Use Case | Vai trò | Ưu tiên | Quy tắc liên quan |
+|---|---|---|---|---|
+| UC-01 | Đăng nhập, đăng xuất | Tất cả | M | |
+| UC-02 | Quản lý người dùng và vai trò | ADMIN | M | |
+| UC-03 | Quản lý thương hiệu, loại hàng | ADMIN, MANAGER | M | BR-01 |
+| UC-04 | Quản lý sản phẩm | ADMIN, MANAGER | M | BR-01, 02 |
+| UC-05 | Quản lý khách hàng (nhóm LE/QUAN, hạn mức nợ) | ADMIN, MANAGER, STAFF | M | BR-06, 10 |
+| UC-06 | Thiết lập giá mặc định và giá thỏa thuận | ADMIN | M | BR-07, 08, 25 |
+| UC-07 | Nhập kho | ADMIN, MANAGER | M | BR-03 |
+| UC-08 | Xem tồn kho, điều chỉnh kho | ADMIN, MANAGER | M | BR-03, 04 |
+| UC-09 | Lập đơn hàng (tự áp giá) | STAFF, MANAGER | M | BR-08, 15 |
+| UC-10 | Xử lý vỏ khi bán gas (V1-V4) | STAFF | M | BR-02, 05, 05b |
+| UC-11 | Phân công người giao | STAFF, MANAGER | M | BR-16 |
+| UC-12 | Thanh toán, ghi nợ | STAFF, SHIPPER | M | BR-10, 13 |
+| UC-13 | Hoàn thành đơn, xuất và in hóa đơn | STAFF | M | BR-17, 19 |
+| UC-14 | Thu hồi vỏ đã mượn | STAFF, SHIPPER | M | BR-02 (mục vỏ) |
+| UC-15 | Quản lý danh mục trạng thái vỏ | ADMIN | S | |
+| UC-16 | Thu nợ theo kỳ (khách lẻ) | STAFF, MANAGER | M | BR-11 |
+| UC-17 | Thu nợ theo đơn (khách quán) | STAFF, MANAGER | M | BR-12 |
+| UC-18 | Thông báo nợ đến hạn | Hệ thống | S | BR-14 |
+| UC-19 | Hủy đơn | ADMIN, MANAGER | S | BR-18 |
+| UC-20 | Báo cáo tồn kho, gợi ý nhập hàng | ADMIN, MANAGER | M | BR-22 |
+| UC-21 | Báo cáo doanh thu ngày/tuần/tháng, so sánh | ADMIN, MANAGER | M | BR-23 |
+| UC-22 | Xem nhật ký thao tác | ADMIN | S | BR-24 |
+| UC-23 | Xuất báo cáo Excel | ADMIN, MANAGER | C | |
+| UC-24 | Hoàn cọc vỏ khi khách trả vỏ | ADMIN, MANAGER | M | BR-05b |
+| UC-25 | Xem đơn đã giao trong ngày của mình | SHIPPER | M | BR-16 |
+| UC-26 | Quản lý nhân viên (vào làm, nghỉ việc, đổi vai trò) | ADMIN | M | BR-26 |
+| UC-27 | Cài đặt thông số hệ thống (cọc vỏ, hạn mức, kỳ nợ, tồn tối thiểu...) | ADMIN | M | BR-27, 28 |
+| UC-28 | Bảng giá và lịch sử giá (đổi giá theo ngày hiệu lực) | ADMIN | M | BR-25 |
+| UC-29 | Thông tin cửa hàng và mẫu hóa đơn | ADMIN | S | BR-27 |
+
+## Mẫu mô tả chi tiết (làm cho từng UC trước khi vẽ sơ đồ)
+
+**UC-10 – Xử lý vỏ khi bán gas** (ví dụ)
+
+- Vai trò: STAFF
+- Điều kiện trước: đã chọn khách và sản phẩm có vỏ; còn bình đầy trong kho.
+- Luồng chính:
+  1. Nhân viên chọn khách.
+  2. Hệ thống hiển thị số vỏ khách đang mượn (nếu có).
+  3. Nhân viên chọn tình huống: đổi vỏ / mượn vỏ / mua bình mới / khách mới đã có vỏ.
+  4. Hệ thống tính tiền theo tình huống và giá áp dụng.
+  5. Nhân viên xác nhận; hệ thống ghi nhận vỏ và tồn kho khi hoàn thành đơn.
+- Luồng lỗi: hết bình đầy (BR-04); vỏ khách không đạt yêu cầu (BR-05); vượt hạn mức nợ (BR-10).
+
+Các UC còn lại làm theo cùng mẫu khi bắt đầu module tương ứng.

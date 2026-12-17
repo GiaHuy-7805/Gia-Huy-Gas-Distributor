@@ -1,0 +1,69 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+
+beforeAll(() => { globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } })
+afterEach(() => { cleanup(); vi.resetModules(); vi.unstubAllEnvs() })
+
+const user = (role: string) => ({ id: '1', username: 'u', fullName: 'U', roles: [role], permissions: [], mustChangePassword: false })
+
+describe('route matrix + guard', () => {
+  it('prints matrix and checks guard blocks each role', async () => {
+    vi.stubEnv('VITE_ENFORCE_ROUTE_GUARD', 'true')
+    const { MODULE_ROUTES, canAccessRoute } = await import('../src/app/routes')
+    const rows = MODULE_ROUTES.map((r) => `${r.path.padEnd(14)} ${['ADMIN','MANAGER','STAFF','SHIPPER'].map((role) => (canAccessRoute(user(role) as never, r) ? '✓' : '–')).join(' ')}  ${r.screenCode}`)
+    console.log('\n' + rows.join('\n'))
+    expect(canAccessRoute(null, MODULE_ROUTES[0])).toBe(false)
+    const settings = MODULE_ROUTES.find((r) => r.path === '/settings')!
+    expect(['MANAGER','STAFF','SHIPPER'].some((role) => canAccessRoute(user(role) as never, settings))).toBe(false)
+  })
+
+  it('guard ON: non-admin sees 403 on /settings; admin sees page', async () => {
+    vi.stubEnv('VITE_ENFORCE_ROUTE_GUARD', 'true')
+    const { RequireRole } = await import('../src/features/auth/components/RequireRole')
+    const { AuthContext } = await import('../src/features/auth/authContext')
+    const { MemoryRouter } = await import('react-router-dom')
+    const mk = (role: string) => (
+      <MemoryRouter><AuthContext.Provider value={{ status: 'authenticated', user: user(role) as never, establishSession() {}, clearSession() {} }}>
+        <RequireRole roles={['ADMIN']}><p>SETTINGS OK</p></RequireRole></AuthContext.Provider></MemoryRouter>)
+    render(mk('MANAGER')); expect(screen.getByText('Bạn không có quyền truy cập')).toBeTruthy(); cleanup()
+    render(mk('ADMIN')); expect(screen.getByText('SETTINGS OK')).toBeTruthy()
+  })
+
+  it('guard ON + unauthenticated => redirected to /login; mustChangePassword => /change-password', async () => {
+    vi.stubEnv('VITE_ENFORCE_ROUTE_GUARD', 'true')
+    const { RequireAuth } = await import('../src/features/auth/components/RequireAuth')
+    const { AuthContext } = await import('../src/features/auth/authContext')
+    const { MemoryRouter, Routes, Route } = await import('react-router-dom')
+    const tree = (ctx: object) => (
+      <MemoryRouter initialEntries={['/settings']}><AuthContext.Provider value={ctx as never}><Routes>
+        <Route path="/login" element={<p>LOGIN</p>} /><Route path="/change-password" element={<p>CHANGEPW</p>} />
+        <Route element={<RequireAuth />}><Route path="/settings" element={<p>PAGE</p>} /></Route></Routes></AuthContext.Provider></MemoryRouter>)
+    render(tree({ status: 'unauthenticated', user: null })); expect(screen.getByText('LOGIN')).toBeTruthy(); cleanup()
+    render(tree({ status: 'authenticated', user: { ...user('ADMIN'), mustChangePassword: true } })); expect(screen.getByText('CHANGEPW')).toBeTruthy()
+  })
+
+  it('VITE_USE_MOCK=false: settings load reports NOT_IMPLEMENTED, no fake data', async () => {
+    vi.stubEnv('VITE_USE_MOCK', 'false')
+    const { createMemoryRouter, RouterProvider } = await import('react-router-dom')
+    const { SettingsPage } = await import('../src/features/settings/pages/SettingsPage')
+    render(<RouterProvider router={createMemoryRouter([{ path: '/settings', element: <SettingsPage /> }], { initialEntries: ['/settings'] })} />)
+    expect(await screen.findByText(/Chức năng này chưa được hỗ trợ/, undefined, { timeout: 3000 })).toBeTruthy()
+    expect(screen.queryByText('Đang xem dữ liệu demo')).toBeNull()
+    expect(screen.queryByLabelText(/Tên cửa hàng/)).toBeNull()
+  })
+
+  it('auth service: mock trả token, live gọi /api/auth/login', async () => {
+    vi.resetModules(); vi.stubEnv('VITE_USE_MOCK', 'true')
+    const mock = (await import('../src/features/auth/services/authService')).authService
+    await expect(mock.login({ username: 'ltc', password: 'Demo@1234' })).resolves.toHaveProperty('accessToken')
+
+    vi.resetModules(); vi.stubEnv('VITE_USE_MOCK', 'false')
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, code: 'OK', message: 'm', data: { accessToken: 'a' } })))
+    vi.stubGlobal('fetch', fetchMock)
+    const live = (await import('../src/features/auth/services/authService')).authService
+    await expect(live.login({ username: 'a', password: 'b' })).resolves.toEqual({ accessToken: 'a' })
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/auth/login')
+    vi.unstubAllGlobals()
+  })
+})

@@ -1,0 +1,27 @@
+# Khảo sát nghiệp vụ – Cửa hàng Gas Gia Huy
+
+## 1. Kết quả khảo sát
+
+| # | Chủ đề | Câu trả lời |
+|---|---|---|
+| 1 | Mặt hàng | Gas (bình lớn, bình nhỏ), gạo, nước. Thương hiệu do admin tự tạo qua CRUD, hiển thị lên giao diện. |
+| 2 | Vỏ bình | Khách cũ đổi vỏ cũ lấy bình đầy. Có trường hợp khách mượn vỏ nên phải theo dõi vỏ đã thu hồi hay chưa. Admin được thêm trạng thái vỏ. Khách mới thì mua bình kèm vỏ, nhưng có trường hợp khách mới đã có sẵn vỏ. |
+| 3 | Giá | Hộ gia đình, ở riêng: giá mặc định. Quán ăn, nấu bán mua nhiều trong tháng: giá thấp hơn theo thỏa thuận, hệ thống tự áp giá khi ra hóa đơn. |
+| 4 | Công nợ | Có cho nợ, tùy khách. Khách bán lẻ: thu nợ theo kỳ. Khách quán: thu theo từng đơn. Đến hạn thì nhắc trong thông báo. |
+| 5 | Giao hàng | Do nhân viên giao hàng, có phân công người giao. Không cần theo dõi trạng thái giao. |
+| 6 | Báo cáo | Tồn kho (để cân nhắc nhập hàng); doanh thu ngày/tuần/tháng để so sánh. |
+
+## 2. Giả định đang áp dụng (cần xác nhận)
+
+- A1. "Nước" là nước đóng chai/thùng bán thường, **không có vỏ thu hồi**. Nếu là bình 20L có vỏ thì áp dụng như vỏ gas.
+- A2. Gạo bán theo kg hoặc bao, **chỉ trừ tồn kho**, không có vỏ.
+- A4. Thông báo nhắc nợ trong phiên bản 1.0 chỉ là **thông báo trong ứng dụng** (chuông trên giao diện), chưa gửi SMS/Zalo.
+- A5. Tiền tệ VND, số nguyên, không có số lẻ.
+
+## 3. Các điểm đã chốt (27/10/2026)
+
+1. **Cọc vỏ:** khách mới đặt cọc và được hoàn khi trả vỏ (BR-05b).
+2. **Vỏ khác thương hiệu:** nhận bình thường; thương hiệu chỉ dùng để nhập hàng và theo dõi tồn kho (BR-05).
+3. **Nhân viên giao hàng:** có tài khoản, xem được đơn đã giao trong ngày của mình để đối chiếu (BR-16).
+4. **Kỳ thu nợ khách lẻ:** không quá 30 ngày, thương lượng theo từng khách (BR-11).
+5. **Giá cho quán:** tính theo từng khách (BR-07).

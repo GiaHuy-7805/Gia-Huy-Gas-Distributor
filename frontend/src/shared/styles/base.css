@@ -1,0 +1,100 @@
+/* Global reset and accessibility defaults. Visual values come from tokens.css. */
+:root *,
+:root *::before,
+:root *::after {
+  border-color: hsl(var(--border));
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: hsl(var(--primary) / 0.16);
+  color: hsl(var(--foreground));
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-color: hsl(var(--border)) transparent;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  width: var(--space-2);
+  height: var(--space-2);
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-full);
+  background: hsl(var(--border));
+  background-clip: padding-box;
+}
+
+/*
+ * In hóa đơn: chỉ in vùng [data-print-area] (hộp thoại hóa đơn), ẩn toàn bộ phần còn lại.
+ * Phần tử có class .no-print (nút, tiêu đề hộp thoại) không in.
+ */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  [data-print-area],
+  [data-print-area] * {
+    visibility: visible !important;
+  }
+
+  [data-print-area] {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    transform: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  [data-print-area] .no-print,
+  [data-print-area] > button {
+    display: none !important;
+  }
+}

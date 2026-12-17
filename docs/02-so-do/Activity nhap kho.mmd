@@ -1,0 +1,10 @@
+flowchart TD
+  A([Bắt đầu: hàng về]) --> B[Chọn sản phẩm, thương hiệu, số lượng nhập]
+  B --> C{Hàng có vỏ?}
+  C -- Có --> D[Ghi nhận bình đầy +N; nếu đổi vỏ với nhà cung cấp thì vỏ rỗng -N]
+  C -- Không --> E[Ghi nhận tồn +N]
+  D & E --> F[Tạo dòng phát sinh kho và nhật ký]
+  F --> G{Tồn vượt mức tối thiểu?}
+  G -- Có --> H[Gỡ cảnh báo thiếu hàng]
+  G -- Không --> I[Vẫn hiển thị cảnh báo gợi ý nhập thêm]
+  H & I --> Z([Kết thúc])

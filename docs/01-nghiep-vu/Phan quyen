@@ -1,0 +1,45 @@
+# Actor và ma trận phân quyền
+
+## 1. Actor
+
+| Vai trò | Mô tả |
+|---|---|
+| ADMIN | Chủ cửa hàng. Toàn quyền, cấu hình danh mục, giá, người dùng. |
+| MANAGER | Quản lý. Điều hành kho, khách hàng, công nợ, xem báo cáo. |
+| STAFF | Nhân viên bán hàng. Lập đơn, thu tiền, in hóa đơn. |
+| SHIPPER | Nhân viên giao hàng. Được phân công đơn, xác nhận thu vỏ, thu tiền khi giao. |
+
+## 2. Ma trận
+
+Ký hiệu: **X** xem, **T** thêm, **S** sửa, **H** hủy/xóa, **–** không có quyền. (*) = chỉ trên dữ liệu của mình.
+
+| Chức năng | ADMIN | MANAGER | STAFF | SHIPPER |
+|---|---|---|---|---|
+| Người dùng, vai trò | X T S H | – | – | – |
+| Nhân viên (vào làm, nghỉ việc) | X T S | X | – | – |
+| Cài đặt thông số hệ thống | X T S | – | – | – |
+| Bảng giá, lịch sử giá | X T S | X | X | – |
+| Thông tin cửa hàng, mẫu hóa đơn | X T S | – | – | – |
+| Thương hiệu, loại hàng | X T S H | X T S | X | – |
+| Sản phẩm | X T S H | X T S | X | – |
+| Nhóm khách, bảng giá, giá thỏa thuận | X T S H | X | X | – |
+| Khách hàng | X T S H | X T S | X T S | X (*) |
+| Nhập kho, điều chỉnh kho | X T S H | X T S | – | – |
+| Xem tồn kho | X | X | X | – |
+| Danh mục trạng thái vỏ | X T S H | X | X | – |
+| Theo dõi vỏ (mượn, thu hồi) | X T S | X T S | X T S | X S (*) |
+| Đơn hàng | X T S H | X T S H | X T S | X (*) |
+| Phân công giao hàng | X T S | X T S | X T | – |
+| Thanh toán, thu nợ | X T S | X T S | X T | X T (*) |
+| Hoàn cọc vỏ | X T | X T | X | – |
+| Xem đơn giao trong ngày | X | X | – | X (*) |
+| Hóa đơn, in | X T | X T | X T | X (*) |
+| Thông báo nhắc nợ | X | X | X | – |
+| Báo cáo doanh thu, tồn kho | X | X | – | – |
+| Nhật ký thao tác | X | – | – | – |
+
+## 3. Nguyên tắc
+
+- Quyền được kiểm tra ở **backend**; giao diện chỉ ẩn/hiện menu cho gọn.
+- Chỉ ADMIN được sửa giá, thông số hệ thống, hồ sơ nhân viên, giá thỏa thuận, hạn mức nợ và danh mục trạng thái vỏ.
+- Hủy đơn đã hoàn thành: chỉ ADMIN, MANAGER.

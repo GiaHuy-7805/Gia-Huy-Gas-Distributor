@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Wireframe Tiệm</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,Helvetica,sans-serif;background:#e9e9e9;color:#333;font-size:14px;padding:24px}
+  .label{font-size:13px;color:#666;margin:0 0 6px 2px}
+  .frame{width:1280px;height:800px;background:#fff;border:2px solid #888;margin-bottom:36px;position:relative;overflow:hidden}
+  .box{border:1.5px solid #999;background:#f5f5f5;border-radius:4px}
+  .ph{background:#ddd;border:1.5px dashed #999;color:#777;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #555;background:#ddd;border-radius:4px;padding:9px 16px;font-weight:bold}
+  .btn.pri{background:#555;color:#fff}
+  .input{border:1.5px solid #999;background:#fff;border-radius:4px;height:38px;padding:9px 10px;color:#999;width:100%}
+  .note{position:absolute;background:#fff3b0;border:1px solid #c9b200;font-size:12px;padding:4px 7px;border-radius:3px;max-width:230px;z-index:5}
+  /* login */
+  .login{display:flex;align-items:center;justify-content:center;height:100%;background:#f0f0f0}
+  .login .card{width:420px;padding:36px;background:#fff;border:1.5px solid #999;border-radius:6px}
+  .login h1{font-size:26px;margin:14px 0 4px;text-align:center}
+  .login p.sub{text-align:center;color:#777;margin-bottom:22px}
+  .field{margin-bottom:16px}.field label{display:block;margin-bottom:5px;font-weight:bold;font-size:13px}
+  .err{color:#a33;font-size:12px;margin-top:4px}
+  /* layout */
+  .app{display:flex;height:100%}
+  .side{width:230px;background:#e4e4e4;border-right:1.5px solid #999;padding:14px 10px}
+  .logo{height:44px;margin-bottom:14px}
+  .menu div{padding:10px 12px;border-radius:4px;margin-bottom:3px;font-size:14px}
+  .menu div.on{background:#555;color:#fff;font-weight:bold}
+  .menu .grp{font-size:11px;color:#777;padding:12px 12px 4px;text-transform:uppercase}
+  .main{flex:1;display:flex;flex-direction:column;background:#fafafa}
+  .head{height:56px;border-bottom:1.5px solid #999;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+  .head .r{display:flex;align-items:center;gap:18px}
+  .bell{position:relative;width:34px;height:34px;border:1.5px solid #888;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .bell.on{background:#555;color:#fff;border-color:#555}
+  .bell.gear{font-size:18px}
+  .bell b{position:absolute;top:-6px;right:-6px;background:#555;color:#fff;border-radius:10px;font-size:10px;padding:1px 5px}
+  .content{padding:20px 24px;flex:1;overflow:hidden}
+  .crumb{color:#777;font-size:12px;margin-bottom:6px}
+  h2{font-size:21px;margin-bottom:14px}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .stat{padding:14px 16px;background:#fff}
+  .stat .t{font-size:12px;color:#666}.stat .v{font-size:26px;font-weight:bold;margin:6px 0 2px}.stat .s{font-size:12px;color:#777}
+  .two{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px}
+  .panel{background:#fff;padding:14px 16px}
+  .panel h3{font-size:14px;margin-bottom:10px}
+  .bars{display:flex;align-items:flex-end;gap:14px;height:150px;padding:0 6px;border-bottom:1.5px solid #999}
+  .bars i{flex:1;background:#bbb;border:1.5px solid #888;display:block}
+  .bars i.today{background:#666}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid #ccc;padding:7px 6px;text-align:left}
+  th{background:#eee;font-size:12px}
+  .tag{border:1px solid #888;border-radius:10px;padding:1px 8px;font-size:11px;background:#eee}
+  .tag.warn{background:#ddd;font-weight:bold}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .qa{display:flex;gap:10px;margin-bottom:14px}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. ĐĂNG NHẬP ============ -->
+<div class="label">WF-01 · Đăng nhập (UC-01)</div>
+<div class="frame" id="wf01">
+  <div class="login">
+    <div class="card">
+      <div class="ph" style="width:70px;height:70px;margin:0 auto;border-radius:50%">Logo</div>
+      <h1>Tiệm</h1>
+      <p class="sub">Quản lý bán hàng gas Gia Huy</p>
+      <div class="field"><label>Tên đăng nhập</label><div class="input">nhập tên đăng nhập</div></div>
+      <div class="field"><label>Mật khẩu</label><div class="input">••••••••  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[hiện]</div>
+        <div class="err">Sai tên đăng nhập hoặc mật khẩu (thông báo lỗi từ server hiện ở đây)</div></div>
+      <div class="btn pri" style="width:100%;padding:12px">Đăng nhập</div>
+    </div>
+  </div>
+  <div class="note" style="left:30px;top:30px">Nút chuyển trạng thái "Đang đăng nhập..." khi gọi API. Validate: không để trống.</div>
+  <div class="note" style="right:30px;top:30px">Đăng nhập xong → vào Trang chủ (WF-03). Chưa đăng nhập vào URL khác → quay về trang này.</div>
+</div>
+
+<!-- ============ 2. KHUNG CHÍNH ============ -->
+<div class="label">WF-02 · Khung chính (layout dùng chung cho mọi trang sau đăng nhập)</div>
+<div class="frame" id="wf02">
+  <div class="app">
+    <div class="side">
+      <div class="logo ph">Logo · Tiệm</div>
+      <div class="menu">
+        <div class="on">Trang chủ</div>
+        <div class="grp">Bán hàng</div>
+        <div>Tạo đơn mới</div><div>Danh sách đơn</div><div>Giao hàng</div>
+        <div class="grp">Danh mục</div>
+        <div>Khách hàng</div><div>Sản phẩm</div><div>Thương hiệu, loại hàng</div>
+        <div class="grp">Kho và công nợ</div>
+        <div>Kho</div><div>Vỏ bình</div><div>Công nợ</div>
+        <div class="grp">Quản trị</div>
+        <div>Báo cáo</div><div>Người dùng</div><div>Nhật ký</div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="head">
+        <div class="input" style="width:320px;height:32px;padding:6px 10px">Tìm nhanh khách, đơn, sản phẩm...</div>
+        <div class="r">
+          <div class="bell">🔔<b>3</b></div><div class="bell gear" title="Cài đặt">⚙</div>
+          <div>Gia Huy <span class="tag">ADMIN</span></div>
+          <div class="btn" style="padding:6px 12px">Đăng xuất ▾</div>
+        </div>
+      </div>
+      <div class="content">
+        <div class="crumb">Trang chủ / Khu vực nội dung</div>
+        <h2>Tiêu đề trang</h2>
+        <div class="ph" style="height:480px">Nội dung từng module hiển thị ở đây</div>
+      </div>
+    </div>
+  </div>
+  <div class="note" style="left:244px;bottom:14px">Menu chỉ hiện mục người dùng có quyền (xem bảng menu theo vai trò). Backend vẫn kiểm tra quyền.</div>
+  <div class="note" style="right:20px;bottom:14px">Chuông: nợ đến hạn, tồn kho thấp. ⚙ Cài đặt (chỉ ADMIN) nằm cạnh đăng xuất, có ở mọi trang.</div>
+</div>
+
+<!-- ============ 3. TRANG CHỦ ============ -->
+<div class="label">WF-03 · Trang chủ (Dashboard) — bản cho ADMIN, MANAGER</div>
+<div class="frame" id="wf03">
+  <div class="app">
+    <div class="side">
+      <div class="logo ph">Logo · Tiệm</div>
+      <div class="menu">
+        <div class="on">Trang chủ</div>
+        <div class="grp">Bán hàng</div>
+        <div>Tạo đơn mới</div><div>Danh sách đơn</div><div>Giao hàng</div>
+        <div class="grp">Danh mục</div>
+        <div>Khách hàng</div><div>Sản phẩm</div><div>Thương hiệu, loại hàng</div>
+        <div class="grp">Kho và công nợ</div>
+        <div>Kho</div><div>Vỏ bình</div><div>Công nợ</div>
+        <div class="grp">Quản trị</div>
+        <div>Báo cáo</div><div>Người dùng</div><div>Nhật ký</div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="head">
+        <div style="font-weight:bold">Xin chào, Gia Huy</div>
+        <div class="r"><div class="bell">🔔<b>3</b></div><div class="bell gear" title="Cài đặt">⚙</div><div>Gia Huy <span class="tag">ADMIN</span></div><div class="btn" style="padding:6px 12px">Đăng xuất ▾</div></div>
+      </div>
+      <div class="content">
+        <div class="crumb">Trang chủ</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2>Tổng quan hôm nay</h2>
+          <div class="qa"><div class="btn pri">+ Tạo đơn mới</div><div class="btn">Nhập kho</div></div>
+        </div>
+        <div class="cards">
+          <div class="box stat"><div class="t">Doanh thu hôm nay</div><div class="v">12.450.000đ</div><div class="s">▲ 8% so với hôm qua</div></div>
+          <div class="box stat"><div class="t">Số đơn hôm nay</div><div class="v">38</div><div class="s">Đã giao: 25 · Tại quầy: 13</div></div>
+          <div class="box stat"><div class="t">Tồn bình đầy / Vỏ rỗng</div><div class="v">64 / 21</div><div class="s">2 loại dưới mức tối thiểu</div></div>
+          <div class="box stat"><div class="t">Nợ đến hạn / quá hạn</div><div class="v">5 khách</div><div class="s">Tổng: 6.200.000đ</div></div>
+        </div>
+        <div class="two">
+          <div class="box panel">
+            <h3>Doanh thu 7 ngày gần nhất &nbsp;<span class="tag">Ngày</span> <span class="tag">Tuần</span> <span class="tag">Tháng</span></h3>
+            <div class="bars"><i style="height:55%"></i><i style="height:70%"></i><i style="height:48%"></i><i style="height:82%"></i><i style="height:64%"></i><i style="height:73%"></i><i class="today" style="height:78%"></i></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:#777;margin-top:4px;padding:0 6px"><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span><span>T2</span><span>Hôm nay</span></div>
+            <div style="font-size:12px;color:#777;margin-top:6px">So sánh với kỳ trước: tuần này ▲ 5%, tháng này ▼ 2%</div>
+          </div>
+          <div class="box panel">
+            <h3>Cảnh báo tồn kho thấp (gợi ý nhập hàng)</h3>
+            <table><tr><th>Sản phẩm</th><th>Tồn</th><th>Tối thiểu</th></tr>
+              <tr><td>Gas lớn · Hãng A</td><td><span class="tag warn">8</span></td><td>15</td></tr>
+              <tr><td>Gas nhỏ · Hãng B</td><td><span class="tag warn">12</span></td><td>20</td></tr>
+              <tr><td>Gạo 10kg</td><td>40</td><td>20</td></tr>
+              <tr><td>Nước thùng</td><td>55</td><td>30</td></tr></table>
+          </div>
+        </div>
+        <div class="three">
+          <div class="box panel"><h3>Nợ đến hạn</h3>
+            <table><tr><th>Khách</th><th>Hạn</th><th>Số tiền</th></tr>
+              <tr><td>Quán Cơm Ba</td><td>Hôm nay</td><td>1.800.000</td></tr>
+              <tr><td>Chị Lan (lẻ)</td><td>Quá 2 ngày</td><td>650.000</td></tr>
+              <tr><td>Quán Phở 24</td><td>Mai</td><td>2.400.000</td></tr></table></div>
+          <div class="box panel"><h3>Vỏ đang mượn chưa thu hồi</h3>
+            <table><tr><th>Khách</th><th>Số vỏ</th><th>Từ ngày</th></tr>
+              <tr><td>Anh Minh</td><td>1</td><td>12/10</td></tr>
+              <tr><td>Quán Cơm Ba</td><td>3</td><td>05/10</td></tr>
+              <tr><td>Chị Hoa</td><td>1</td><td>20/10</td></tr></table></div>
+          <div class="box panel"><h3>Đơn gần đây</h3>
+            <table><tr><th>Mã</th><th>Khách</th><th>Tiền</th></tr>
+              <tr><td>HD-0138</td><td>Anh Tuấn</td><td>420.000</td></tr>
+              <tr><td>HD-0137</td><td>Quán Phở 24</td><td>2.400.000</td></tr>
+              <tr><td>HD-0136</td><td>Chị Hoa</td><td>210.000</td></tr></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="note" style="left:244px;bottom:14px">Số liệu thật gắn ở cuối (khi có Order và Report). Giai đoạn đầu dùng dữ liệu giả.</div>
+</div>
+
+
+<!-- ============ 4. CÀI ĐẶT ============ -->
+<div class="label">WF-04 · Cài đặt (UC-26, 27, 28, 29) — chỉ ADMIN</div>
+<div class="frame" id="wf04">
+  <div class="app">
+    <div class="side">
+      <div class="logo ph">Logo · Tiệm</div>
+      <div class="menu">
+        <div>Trang chủ</div>
+        <div class="grp">Bán hàng</div>
+        <div>Tạo đơn mới</div><div>Danh sách đơn</div><div>Giao hàng</div>
+        <div class="grp">Danh mục</div>
+        <div>Khách hàng</div><div>Sản phẩm</div><div>Thương hiệu, loại hàng</div>
+        <div class="grp">Kho và công nợ</div>
+        <div>Kho</div><div>Vỏ bình</div><div>Công nợ</div>
+        <div class="grp">Quản trị</div>
+        <div>Báo cáo</div><div>Người dùng</div><div>Nhật ký</div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="head"><div style="font-weight:bold">Cài đặt</div>
+        <div class="r"><div class="bell">🔔<b>3</b></div><div class="bell gear on" title="Cài đặt">⚙</div><div>Gia Huy <span class="tag">ADMIN</span></div><div class="btn" style="padding:6px 12px">Đăng xuất ▾</div></div></div>
+      <div class="content">
+        <div class="crumb">Quản trị / Cài đặt</div>
+        <div style="display:flex;gap:6px;margin-bottom:14px;border-bottom:1.5px solid #999">
+          <div class="btn" style="border-bottom:none;border-radius:4px 4px 0 0">Cửa hàng</div>
+          <div class="btn" style="border-bottom:none;border-radius:4px 4px 0 0">Bảng giá</div>
+          <div class="btn pri" style="border-bottom:none;border-radius:4px 4px 0 0">Nhân viên</div>
+          <div class="btn" style="border-bottom:none;border-radius:4px 4px 0 0">Thông số hệ thống</div>
+          <div class="btn" style="border-bottom:none;border-radius:4px 4px 0 0">Danh mục</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="display:flex;gap:8px"><span class="tag warn">Đang làm (6)</span><span class="tag">Đã nghỉ (2)</span><span class="tag">Tất cả</span></div>
+          <div class="btn pri">+ Thêm nhân viên</div>
+        </div>
+        <div class="box panel" style="padding:8px 12px">
+          <table><tr><th>Họ tên</th><th>Vai trò</th><th>Tài khoản</th><th>Vào làm</th><th>Trạng thái</th><th>Thao tác</th></tr>
+            <tr><td>Nguyễn Văn A</td><td>STAFF</td><td>nva</td><td>01/03/2026</td><td><span class="tag warn">Đang làm</span></td><td>Sửa · Đổi vai trò · Khóa · <b>Cho nghỉ việc</b></td></tr>
+            <tr><td>Trần Văn B</td><td>SHIPPER</td><td>tvb</td><td>15/05/2026</td><td><span class="tag warn">Đang làm</span></td><td>Sửa · Đổi vai trò · Khóa · <b>Cho nghỉ việc</b></td></tr>
+            <tr><td>Lê Thị C</td><td>MANAGER</td><td>ltc</td><td>10/01/2025</td><td><span class="tag warn">Đang làm</span></td><td>Sửa · Đổi vai trò · Khóa · <b>Cho nghỉ việc</b></td></tr>
+            <tr><td style="color:#888">Phạm Văn D</td><td style="color:#888">SHIPPER</td><td style="color:#888">pvd (đã khóa)</td><td style="color:#888">02/02/2025</td><td><span class="tag">Đã nghỉ 30/09/2026</span></td><td><b>Mở lại</b> · Xem lịch sử</td></tr>
+          </table>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">
+          <div class="box panel"><h3>Tab Bảng giá (xem trước)</h3>
+            <table><tr><th>Sản phẩm</th><th>Giá hiện tại</th><th>Giá mới</th><th>Áp dụng từ</th></tr>
+              <tr><td>Gas lớn · Hãng A</td><td>450.000</td><td>465.000</td><td>01/11/2026</td></tr>
+              <tr><td>Gas nhỏ · Hãng B</td><td>210.000</td><td>—</td><td>—</td></tr></table>
+            <div style="font-size:12px;color:#777;margin-top:6px">Nút "Xem lịch sử giá" cho từng sản phẩm. Giá thỏa thuận theo khách chỉnh ở trang Khách hàng.</div></div>
+          <div class="box panel"><h3>Tab Thông số hệ thống (xem trước)</h3>
+            <table><tr><th>Thông số</th><th>Giá trị</th></tr>
+              <tr><td>Tiền cọc vỏ · bình lớn / nhỏ</td><td>[ 1.200.000 ] / [ 600.000 ]</td></tr>
+              <tr><td>Hạn mức nợ mặc định</td><td>[ 2.000.000 ]</td></tr>
+              <tr><td>Kỳ thu nợ mặc định (tối đa 30 ngày)</td><td>[ 30 ] ngày</td></tr>
+              <tr><td>Nhắc nợ trước hạn</td><td>[ 2 ] ngày</td></tr></table>
+            <div class="btn pri" style="margin-top:8px;padding:6px 12px">Lưu thay đổi</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="note" style="right:20px;top:68px">Cho nghỉ việc: khóa đăng nhập, bỏ khỏi danh sách chọn người giao/bán, giữ lịch sử. Có hộp xác nhận.</div>
+  <div class="note" style="left:244px;bottom:12px">Mọi thay đổi giá và thông số ghi nhật ký (cũ, mới, người đổi). Chỉ ADMIN thấy biểu tượng ⚙ này.</div>
+</div>
+
+</body>
+</html>

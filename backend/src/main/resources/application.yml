@@ -8,13 +8,13 @@ spring:
     password: ${DB_PASSWORD:tiem_dev_123}
 
   jpa:
-    hibernate:
-      ddl-auto: validate
     open-in-view: false
+    hibernate:
+      ddl-auto: validate        # Schema do Flyway quản lý, Hibernate chỉ kiểm tra khớp
     properties:
       hibernate:
         jdbc:
-          time_zone: UTC
+          time_zone: UTC        # Luôn UTC. KHÔNG dùng Asia/Saigon (Postgres không nhận)
 
   flyway:
     enabled: true
@@ -22,3 +22,14 @@ spring:
 
 server:
   port: 8080
+
+app:
+  jwt:
+    # Bản dev. Khi triển khai thật phải đặt biến môi trường JWT_SECRET (>= 32 ký tự, ngẫu nhiên).
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    access-ttl-minutes: 15
+    refresh-ttl-days: 7
+    issuer: tiem-backend
+  cors:
+    allowed-origins:
+      - http://localhost:5173

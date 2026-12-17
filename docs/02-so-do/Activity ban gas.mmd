@@ -1,0 +1,24 @@
+flowchart TD
+  A([Bắt đầu: khách cần mua gas]) --> B[Chọn hoặc tạo khách hàng]
+  B --> C[Chọn sản phẩm và số lượng]
+  C --> D{Còn đủ bình đầy?}
+  D -- Không --> D1[Báo hết hàng, kết thúc hoặc đổi sản phẩm] --> Z([Kết thúc])
+  D -- Có --> E[Hệ thống tự áp giá: giá thỏa thuận nếu có, ngược lại giá mặc định]
+  E --> F{Tình huống vỏ}
+  F -- V1 Đổi vỏ --> V1[Thu vỏ rỗng, tiền = giá gas]
+  F -- V2 Mượn vỏ --> V2[Ghi nợ vỏ +1, tiền = giá gas]
+  F -- V3 Khách mới chưa có vỏ --> V3[Thu giá gas + tiền cọc vỏ]
+  F -- V4 Khách mới có vỏ --> G{Vỏ còn dùng được?}
+  G -- Có --> V4[Nhận vỏ, không cọc, tiền = giá gas]
+  G -- Không --> V3
+  G -- Chưa mang theo --> V2
+  V1 & V2 & V3 & V4 --> H{Giao tận nơi?}
+  H -- Có --> H1[Chọn nhân viên giao] --> I
+  H -- Không --> I{Thanh toán}
+  I -- Trả đủ --> J[Ghi nhận thanh toán]
+  I -- Nợ --> K{Trong hạn mức nợ?}
+  K -- Không --> K1[ADMIN hoặc MANAGER duyệt hoặc thu thêm] --> J
+  K -- Có --> K2[Ghi công nợ theo kỳ hoặc theo đơn] --> L
+  J --> L[Hoàn thành đơn: trừ tồn, cập nhật vỏ, ghi doanh thu]
+  L --> M[Xuất và in hóa đơn]
+  M --> Z

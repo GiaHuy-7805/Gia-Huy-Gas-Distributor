@@ -1,0 +1,55 @@
+# Wireframe – Danh sách màn hình
+
+Các wireframe đã vẽ: `WF-01-dang-nhap.png`, `WF-02-khung-chinh.png`, `WF-03-trang-chu.png`, `WF-04-cai-dat.png` (nguồn: `wireframe.html`).
+
+## 1. Menu theo vai trò (dùng cho khung chính WF-02)
+
+| Mục menu | ADMIN | MANAGER | STAFF | SHIPPER |
+|---|---|---|---|---|
+| Trang chủ | ✓ (đầy đủ) | ✓ (đầy đủ) | ✓ (rút gọn) | ✓ (đơn giao hôm nay) |
+| Tạo đơn mới | ✓ | ✓ | ✓ | – |
+| Danh sách đơn | ✓ | ✓ | ✓ | ✓ (đơn của mình) |
+| Giao hàng | ✓ | ✓ | ✓ | ✓ (đơn của mình) |
+| Khách hàng | ✓ | ✓ | ✓ | – |
+| Sản phẩm | ✓ | ✓ | xem | – |
+| Thương hiệu, loại hàng | ✓ | ✓ | xem | – |
+| Kho | ✓ | ✓ | xem | – |
+| Vỏ bình | ✓ | ✓ | ✓ | ✓ (thu hồi) |
+| Công nợ | ✓ | ✓ | ✓ | – |
+| Báo cáo | ✓ | ✓ | – | – |
+| Người dùng | ✓ | – | – | – |
+| Nhật ký | ✓ | – | – | – |
+| Cài đặt | ✓ | – | – | – |
+
+## 2. Trang chủ theo vai trò
+
+- **ADMIN, MANAGER:** như WF-03 (doanh thu, số đơn, tồn kho, nợ đến hạn, biểu đồ, cảnh báo tồn thấp).
+- **STAFF:** bỏ biểu đồ doanh thu và báo cáo; giữ nút "Tạo đơn mới", đơn gần đây, nợ đến hạn, vỏ đang mượn.
+- **SHIPPER:** chỉ gồm danh sách và số lượng đơn mình đã giao trong ngày, tổng tiền đã thu, vỏ đã thu hồi (UC-25).
+
+## 3. Màn hình các module (vẽ khi tới lượt từng module)
+
+Mỗi module có ba loại màn: **Danh sách** (tìm kiếm, lọc, phân trang), **Thêm/Sửa**, **Chi tiết**.
+
+| Mã | Module | Màn hình đặc thù cần lưu ý |
+|---|---|---|
+| WF-04 | **Cài đặt** (đã vẽ) | Tab: Cửa hàng, Bảng giá, Nhân viên, Thông số, Danh mục |
+| WF-04a | Người dùng | Gán vai trò; khóa/mở tài khoản (nằm trong tab Nhân viên) |
+| WF-05 | Thương hiệu, loại hàng | CRUD đơn giản |
+| WF-06 | Sản phẩm | Cờ "có vỏ", giá mặc định, mức tồn tối thiểu |
+| WF-07 | Khách hàng | Nhóm LE/QUAN, hạn mức nợ, kỳ thu nợ, **giá thỏa thuận theo sản phẩm**, số vỏ đang mượn, tiền cọc |
+| WF-08 | Kho | Nhập kho; tồn bình đầy và vỏ rỗng; lịch sử phát sinh |
+| WF-09 | Tạo đơn (màn phức tạp nhất) | Chọn khách, thêm hàng, **chọn tình huống vỏ V1-V4**, tự áp giá, chọn người giao, thanh toán hoặc ghi nợ |
+| WF-10 | Danh sách và chi tiết đơn | Hủy đơn (có lý do) |
+| WF-11 | Vỏ bình | Danh sách vỏ đang mượn, thu hồi vỏ, hoàn cọc, danh mục trạng thái vỏ |
+| WF-12 | Công nợ | Thu nợ theo kỳ (khách lẻ), theo đơn (khách quán), danh sách đến hạn |
+| WF-13 | Hóa đơn | Xem trước, xuất PDF, in |
+| WF-14 | Báo cáo | Doanh thu ngày/tuần/tháng so sánh kỳ trước; tồn kho |
+| WF-15 | Nhật ký | Lọc theo người, thao tác, thời gian |
+| WF-16 | Trang phụ | 403, 404, lỗi hệ thống |
+
+## 4. Quy ước giao diện
+
+- Lỗi nhập liệu hiện dưới ô nhập; lỗi hệ thống hiện thông báo nổi (toast).
+- Tiền hiển thị dạng `1.234.000đ`, không có số lẻ.
+- Hành động nguy hiểm (hủy đơn, hoàn cọc, khóa tài khoản) luôn có hộp xác nhận.

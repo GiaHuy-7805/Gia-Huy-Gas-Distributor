@@ -1,0 +1,98 @@
+# Business rules – Gas Gia Huy
+
+## 1. Mặt hàng và kho
+
+- **BR-01.** Mỗi sản phẩm thuộc một loại (Gas lớn, Gas nhỏ, Gạo, Nước) và một thương hiệu. Loại và thương hiệu do ADMIN tạo bằng CRUD. Thương hiệu phục vụ nhập hàng và theo dõi tồn kho.
+- **BR-02.** Sản phẩm có cờ `co_vo` (có vỏ thu hồi). Mặc định chỉ Gas có `co_vo = true`.
+- **BR-03.** Tồn kho của sản phẩm có vỏ tách thành **bình đầy** và **vỏ rỗng**. Mọi thay đổi tồn là một dòng phát sinh (nhập, bán, thu vỏ, điều chỉnh), không sửa trực tiếp số lượng.
+- **BR-04.** Tồn kho không được âm. Bán vượt tồn thì hệ thống chặn và báo lỗi.
+
+## 2. Vỏ bình
+
+Mỗi lần bán gas phải xác định đúng một trong các tình huống sau:
+
+| Mã | Tình huống | Tiền thu | Vỏ |
+|---|---|---|---|
+| V1 | Khách cũ **đổi vỏ**: trả vỏ rỗng, nhận bình đầy | Giá gas | Vỏ rỗng +1 vào kho |
+| V2 | Khách cũ **mượn vỏ** (chưa trả vỏ) | Giá gas | Khách ghi nhận **nợ vỏ +1** |
+| V3 | Khách mới **chưa có vỏ**, mua bình mới | Giá gas + **tiền cọc vỏ** | Khách giữ vỏ, ghi nhận **cọc vỏ** phải hoàn (BR-05b) |
+| V4 | Khách mới **đã có sẵn vỏ** (xem BR-05) | Giá gas, không cọc | Vỏ khách đưa vào kho vỏ rỗng |
+
+- Khi khách trả vỏ cho khoản nợ vỏ: nợ vỏ -1, vỏ rỗng +1 vào kho, ghi ngày thu hồi.
+- Mỗi khoản nợ vỏ có **trạng thái**: `CHUA_THU_HOI`, `DA_THU_HOI`. ADMIN được **thêm trạng thái khác** (ví dụ: `MAT_VO`, `QUY_DOI_TIEN`) qua danh mục cấu hình, không cần sửa code.
+- Báo cáo phải cho biết mỗi khách đang mượn bao nhiêu vỏ và từ ngày nào.
+
+### BR-05. Khách mới nhưng đã có sẵn vỏ
+
+Khi tạo khách mới, nhân viên hỏi khách có vỏ mang theo không, bao nhiêu và tình trạng ra sao. Vỏ đó được ghi nhận với `chu_so_huu = KHACH`.
+
+| Trường hợp | Cách xử lý |
+|---|---|
+| Vỏ còn dùng được (**bất kể thương hiệu**) | Đổi thẳng như V1: khách đưa vỏ, nhận bình đầy, **không thu cọc, không phụ thu**. Vỏ khách đưa được nhập vào kho vỏ rỗng. |
+| Vỏ hỏng, rỉ, hết hạn kiểm định | Không nhận. Ghi chú lý do và xử lý như V3 (mua bình mới, đặt cọc). Quy định kiểm định cần đối chiếu theo văn bản hiện hành. |
+| Khách có vỏ nhưng chưa mang theo | Xử lý như V2 (mượn vỏ), ghi chú để thu lại sau. |
+
+Thương hiệu **không phân biệt khi nhận vỏ**; thương hiệu chỉ dùng để quản lý nhập hàng và tồn kho. Trường cần có: `chu_so_huu`, `tinh_trang_vo`, `ghi_chu`.
+
+### BR-05b. Cọc vỏ
+
+- Cọc vỏ do khách mới (V3) đặt khi mua bình lần đầu. Mức cọc cấu hình theo loại bình (lớn, nhỏ).
+- Cọc là **khoản phải hoàn cho khách, không tính vào doanh thu**.
+- Khách tiếp tục đổi vỏ (V1): cọc giữ nguyên.
+- Khách ngừng dùng và trả vỏ: hoàn cọc, vỏ rỗng +1 vào kho, ghi nhật ký. Chỉ ADMIN, MANAGER duyệt hoàn cọc.
+- Khách mượn vỏ (V2) không phát sinh cọc, chỉ ghi nợ vỏ.
+
+## 3. Nhóm khách và giá
+
+- **BR-06.** Có hai nhóm khách: `LE` (hộ gia đình, ở riêng) dùng **giá mặc định**; `QUAN` (quán ăn, nấu bán, mua nhiều) dùng **giá thỏa thuận**.
+- **BR-07.** Giá thỏa thuận lưu **theo từng khách** và từng sản phẩm (mỗi quán một mức giảm riêng), kèm ghi chú, ngày bắt đầu và ngày hết hiệu lực.
+- **BR-08.** Khi lập đơn, hệ thống **tự áp giá** theo thứ tự: giá thỏa thuận còn hiệu lực của khách, nếu không có thì giá mặc định. Nhân viên không tự sửa đơn giá, chỉ ADMIN, MANAGER có quyền.
+- **BR-09.** Giá áp dụng được **chụp lại** vào dòng đơn hàng và hóa đơn; đổi bảng giá sau này không làm thay đổi hóa đơn cũ.
+
+## 4. Công nợ
+
+- **BR-10.** Mỗi khách có `cho_phep_no` (có/không) và `han_muc_no` do ADMIN thiết lập. Đơn làm tổng nợ vượt hạn mức sẽ bị chặn, trừ khi ADMIN, MANAGER duyệt.
+- **BR-11.** Khách `LE`: thu nợ **theo kỳ**; hệ thống gộp các đơn nợ trong kỳ và tới hạn kỳ thì nhắc. Kỳ thu nợ **không quá 30 ngày** và được thương lượng theo từng khách (trường `ky_thu_no_ngay`, tối đa 30; ADMIN, MANAGER chỉnh).
+- **BR-12.** Khách `QUAN`: thu nợ **theo từng đơn**; mỗi đơn có hạn thanh toán riêng (số ngày cấu hình theo khách).
+- **BR-13.** Thanh toán một phần được phép; phần còn lại là nợ. Một khoản thanh toán gắn với đơn hoặc kỳ cụ thể.
+- **BR-14.** Mỗi ngày hệ thống quét và tạo **thông báo trong ứng dụng** cho các khoản nợ đến hạn hoặc quá hạn. Thông báo hiển thị cho ADMIN, MANAGER, STAFF.
+
+## 5. Đơn hàng và giao hàng
+
+- **BR-15.** Vòng đời đơn rút gọn: `MOI` → `HOAN_THANH`, hoặc `HUY`. Không theo dõi trạng thái giao.
+- **BR-16.** Đơn giao tận nơi phải chọn **người giao** (nhân viên giao hàng). Đơn mua tại cửa hàng thì không cần. Nhân viên giao hàng **có tài khoản đăng nhập** và xem được danh sách, số lượng đơn mình đã giao trong ngày để đối chiếu khi có sai sót (chỉ xem đơn của mình).
+- **BR-17.** Hoàn thành đơn là thời điểm trừ tồn kho, ghi nhận vỏ (V1-V4) và doanh thu.
+- **BR-18.** Hủy đơn đã hoàn thành: chỉ ADMIN, MANAGER, phải nhập lý do, hệ thống hoàn lại tồn kho, vỏ, công nợ tương ứng và ghi nhật ký.
+
+## 6. Hóa đơn, tiền tệ
+
+- **BR-19.** Mỗi đơn hoàn thành sinh một hóa đơn có số hiệu không trùng. Hóa đơn ghi: khách, người bán, người giao, từng dòng hàng, đơn giá áp dụng, giảm giá, cọc vỏ (nếu có), tổng, hình thức thanh toán.
+- **BR-20.** Hóa đơn đã phát hành **không sửa**; sai sót xử lý bằng hủy đơn và lập lại.
+- **BR-21.** Tiền VND, số nguyên. Tổng tiền do **backend** tính, giao diện chỉ hiển thị.
+
+## 7. Báo cáo
+
+- **BR-22.** Báo cáo tồn kho: số bình đầy, vỏ rỗng, hàng khác; đánh dấu mặt hàng dưới **mức tồn tối thiểu** (ADMIN cấu hình) để gợi ý nhập hàng.
+- **BR-23.** Báo cáo doanh thu theo ngày, tuần, tháng, kèm **so sánh với kỳ trước** (số tiền và phần trăm chênh lệch).
+- **BR-24.** Mọi thao tác thêm, sửa, hủy trên giá, kho, đơn, thanh toán, hạn mức nợ được ghi nhật ký: ai, lúc nào, giá trị cũ và mới.
+
+## 8. Cài đặt và cấu hình (ADMIN)
+
+- **BR-25. Đổi giá có hiệu lực theo ngày.** ADMIN sửa giá mặc định hoặc giá thỏa thuận bằng cách đặt **giá mới kèm ngày bắt đầu áp dụng**. Giá cũ được giữ trong **lịch sử giá**, không ghi đè. Hóa đơn đã phát hành không bị ảnh hưởng (BR-09).
+- **BR-26. Nhân viên vào làm và nghỉ việc.** Nhân viên có trạng thái `DANG_LAM` hoặc `DA_NGHI`, kèm ngày vào làm và ngày nghỉ.
+  - Nhân viên mới: tạo hồ sơ, gán vai trò, cấp tài khoản.
+  - Nhân viên nghỉ việc: **không xóa**; chuyển `DA_NGHI`, tự khóa đăng nhập, tự bỏ khỏi danh sách chọn người giao hoặc người bán, nhưng giữ nguyên lịch sử đơn, giao hàng, hóa đơn.
+  - Có thể mở lại khi nhân viên quay lại; đổi vai trò khi chuyển việc.
+  - Không được tự khóa hoặc hạ quyền của chính mình, và luôn còn ít nhất một ADMIN đang hoạt động.
+- **BR-27. Thông số hệ thống lưu trong cơ sở dữ liệu, không cứng trong code.** ADMIN chỉnh qua màn Cài đặt, mỗi lần đổi ghi nhật ký (giá trị cũ, mới, người đổi). Gồm:
+
+| Nhóm | Thông số |
+|---|---|
+| Cửa hàng, hóa đơn | Tên, địa chỉ, số điện thoại, mã số thuế (nếu có), lời cảm ơn cuối hóa đơn, khổ in |
+| Vỏ bình | Tiền cọc vỏ theo loại bình (lớn, nhỏ), danh mục trạng thái vỏ |
+| Công nợ | Hạn mức nợ mặc định, kỳ thu nợ mặc định (tối đa 30 ngày), số ngày báo trước khi đến hạn |
+| Kho | Mức tồn tối thiểu mặc định theo loại hàng |
+| Thanh toán | Danh mục hình thức thanh toán (tiền mặt, chuyển khoản...) |
+| Khách hàng | Danh sách nhóm khách (LE, QUAN) và mô tả |
+
+- **BR-28.** Thay đổi thông số **không làm đổi dữ liệu đã phát sinh** (đơn, hóa đơn, nợ đã ghi); chỉ áp dụng cho giao dịch từ lúc đổi trở đi.

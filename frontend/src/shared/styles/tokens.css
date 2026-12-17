@@ -1,0 +1,162 @@
+/*
+ * TIỆM DESIGN TOKENS
+ * Edit this file to update the visual language across the entire application.
+ * Colors use HSL channels so Tailwind utilities can add opacity modifiers.
+ */
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --font-sans: "Be Vietnam Pro", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --leading-xs: 1.45;
+  --leading-sm: 1.5;
+  --leading-base: 1.65;
+  --leading-lg: 1.6;
+  --leading-xl: 1.4;
+  --leading-2xl: 1.3;
+  --leading-3xl: 1.2;
+  --leading-4xl: 1.12;
+
+  /* Spacing scale: 1 unit = 4px */
+  --space-0-5: 0.125rem;
+  --space-1: 0.25rem;
+  --space-1-5: 0.375rem;
+  --space-2: 0.5rem;
+  --space-2-5: 0.625rem;
+  --space-3: 0.75rem;
+  --space-3-5: 0.875rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-9: 2.25rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-14: 3.5rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-28: 7rem;
+  --space-32: 8rem;
+  --space-40: 10rem;
+  --space-48: 12rem;
+  --space-56: 14rem;
+  --space-64: 16rem;
+
+  /* Shape and elevation */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+  --tracking-tight: -0.025em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.025em;
+  --tracking-wider: 0.05em;
+  --tracking-label: 0.14em;
+  --shadow-xs: 0 1px 2px hsl(160 20% 10% / 0.04);
+  --shadow-sm: 0 2px 6px hsl(160 20% 10% / 0.06);
+  --shadow-md: 0 8px 24px hsl(160 20% 10% / 0.08);
+  --shadow-lg: 0 18px 48px hsl(160 20% 10% / 0.12);
+  --shadow-focus: 0 0 0 3px hsl(var(--ring) / 0.18);
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-slow: 280ms;
+  --z-dropdown: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  /* Danh sách chọn mở từ trong hộp thoại phải nổi trên lớp phủ của hộp thoại. */
+  --z-popover: 55;
+  --z-toast: 60;
+
+  /* Light theme */
+  --background: 150 20% 98%;
+  --foreground: 160 18% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 160 18% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 160 18% 14%;
+  --primary: 163 76% 29%;
+  --primary-hover: 164 78% 24%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 155 18% 93%;
+  --secondary-foreground: 160 19% 22%;
+  --muted: 150 14% 94%;
+  --muted-foreground: 157 9% 43%;
+  --accent: 39 94% 56%;
+  --accent-foreground: 34 42% 15%;
+  --destructive: 0 70% 53%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 153 62% 34%;
+  --success-foreground: 0 0% 100%;
+  --success-soft: 150 52% 93%;
+  --warning: 36 88% 43%;
+  --warning-foreground: 34 60% 15%;
+  --warning-soft: 42 95% 91%;
+  --info: 207 78% 45%;
+  --info-foreground: 0 0% 100%;
+  --info-soft: 207 85% 94%;
+  --border: 153 13% 87%;
+  --input: 153 13% 81%;
+  --ring: 163 76% 29%;
+
+  /* Semantic status colors */
+  --status-new: 210 75% 42%;
+  --status-completed: 153 62% 34%;
+  --status-cancelled: 0 64% 48%;
+  --status-paid: 153 62% 34%;
+  --status-partial: 36 88% 39%;
+  --status-credit: 0 64% 48%;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: 165 17% 8%;
+  --foreground: 150 14% 92%;
+  --card: 165 16% 11%;
+  --card-foreground: 150 14% 92%;
+  --popover: 165 16% 12%;
+  --popover-foreground: 150 14% 92%;
+  --primary: 160 61% 43%;
+  --primary-hover: 160 61% 49%;
+  --primary-foreground: 165 25% 8%;
+  --secondary: 163 14% 18%;
+  --secondary-foreground: 150 14% 88%;
+  --muted: 163 13% 16%;
+  --muted-foreground: 155 9% 64%;
+  --accent: 39 88% 55%;
+  --accent-foreground: 34 42% 12%;
+  --destructive: 0 62% 53%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 150 58% 48%;
+  --success-foreground: 165 25% 8%;
+  --success-soft: 153 32% 17%;
+  --warning: 39 88% 55%;
+  --warning-foreground: 34 42% 12%;
+  --warning-soft: 38 38% 18%;
+  --info: 207 78% 60%;
+  --info-foreground: 210 35% 10%;
+  --info-soft: 207 36% 18%;
+  --border: 163 12% 24%;
+  --input: 163 12% 31%;
+  --ring: 160 61% 50%;
+
+  --status-new: 207 78% 67%;
+  --status-completed: 150 58% 52%;
+  --status-cancelled: 0 66% 66%;
+  --status-paid: 150 58% 52%;
+  --status-partial: 39 88% 58%;
+  --status-credit: 0 66% 66%;
+}
