@@ -27,12 +27,6 @@ const PERMISSIONS: Record<string, readonly string[]> = {
     'DELIVERY_ASSIGN', 'MY_DELIVERY_READ', 'PAYMENT_READ', 'PAYMENT_WRITE', 'INVOICE_READ', 'INVOICE_PRINT',
     'REPORT_READ', 'NOTIFICATION_READ',
   ],
-  STAFF: [
-    'PRICE_READ', 'CATALOG_READ', 'CUSTOMER_READ', 'CUSTOMER_WRITE', 'INVENTORY_READ', 'SHELL_READ', 'SHELL_WRITE',
-    'ORDER_READ', 'ORDER_WRITE', 'DELIVERY_ASSIGN', 'PAYMENT_READ', 'PAYMENT_WRITE', 'INVOICE_READ', 'INVOICE_PRINT',
-    'NOTIFICATION_READ',
-  ],
-  SHIPPER: ['CUSTOMER_READ', 'SHELL_READ', 'SHELL_WRITE', 'ORDER_READ', 'MY_DELIVERY_READ', 'PAYMENT_WRITE', 'INVOICE_READ'],
 }
 
 interface DemoAccount {
@@ -50,9 +44,6 @@ function seedAccounts(): DemoAccount[] {
   return [
     { id: 'demo-admin', username: 'admin', fullName: 'Quản trị viên', role: 'ADMIN', password: 'Admin@123', mustChangePassword: true, disabled: false },
     { id: 'demo-ltc', username: 'ltc', fullName: 'Lê Thị C', role: 'MANAGER', password: 'Demo@1234', mustChangePassword: false, disabled: false },
-    { id: 'demo-nva', username: 'nva', fullName: 'Nguyễn Văn A', role: 'STAFF', password: 'Demo@1234', mustChangePassword: false, disabled: false },
-    { id: 'demo-tvb', username: 'tvb', fullName: 'Trần Văn B', role: 'SHIPPER', password: 'Demo@1234', mustChangePassword: false, disabled: false },
-    { id: 'demo-hte', username: 'hte', fullName: 'Hoàng Thị E', role: 'STAFF', password: 'Demo@1234', mustChangePassword: false, disabled: true },
   ]
 }
 
@@ -60,9 +51,6 @@ function seedAccounts(): DemoAccount[] {
 export const DEMO_LOGINS: readonly { username: string; password: string; note: string }[] = [
   { username: 'admin', password: 'Admin@123', note: 'ADMIN · bắt buộc đổi mật khẩu lần đầu' },
   { username: 'ltc', password: 'Demo@1234', note: 'MANAGER' },
-  { username: 'nva', password: 'Demo@1234', note: 'STAFF' },
-  { username: 'tvb', password: 'Demo@1234', note: 'SHIPPER (không có quyền xem thông báo)' },
-  { username: 'hte', password: 'Demo@1234', note: 'Tài khoản đã khóa' },
 ]
 
 export const MOCK_STATE_KEY = 'tiem.auth.mockState.v1'

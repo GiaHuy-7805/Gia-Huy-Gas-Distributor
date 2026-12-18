@@ -143,10 +143,10 @@ describe('đăng nhập + đổi mật khẩu bắt buộc (mock backend)', () =
     await expect(authService.login({ username: 'ltc', password: 'Demo@1234' })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' })
   })
 
-  it('tài khoản bị khóa: hiện lý do, không có phiên', async () => {
+  it('tài khoản demo STAFF/SHIPPER cũ không còn đăng nhập được, không có phiên', async () => {
     render(<App />)
     await signIn('hte', 'Demo@1234')
-    await screen.findByText('Tài khoản đã bị khóa hoặc nhân viên đã nghỉ việc', {}, WAIT)
+    await screen.findByText('Tên đăng nhập hoặc mật khẩu không đúng', {}, WAIT)
     expect(sessionStore.getRefreshToken()).toBeNull()
   })
 })
