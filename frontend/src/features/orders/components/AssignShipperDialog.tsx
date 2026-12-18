@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { FormField } from '../../../shared/components/FormField'
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../shared/ui'
+import { deliveryPersonService } from '../services/deliveryPersonService'
 import { orderRecordsService } from '../services/orderRecordsService'
-import type { OrderDetail, OrderSummary, OrderViewer, StaffRef } from '../types'
+import type { DeliveryPerson, OrderDetail, OrderSummary, OrderViewer } from '../types'
 
 const STORE = '__store__'
 
@@ -15,16 +16,19 @@ interface AssignShipperDialogProps {
   onAssigned: (order: OrderDetail) => void
 }
 
-/** Gán tên người giao vào đơn. Người giao không có tài khoản; chọn "Tại cửa hàng" để bỏ gán. Mount mới cho mỗi lần mở. */
+/**
+ * Gán hoặc đổi tên người giao ở Danh sách đơn (form tạo đơn không gán). Danh sách lấy từ DeliveryPerson directory,
+ * chỉ người đang làm. Người giao không có tài khoản. Mount mới cho mỗi lần mở.
+ */
 export function AssignShipperDialog({ order, viewer, onClose, onAssigned }: AssignShipperDialogProps) {
-  const [shippers, setShippers] = useState<StaffRef[] | null>(null)
+  const [shippers, setShippers] = useState<DeliveryPerson[] | null>(null)
   const [value, setValue] = useState(order.shipper?.id ?? STORE)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     let cancelled = false
-    orderRecordsService.listAssignableShippers()
+    deliveryPersonService.list({ activeOnly: true })
       .then((list) => { if (!cancelled) setShippers(list) })
       .catch((caught: unknown) => { if (!cancelled) setError(getErrorMessage(caught, 'Không tải được danh sách người giao.')) })
     return () => { cancelled = true }
@@ -57,7 +61,7 @@ export function AssignShipperDialog({ order, viewer, onClose, onAssigned }: Assi
               <Select value={value} onValueChange={setValue} disabled={!shippers || submitting}>
                 <SelectTrigger {...control}><SelectValue placeholder="Đang tải…" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={STORE}>Tại cửa hàng (không giao)</SelectItem>
+                  <SelectItem value={STORE}>{order.fulfillment === 'GIAO_TAN_NOI' ? 'Chưa gán người giao' : 'Tại cửa hàng (không giao)'}</SelectItem>
                   {order.shipper && !shippers?.some((item) => item.id === order.shipper?.id) ? (
                     <SelectItem value={order.shipper.id} disabled>{order.shipper.fullName} (đã nghỉ)</SelectItem>
                   ) : null}

@@ -1,6 +1,6 @@
-import type { Customer, OrderConfig, OrderDetail, Product, Shipper } from '../types'
+import type { Customer, DeliveryPerson, OrderConfig, OrderDetail, Product } from '../types'
 import { buildMockOrders } from './mockOrders'
-import { buildSeedConfig, buildSeedCustomers, buildSeedProducts, buildSeedShippers } from './orderMockData'
+import { buildSeedConfig, buildSeedCustomers, buildSeedDeliveryPeople, buildSeedProducts } from './orderMockData'
 
 /**
  * KHO MOCK DUY NHẤT của đơn hàng. Trước đây có hai kho tách rời: một cho màn Tạo đơn (khách, sản phẩm, tồn riêng)
@@ -13,9 +13,10 @@ export interface OrderStore {
   config: OrderConfig
   products: Product[]
   customers: Customer[]
-  shippers: Array<Shipper & { status: 'DANG_LAM' | 'DA_NGHI' }>
+  /** NGUỒN DUY NHẤT của danh sách người giao (DeliveryPerson). Đơn lưu ảnh chụp {id, fullName} từ đây. */
+  deliveryPeople: DeliveryPerson[]
   orders: OrderDetail[]
-  /** Bộ đếm mã đơn/hóa đơn demo cho đơn tạo trong phiên. */
+  /** Bộ đếm id demo cho bản ghi tạo trong phiên (ví dụ người giao mới). */
   sequence: number
 }
 
@@ -25,9 +26,9 @@ function build(): OrderStore {
   const config = buildSeedConfig()
   const products = buildSeedProducts()
   const customers = buildSeedCustomers()
-  const shippers = buildSeedShippers()
-  const orders = buildMockOrders({ customers, products, shippers, pricing: config.shellPricing })
-  return { config, products, customers, shippers, orders, sequence: 0 }
+  const deliveryPeople = buildSeedDeliveryPeople()
+  const orders = buildMockOrders({ customers, products, deliveryPeople, pricing: config.shellPricing })
+  return { config, products, customers, deliveryPeople, orders, sequence: 0 }
 }
 
 export function getOrderStore(): OrderStore {

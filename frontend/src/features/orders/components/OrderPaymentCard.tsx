@@ -28,6 +28,12 @@ export function OrderPaymentCard({ order }: { order: OrderDetail }) {
           <div><dt className="text-muted-foreground">Đã thu</dt><dd className="mt-0.5 font-semibold tabular-nums">{formatVnd(order.paidAmount)}</dd></div>
           <div><dt className="text-muted-foreground">Còn nợ</dt><dd className={order.debtAmount > 0 ? 'mt-0.5 font-semibold tabular-nums text-status-credit' : 'mt-0.5 font-semibold tabular-nums'}>{formatVnd(order.debtAmount)}</dd></div>
         </dl>
+        {order.storePayoutAmount > 0 ? (
+          <p className="rounded-md bg-info-soft px-3 py-2 text-sm">
+            Tiền thu mua vỏ lớn hơn số khách phải trả: cửa hàng trả lại khách <strong>{formatVnd(order.storePayoutAmount)}</strong>
+            {order.storePayout ? ` (đã xác nhận trả lúc ${formatDateTime(order.storePayout.confirmedAt)})` : ' (chờ quản lý xác nhận đã trả)'}. Đây là khoản riêng, không phải công nợ hay tiền cọc.
+          </p>
+        ) : null}
         {policy ? <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">{policy}</p> : null}
         {order.payments.length > 0 ? (
           <ul className="divide-y rounded-lg border">

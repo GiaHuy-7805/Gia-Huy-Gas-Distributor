@@ -1,6 +1,7 @@
 import { describeShellEffect } from '../shellEffects'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/ui'
 import type { OrderDetail } from '../types'
+import { ShellStatusBadge } from './ShellStatusBadge'
 
 function stateNote(order: OrderDetail): string {
   if (order.status === 'NHAP') return 'Đơn nháp: quản lý xác nhận vỏ sau khi người giao về báo lại.'
@@ -21,8 +22,9 @@ export function OrderShellCard({ order }: { order: OrderDetail }) {
       </CardHeader>
       <CardContent className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={shell.status} />
+          <ShellStatusBadge status={shell.status} />
           <span className="text-sm font-medium">{shell.quantity} vỏ</span>
+          {shell.borrowedQuantity > 0 ? <span className="text-sm text-muted-foreground">· mượn {shell.borrowedQuantity}, đã trả {shell.returnedQuantity ?? 0}</span> : null}
         </div>
         <p className="text-sm text-muted-foreground">{describeShellEffect(order)}</p>
         {shell.note ? <p className="text-xs text-muted-foreground">Ghi chú: {shell.note}</p> : null}

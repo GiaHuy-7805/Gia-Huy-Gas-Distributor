@@ -1,5 +1,5 @@
 import { createUnavailableAdapter, selectAdapter } from '../../../shared/api/serviceAdapter'
-import type { Customer, OrderConfig, Product, Shipper, SubmitOrderRequest, SubmittedOrder } from '../types'
+import type { CreateDraftOrderRequest, Customer, OrderConfig, OrderDetail, OrderViewer, Product } from '../types'
 import { createMockOrderService } from './orderMockAdapter'
 
 /**
@@ -7,16 +7,18 @@ import { createMockOrderService } from './orderMockAdapter'
  * khi API xuất hiện, hiện thực `live` bên dưới và đối chiếu từng chữ ký với Swagger.
  */
 export interface OrderService {
-  /** Danh mục hình thức thanh toán và mức cọc vỏ (BR-27). */
+  /** Cấu hình giá vỏ (8 ô) lấy từ Cài đặt. */
   getOrderConfig(): Promise<OrderConfig>
   /** Tìm theo mã, tên, số điện thoại. Query rỗng trả danh sách gần đây. */
   searchCustomers(query: string): Promise<Customer[]>
   /** Tìm theo tên, mã, loại, thương hiệu. Trả cả hàng hết tồn để giao diện biết đã ẩn bao nhiêu. */
   searchProducts(query: string): Promise<Product[]>
-  /** Chỉ nhân viên giao hàng đang làm (BR-26). */
-  listActiveShippers(): Promise<Shipper[]>
-  /** Tạo và hoàn thành đơn (BR-17). Backend kiểm tra lại tồn, hạn mức và quyền, rồi tính tiền. */
-  submitOrder(request: SubmitOrderRequest): Promise<SubmittedOrder>
+  /**
+   * Tạo ĐƠN NHÁP. Trả về đúng đơn đã lưu (status NHAP, chưa thanh toán, chưa có hóa đơn chính thức), không phải
+   * kết quả "hoàn thành". Không kiểm tra hạn mức nợ, không ghi thanh toán, không phát sinh công nợ.
+   * Chỉ ADMIN/MANAGER được tạo. Người giao được gán sau ở Danh sách đơn, không gán ở đây.
+   */
+  createDraftOrder(request: CreateDraftOrderRequest, viewer: OrderViewer): Promise<OrderDetail>
 }
 
 export const orderService: OrderService = selectAdapter<OrderService>({
