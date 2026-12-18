@@ -28,6 +28,7 @@ export function hasAnyPermission(user: AuthUser | null, permissionCodes: readonl
  */
 export const PERMISSIONS = {
   orderRead: 'ORDER_READ',
+  /** @deprecated Quyền của vai trò SHIPPER cũ; không dùng cho tính năng mới. */
   myDeliveryRead: 'MY_DELIVERY_READ',
   orderWrite: 'ORDER_WRITE',
   orderCancel: 'ORDER_CANCEL',
@@ -58,12 +59,29 @@ export function can(user: AuthUser | null, { roles, permissions }: AccessRule): 
   return (!roles || hasAnyRole(user, roles)) && (!permissions || hasAnyPermission(user, permissions))
 }
 
-/** SHIPPER thuần (không kiêm vai trò khác): chỉ thấy dữ liệu của đơn được giao cho mình (BR-16). */
-export function isOwnDeliveryScope(user: AuthUser | null): boolean {
-  return hasRole(user, 'SHIPPER') && !hasAnyRole(user, ['ADMIN', 'MANAGER', 'STAFF'])
+/**
+ * @deprecated Không còn tài khoản SHIPPER: người giao hàng chỉ là tên trong danh sách (`DeliveryPerson`), không đăng nhập.
+ * Luôn trả `false`. Giữ tạm để Cylinders/Debts/Dashboard/Notifications còn biên dịch; Task 03/04 xóa call site, Task 05 xóa hàm.
+ */
+export function isOwnDeliveryScope(_user: AuthUser | null): boolean {
+  return false
 }
 
-/** Vai trò cao nhất của người dùng (ADMIN > MANAGER > STAFF > SHIPPER); `null` nếu chưa đăng nhập. */
+/** `true` nếu mã vai trò (chuỗi từ backend hoặc phiên cũ) là vai trò còn được hỗ trợ (ADMIN/MANAGER). */
+export function isSupportedRole(code: string): code is Role {
+  return (ROLES as readonly string[]).includes(code)
+}
+
+/**
+ * Chuẩn hóa người dùng nhận từ backend/phiên cũ: bỏ mã vai trò không còn hỗ trợ (STAFF/SHIPPER...).
+ * Không còn vai trò hợp lệ nào thì trả `null` — người gọi phải buộc đăng nhập lại, tuyệt đối không nâng quyền.
+ */
+export function toSupportedUser(user: AuthUser): AuthUser | null {
+  const roles = user.roles.filter(isSupportedRole)
+  return roles.length > 0 ? { ...user, roles } : null
+}
+
+/** Vai trò cao nhất của người dùng (ADMIN > MANAGER); `null` nếu chưa đăng nhập hoặc không có vai trò hợp lệ. */
 export function getPrimaryRole(user: AuthUser | null): Role | null {
   if (!user) return null
   const owned: readonly string[] = user.roles

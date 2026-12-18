@@ -6,11 +6,12 @@ import type { AuthUser } from '../auth/types'
  * Chỉ để ẩn/hiện tab và nút. Backend mới là nơi chặn thật.
  */
 export const cylinderPolicy = {
+  /** @deprecated Luôn `false` (không còn tài khoản SHIPPER). Giữ tạm cho CylindersPage; Task 03 xóa call site. */
   isOwnDeliveryScope,
-  /** Theo dõi vỏ đang mượn: cả bốn vai trò; SHIPPER chỉ phần thuộc đơn được giao cho mình. */
+  /** Theo dõi vỏ đang mượn: ADMIN và MANAGER. */
   canViewBorrowed: (user: AuthUser | null) => hasPermission(user, PERMISSIONS.shellRead),
   canRecordReturn: (user: AuthUser | null) => hasPermission(user, PERMISSIONS.shellWrite),
-  /** SHIPPER không có quyền ở mục hoàn cọc nên không thấy danh sách cọc. */
+  /** Xem dữ liệu cọc vỏ cũ (chỉ xem/xử lý dữ liệu cũ, đơn mới không tạo cọc). */
   canViewDeposits: (user: AuthUser | null) => hasPermission(user, PERMISSIONS.shellRead) && !isOwnDeliveryScope(user),
   /** UC-24, BR-05b: chỉ ADMIN và MANAGER (quyền DEPOSIT_REFUND). */
   canRefundDeposit: (user: AuthUser | null) => hasPermission(user, PERMISSIONS.depositRefund),

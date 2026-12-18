@@ -177,10 +177,10 @@ describe('Settings QA', () => {
     const user = userEvent.setup()
     mount('/settings?tab=staff')
     await screen.findByText('Lê Thị C', undefined, wait)
-    expect(screen.queryByText('Phạm Văn D')).toBeNull()
+    // Chỉ còn tài khoản ADMIN/MANAGER; người giao hàng không phải tài khoản (Task 02).
+    for (const gone of ['Phạm Văn D', 'Trần Văn B', 'Nguyễn Văn A']) expect(screen.queryByText(gone)).toBeNull()
     await user.click(screen.getByRole('button', { name: /Đã nghỉ/ }))
-    expect(screen.getByText('Phạm Văn D')).toBeTruthy()
-    expect(screen.getAllByText(/đã khóa/).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Lê Thị C')).toBeNull()
     expect((screen.getByRole('link', { name: /Mở trang Người dùng/ }) as HTMLAnchorElement).getAttribute('href')).toBe('/users')
   })
 

@@ -9,7 +9,7 @@ export function makeUser(overrides: Partial<AuthUser> = {}): AuthUser {
     id: 'u-1',
     username: 'tester',
     fullName: 'Người Thử',
-    roles: ['STAFF'],
+    roles: ['MANAGER'],
     permissions: ['ORDER_READ'],
     mustChangePassword: false,
     ...overrides,

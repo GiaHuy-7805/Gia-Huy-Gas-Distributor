@@ -73,12 +73,6 @@ let products: MockProduct[] = [
 const staff: StaffSummary[] = [
   { id: 's1', fullName: 'Gia Huy (demo)', role: 'ADMIN', username: 'admin', status: 'DANG_LAM', joinedOn: '2024-01-01', leftOn: null },
   { id: 's2', fullName: 'Lê Thị C', role: 'MANAGER', username: 'ltc', status: 'DANG_LAM', joinedOn: '2025-01-10', leftOn: null },
-  { id: 's3', fullName: 'Nguyễn Văn A', role: 'STAFF', username: 'nva', status: 'DANG_LAM', joinedOn: '2026-03-01', leftOn: null },
-  { id: 's4', fullName: 'Hoàng Thị E', role: 'STAFF', username: 'hte', status: 'DANG_LAM', joinedOn: '2026-06-20', leftOn: null },
-  { id: 's5', fullName: 'Trần Văn B', role: 'SHIPPER', username: 'tvb', status: 'DANG_LAM', joinedOn: '2026-05-15', leftOn: null },
-  { id: 's6', fullName: 'Vũ Minh G', role: 'SHIPPER', username: 'vmg', status: 'DANG_LAM', joinedOn: '2026-08-03', leftOn: null },
-  { id: 's7', fullName: 'Phạm Văn D', role: 'SHIPPER', username: 'pvd', status: 'DA_NGHI', joinedOn: '2025-02-02', leftOn: '2026-09-30' },
-  { id: 's8', fullName: 'Đỗ Thị H', role: 'STAFF', username: 'dth', status: 'DA_NGHI', joinedOn: '2025-04-12', leftOn: '2026-05-31' },
 ]
 
 /**
