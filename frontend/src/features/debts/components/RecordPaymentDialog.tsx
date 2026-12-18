@@ -12,18 +12,26 @@ import { todayIsoDate } from '../../../shared/utils/date'
 import { formatDate, formatVnd } from '../../../shared/utils/format'
 import { validatePayment, type PaymentFormValues } from '../paymentValidation'
 import { debtService } from '../services/debtService'
-import type { DebtScope, ReceivableDetail, ReceivableSummary } from '../types'
+import type { ReceivableDetail, ReceivableSummary } from '../types'
 
 interface RecordPaymentDialogProps {
   receivable: ReceivableSummary
-  scope: DebtScope
+  /** Chỉ phục vụ mock (người ghi nhận khoản thu); backend thật lấy từ token. */
+  actorId?: string
   onClose: () => void
   onPaid: (updated: ReceivableDetail) => void
 }
 
+/** Khóa chống trùng cho một ý định thu; chỉ gọi qua trình khởi tạo `useState` (một lần mỗi lần mở hộp thoại), không gọi trong lúc render. */
+function newPaymentKey(): string {
+  return `thu-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
 /** UC-12, UC-16, UC-17: ghi nhận thanh toán gắn với một kỳ/đơn cụ thể; được thu một phần, không thu quá số còn nợ (BR-13). */
-export function RecordPaymentDialog({ receivable, scope, onClose, onPaid }: RecordPaymentDialogProps) {
+export function RecordPaymentDialog({ receivable, actorId, onClose, onPaid }: RecordPaymentDialogProps) {
   const notify = useToast()
+  // Một khóa cho mỗi lần mở hộp thoại: bấm đúp hay thử lại sau lỗi mạng gửi cùng khóa nên không bao giờ ghi trùng khoản thu.
+  const [idempotencyKey] = useState(newPaymentKey)
   const loadMethods = useCallback(() => debtService.listPaymentMethods(), [])
   const methods = useAsyncResource(loadMethods)
   const today = todayIsoDate()
@@ -45,7 +53,7 @@ export function RecordPaymentDialog({ receivable, scope, onClose, onPaid }: Reco
     if (!input || saving) return
     setSaving(true)
     try {
-      const updated = await debtService.recordPayment(scope, receivable.id, input)
+      const updated = await debtService.recordPayment(receivable.id, { ...input, idempotencyKey }, actorId)
       notify({
         title: updated.remaining === 0 ? 'Đã tất toán khoản nợ' : 'Đã ghi nhận thanh toán',
         description: `${formatVnd(input.amount)} · ${receivable.customerName} · ${receivable.label}. Còn lại ${formatVnd(updated.remaining)}.`,
@@ -66,7 +74,10 @@ export function RecordPaymentDialog({ receivable, scope, onClose, onPaid }: Reco
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Ghi nhận thanh toán</DialogTitle>
-          <DialogDescription>Khoản thu được gắn với đúng {receivable.kind === 'PERIOD' ? 'kỳ thu nợ' : 'đơn'} bên dưới (BR-13).</DialogDescription>
+          <DialogDescription>
+            Khoản thu được gắn với đúng {receivable.kind === 'PERIOD' ? 'kỳ thu nợ' : 'đơn'} bên dưới (BR-13).
+            {receivable.kind === 'PERIOD' ? ' Số tiền thu được phân bổ vào các đơn trong kỳ, đơn nợ phát sinh sớm nhất trước.' : ''}
+          </DialogDescription>
         </DialogHeader>
 
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border bg-muted/40 p-3 text-sm">
@@ -126,7 +137,7 @@ export function RecordPaymentDialog({ receivable, scope, onClose, onPaid }: Reco
             </div>
 
             <FormField id="pay-note" label="Ghi chú" error={errors.note}>
-              {(a11y) => <Textarea {...a11y} rows={2} value={values.note} maxLength={500} onChange={(event) => patch({ note: event.target.value })} disabled={saving} placeholder="Ví dụ: khách chuyển khoản qua ngân hàng" />}
+              {(a11y) => <Textarea {...a11y} rows={2} value={values.note} maxLength={500} onChange={(event) => patch({ note: event.target.value })} disabled={saving} placeholder="Ví dụ: thu khi giao lần sau" />}
             </FormField>
 
             <p className="text-xs text-muted-foreground">Thanh toán đã ghi nhận chưa có chức năng sửa hoặc xóa trong ứng dụng (tài liệu chưa quy định); hãy kiểm tra số tiền trước khi lưu.</p>
