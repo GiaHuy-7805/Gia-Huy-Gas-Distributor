@@ -1,6 +1,6 @@
 import type {
-  ConfirmShellInput, OrderLine, OrderShellState, ProductCategory, ShellAdjustment, ShellBuyback,
-  ShellBuybackCondition, ShellPricing, ShellSize, StaffRef,
+  ConfirmShellInput, OrderLine, OrderShellState, OrderShellStatus, ProductCategory, ShellAdjustment, ShellAllocation,
+  ShellBuyback, ShellBuybackCondition, ShellPricing, ShellSize, StaffRef,
 } from '../types'
 
 /** Bình 12kg là bình nhỏ, bình 45kg là bình lớn. */
@@ -46,49 +46,112 @@ export function shellQuantityOf(lines: readonly Pick<OrderLine, 'shell' | 'quant
 export const sumAdjustments = (adjustments: readonly Pick<ShellAdjustment, 'amount'>[]): number =>
   adjustments.reduce((sum, item) => sum + item.amount, 0)
 
+/** Số vỏ đặt và tiền vỏ tính sẵn mỗi vỏ theo từng loại bình có trong đơn (giá chụp lúc tạo đơn). */
+export function shellSizesOfLines(lines: readonly Pick<OrderLine, 'shell' | 'quantity'>[]): { size: ShellSize; ordered: number; chargePerUnit: number }[] {
+  const bySize = new Map<ShellSize, { size: ShellSize; ordered: number; chargePerUnit: number }>()
+  for (const line of lines) {
+    if (!line.shell) continue
+    const entry = bySize.get(line.shell.size) ?? { size: line.shell.size, ordered: 0, chargePerUnit: line.shell.chargePerUnit }
+    entry.ordered += line.quantity
+    bySize.set(line.shell.size, entry)
+  }
+  return SHELL_SIZES.flatMap((size) => (bySize.has(size) ? [bySize.get(size)!] : []))
+}
+
+/** Mặc định khi mở nút "Vỏ": mua vỏ toàn bộ (giữ tiền vỏ). Quản lý vẫn phải bấm xác nhận. */
+export function defaultShellAllocations(lines: readonly Pick<OrderLine, 'shell' | 'quantity'>[]): ShellAllocation[] {
+  return shellSizesOfLines(lines).map(({ size, ordered }) => ({ size, buy: ordered, exchange: 0, borrow: 0 }))
+}
+
+/** Trạng thái tóm tắt: có mượn → MUON_VO; có đổi → DA_THU; còn lại → MUA_VO. */
+export function summarizeShellStatus(allocations: readonly ShellAllocation[]): Exclude<OrderShellStatus, 'CHUA_XAC_NHAN'> {
+  if (allocations.some((item) => item.borrow > 0)) return 'MUON_VO'
+  if (allocations.some((item) => item.exchange > 0)) return 'DA_THU'
+  return 'MUA_VO'
+}
+
 export type ShellConfirmation =
-  | { ok: true; state: OrderShellState; adjustments: ShellAdjustment[] }
+  | { ok: true; state: OrderShellState; adjustments: ShellAdjustment[]; baseAdjustmentTotal: number }
   | { ok: false; message: string }
 
 interface ConfirmContext {
   orderId: string
-  shellQuantity: number
-  shellChargeAmount: number
+  /** Các dòng hàng của đơn: nguồn số bình mỗi loại và giá vỏ đã chụp. */
+  lines: readonly Pick<OrderLine, 'shell' | 'quantity'>[]
   pricing: ShellPricing
+  /** Nhóm khách: chỉ QUAN được mượn vỏ. */
+  customerGroup: 'LE' | 'QUAN'
   now: string
   by: StaffRef
 }
 
+const isCount = (value: number) => Number.isInteger(value) && value >= 0
+
 /**
- * Quy đổi lựa chọn ở nút "Vỏ" thành trạng thái vỏ và khoản điều chỉnh tiền vỏ.
- * - Đã thu: bỏ toàn bộ tiền vỏ đã tính sẵn.
- * - Mượn vỏ: chỉ ghi nhận nợ vỏ, không đổi tiền đơn.
- * - Thu vỏ mới: trừ vào đơn theo giá thu mua của từng tình trạng vỏ; không đụng tiền vỏ tính sẵn.
- * Quy tắc "chỉ khách quán được mượn vỏ" do service kiểm tra vì cần biết nhóm khách.
+ * Quy đổi lựa chọn ở nút "Vỏ" thành trạng thái vỏ và các khoản điều chỉnh tiền đơn:
+ * - Mua vỏ: giữ tiền vỏ đã tính sẵn.
+ * - Đổi vỏ: bỏ tiền vỏ của số bình đổi (khách đã có vỏ; vỏ khác hãng vẫn tính là đã thu).
+ * - Mượn vỏ (chỉ khách quán): bỏ tiền vỏ của số bình mượn, ghi nợ số vỏ, KHÔNG ghi nợ tiền vỏ.
+ * - Vỏ dư bán lại: trừ theo giá thu mua cấu hình; cùng loại bình với đơn; không giới hạn theo số bình đặt.
+ * `baseAdjustmentTotal` là tổng điều chỉnh chưa tính vỏ dư (luôn ≤ 0, không bao giờ đưa tổng đơn xuống dưới 0).
  */
 export function buildShellConfirmation(input: ConfirmShellInput, ctx: ConfirmContext): ShellConfirmation {
-  const base = { quantity: ctx.shellQuantity, confirmedAt: ctx.now, confirmedBy: ctx.by, note: input.note?.trim() || undefined }
-  switch (input.status) {
-    case 'DA_THU': {
-      const adjustments: ShellAdjustment[] = ctx.shellChargeAmount > 0
-        ? [{ id: `${ctx.orderId}-adj-1`, kind: 'BO_TIEN_VO', amount: -ctx.shellChargeAmount, quantity: ctx.shellQuantity, size: null, condition: null, at: ctx.now, by: ctx.by }]
-        : []
-      return { ok: true, state: { ...base, status: 'DA_THU', buybacks: [] }, adjustments }
+  const sizes = shellSizesOfLines(ctx.lines)
+  if (sizes.length === 0) return { ok: false, message: 'Đơn này không có hàng kèm vỏ.' }
+
+  const allocations: ShellAllocation[] = []
+  for (const info of sizes) {
+    const given = input.allocations.filter((item) => item.size === info.size)
+    if (given.length !== 1) return { ok: false, message: `Chia số vỏ cho ${SHELL_SIZE_LABELS[info.size]} đúng một lần.` }
+    const { buy, exchange, borrow } = given[0]!
+    if (![buy, exchange, borrow].every(isCount)) return { ok: false, message: 'Số vỏ phải là số nguyên không âm.' }
+    if (buy + exchange + borrow !== info.ordered) {
+      return { ok: false, message: `${SHELL_SIZE_LABELS[info.size]}: mua + đổi + mượn phải bằng ${info.ordered} bình đã đặt (đang là ${buy + exchange + borrow}).` }
     }
-    case 'MUON_VO':
-      return { ok: true, state: { ...base, status: 'MUON_VO', buybacks: [] }, adjustments: [] }
-    case 'THU_VO_MOI': {
-      if (input.buybacks.length === 0) return { ok: false, message: 'Chọn ít nhất một vỏ để thu mua.' }
-      const buybacks: ShellBuyback[] = []
-      for (const item of input.buybacks) {
-        if (!Number.isInteger(item.quantity) || item.quantity <= 0) return { ok: false, message: 'Số vỏ thu mua phải là số nguyên lớn hơn 0.' }
-        buybacks.push({ ...item, unitPrice: shellBuybackPrice(ctx.pricing, item.condition, item.size) })
-      }
-      const adjustments: ShellAdjustment[] = buybacks.map((item, index) => ({
-        id: `${ctx.orderId}-adj-${index + 1}`, kind: 'TRU_THU_MUA_VO', amount: -(item.unitPrice * item.quantity),
-        quantity: item.quantity, size: item.size, condition: item.condition, at: ctx.now, by: ctx.by,
-      }))
-      return { ok: true, state: { ...base, status: 'THU_VO_MOI', buybacks }, adjustments }
-    }
+    allocations.push({ size: info.size, buy, exchange, borrow })
   }
+  if (input.allocations.some((item) => !sizes.some((info) => info.size === item.size))) {
+    return { ok: false, message: 'Chỉ chia số vỏ cho loại bình có trong đơn.' }
+  }
+  const borrowedQuantity = allocations.reduce((sum, item) => sum + item.borrow, 0)
+  if (borrowedQuantity > 0 && ctx.customerGroup !== 'QUAN') {
+    return { ok: false, message: 'Chỉ khách quán được mượn vỏ, khách lẻ thì không.' }
+  }
+
+  const buybacks: ShellBuyback[] = []
+  for (const item of input.buybacks) {
+    if (!sizes.some((info) => info.size === item.size)) {
+      return { ok: false, message: `Đơn không có bình ${SHELL_SIZE_LABELS[item.size]} nên không thu mua loại vỏ này.` }
+    }
+    if (!Number.isInteger(item.quantity) || item.quantity <= 0) return { ok: false, message: 'Số vỏ thu mua phải là số nguyên lớn hơn 0.' }
+    buybacks.push({ ...item, unitPrice: shellBuybackPrice(ctx.pricing, item.condition, item.size) })
+  }
+
+  const adjustments: ShellAdjustment[] = []
+  let baseAdjustmentTotal = 0
+  for (const item of allocations) {
+    const removed = item.exchange + item.borrow
+    if (removed === 0) continue
+    const info = sizes.find((entry) => entry.size === item.size)!
+    const amount = -(removed * info.chargePerUnit)
+    baseAdjustmentTotal += amount
+    adjustments.push({ id: `${ctx.orderId}-adj-${adjustments.length + 1}`, kind: 'BO_TIEN_VO', amount, quantity: removed, size: item.size, condition: null, at: ctx.now, by: ctx.by })
+  }
+  for (const item of buybacks) {
+    adjustments.push({
+      id: `${ctx.orderId}-adj-${adjustments.length + 1}`, kind: 'TRU_THU_MUA_VO', amount: -(item.unitPrice * item.quantity),
+      quantity: item.quantity, size: item.size, condition: item.condition, at: ctx.now, by: ctx.by,
+    })
+  }
+  const state: OrderShellState = {
+    status: summarizeShellStatus(allocations),
+    quantity: sizes.reduce((sum, info) => sum + info.ordered, 0),
+    confirmedAt: ctx.now,
+    confirmedBy: ctx.by,
+    allocations,
+    borrowedQuantity,
+    buybacks,
+    note: input.note?.trim() || undefined,
+  }
+  return { ok: true, state, adjustments, baseAdjustmentTotal }
 }

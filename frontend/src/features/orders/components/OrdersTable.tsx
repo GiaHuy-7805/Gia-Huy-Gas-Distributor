@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { orderDetailPath } from '../../../shared/config/paths'
 import { formatDateTime, formatVnd } from '../../../shared/utils/format'
 import { cn, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
-import { PENDING_STEP_LABELS, pendingStepOf } from '../lib/orderActions'
+import { pendingLabelOf } from '../lib/orderActions'
 import type { OrderListQuery, OrderSortField, OrderSummary } from '../types'
 import { OrderRowActions, type OrderRowAction } from './OrderRowActions'
+import { ShellStatusBadge } from './ShellStatusBadge'
 
 interface ColumnProps {
   field: OrderSortField
@@ -83,7 +84,8 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
                 <p className="line-clamp-2 text-sm">{order.itemsSummary}</p>
                 {order.shellStatus ? (
                   <div className="mt-1 flex gap-1">
-                    <StatusBadge status={order.shellStatus} />
+                    <ShellStatusBadge status={order.shellStatus} />
+                    {order.shellOutstanding ? <span className="text-xs text-muted-foreground">còn nợ {order.shellOutstanding} vỏ</span> : null}
                   </div>
                 ) : null}
               </TableCell>
@@ -103,7 +105,8 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
               </TableCell>
               <TableCell>
                 <StatusBadge status={order.status} />
-                {pendingStepOf(order) ? <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">{PENDING_STEP_LABELS[pendingStepOf(order)!]}</p> : null}
+                {pendingLabelOf(order) ? <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">{pendingLabelOf(order)}</p> : null}
+                {order.storePayoutAmount > 0 ? <p className="mt-0.5 whitespace-nowrap text-xs font-medium text-status-credit">Trả khách {formatVnd(order.storePayoutAmount)}{order.storePayoutConfirmedAt ? ' (đã trả)' : ''}</p> : null}
               </TableCell>
               {showPayments ? (
                 <TableCell>{order.paymentStatus ? <StatusBadge status={order.paymentStatus} /> : <span className="text-muted-foreground">—</span>}</TableCell>

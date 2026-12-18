@@ -6,6 +6,8 @@ import { makeAuth, makeUser } from '../../../test/auth'
 import { AuthContext } from '../../auth/authContext'
 import { createDraftOrder } from '../mocks/draftOrder'
 import { getOrderStore, resetOrderStore } from '../mocks/orderStore'
+import { mockOrderService } from '../services/mockOrderService'
+import { shellInput } from '../services/shellTestHelpers'
 import { OrdersListPage } from './OrdersListPage'
 
 const WAIT = { timeout: 4000 }
@@ -31,7 +33,7 @@ function renderList(search: string, roles: string[] = ['MANAGER']) {
   )
 }
 
-const newDraft = (customerId: string) => createDraftOrder(getOrderStore(), { customerId, lines: [{ productId: 'p-gas12-hp', quantity: 2 }], shipperId: null })
+const newDraft = (customerId: string) => createDraftOrder(getOrderStore(), { customerId, lines: [{ productId: 'p-gas12-hp', quantity: 2 }] })
 const rowOf = async (code: string) => (await screen.findByText(code, {}, WAIT)).closest('tr') as HTMLElement
 
 describe('Danh sách đơn: việc quản lý làm sau khi giao', () => {
@@ -42,8 +44,9 @@ describe('Danh sách đơn: việc quản lý làm sau khi giao', () => {
     expect(screen.getByText('Thao tác')).toBeTruthy()
     expect(screen.getByLabelText('Vỏ')).toBeTruthy()
     cleanup()
+    // Vai trò cũ (STAFF) không còn xem được đơn: service từ chối, không có cột Thao tác.
     renderList(`?q=${order.code}`, ['STAFF'])
-    await screen.findByText(order.code, {}, WAIT)
+    expect(await screen.findByText('Không tải được danh sách đơn hàng', {}, WAIT)).toBeTruthy()
     expect(screen.queryByText('Thao tác')).toBeNull()
   })
 
@@ -52,13 +55,16 @@ describe('Danh sách đơn: việc quản lý làm sau khi giao', () => {
     const order = newDraft('c-quan-sau')
     renderList(`?q=${order.code}`)
     let row = await rowOf(order.code)
-    expect(within(row).getByText('Chờ xác nhận vỏ')).toBeTruthy()
-    expect(within(row).queryByRole('button', { name: /Xác nhận tiền/ })).toBeNull()
+    expect(within(row).getByText('Chờ xác nhận vỏ và tiền')).toBeTruthy()
+    // Vỏ và tiền độc lập: nút tiền có sẵn dù chưa xác nhận vỏ.
+    expect(within(row).getByRole('button', { name: /Xác nhận tiền/ })).toBeTruthy()
 
     await user.click(within(row).getByRole('button', { name: `Xác nhận vỏ · ${order.code}` }))
     let dialog = await screen.findByRole('dialog')
-    await user.click(await within(dialog).findByLabelText(/^Đã thu/, undefined, WAIT))
-    expect(within(within(dialog).getByRole('region', { name: 'Tác động lên tiền đơn' })).getByText(/Trừ/).textContent).toContain('500.000đ')
+    // Mặc định "Mua vỏ" được chọn sẵn, giữ tiền vỏ; quản lý vẫn bấm xác nhận.
+    const buy = (await within(dialog).findByLabelText(/^Mua vỏ/, undefined, WAIT)) as HTMLInputElement
+    expect(buy.value).toBe('2')
+    expect(within(within(dialog).getByRole('region', { name: 'Tác động lên tiền đơn' })).getByText(/Tổng khách phải trả/).textContent).toContain('1.310.000đ')
     await user.click(within(dialog).getByRole('button', { name: 'Xác nhận vỏ' }))
     expect(await screen.findByText('Đã xác nhận vỏ', {}, WAIT)).toBeTruthy()
 
@@ -81,7 +87,7 @@ describe('Danh sách đơn: việc quản lý làm sau khi giao', () => {
   it('xác nhận tiền: mặc định 0đ thì khách nợ toàn bộ; nhập quá tổng đơn bị chặn ngay trong hộp thoại', async () => {
     const user = userEvent.setup()
     const order = newDraft('c-le-hoa')
-    await import('../services/mockOrderService').then(({ mockOrderService }) => mockOrderService.confirmShell(order.id, { status: 'DA_THU' }, { id: 'u-manager', roles: ['MANAGER'] }))
+    await mockOrderService.confirmShell(order.id, shellInput(order, 'exchange'), { id: 'u-manager', roles: ['MANAGER'] })
     renderList(`?q=${order.code}`)
     const row = await rowOf(order.code)
     await user.click(within(row).getByRole('button', { name: `Xác nhận tiền · ${order.code}` }))
@@ -101,7 +107,7 @@ describe('Danh sách đơn: việc quản lý làm sau khi giao', () => {
     expect(stored?.debtAmount).toBe(stored?.totalAmount)
   })
 
-  it('nút Vỏ: khách quán có "Mượn vỏ", khách lẻ thì không; thu vỏ mới hiện số tiền trừ vào đơn', async () => {
+  it('nút Vỏ: khách quán có "Mượn vỏ", khách lẻ thì không; vỏ dư bán lại hiện tổng sau khi trừ', async () => {
     const user = userEvent.setup()
     const shop = newDraft('c-quan-sau')
     const retail = newDraft('c-le-hoa')
@@ -114,10 +120,11 @@ describe('Danh sách đơn: việc quản lý làm sau khi giao', () => {
 
     await user.click(within(await rowOf(retail.code)).getByRole('button', { name: `Xác nhận vỏ · ${retail.code}` }))
     dialog = await screen.findByRole('dialog')
-    await user.click(await within(dialog).findByLabelText(/^Thu vỏ mới/, undefined, WAIT))
+    await within(dialog).findByLabelText(/^Mua vỏ/, undefined, WAIT)
     expect(within(dialog).queryByLabelText(/^Mượn vỏ/)).toBeNull()
-    // Dòng mặc định: bình nhỏ 12kg, cùng hãng còn mới, 1 vỏ = 150.000đ (giá ở Cài đặt).
-    expect(within(within(dialog).getByRole('region', { name: 'Tác động lên tiền đơn' })).getByText(/Trừ/).textContent).toContain('150.000đ')
+    await user.click(within(dialog).getByRole('button', { name: 'Thêm vỏ dư' }))
+    // Dòng mặc định: bình nhỏ 12kg, cùng hãng còn mới, 1 vỏ = 150.000đ (giá ở Cài đặt): 2 × 435.000 + 500.000 − 150.000.
+    expect(within(within(dialog).getByRole('region', { name: 'Tác động lên tiền đơn' })).getByText(/Tổng khách phải trả/).textContent).toContain('1.220.000đ')
     await user.click(within(dialog).getByRole('button', { name: 'Xác nhận vỏ' }))
     expect(await screen.findByText('Đã xác nhận vỏ', {}, WAIT)).toBeTruthy()
     expect(getOrderStore().orders.find((item) => item.id === retail.id)?.shellAdjustments[0]?.amount).toBe(-150_000)

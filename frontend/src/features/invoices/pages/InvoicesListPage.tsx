@@ -11,7 +11,6 @@ import { Badge, Button, Card, cn, StatusBadge, Table, TableBody, TableCell, Tabl
 import { PreviewViewerSwitch } from '../../auth/preview/PreviewViewerSwitch'
 import { useCurrentViewer } from '../../auth/preview/useCurrentViewer'
 import { InvoiceFilters } from '../components/InvoiceFilters'
-import { invoicePolicy } from '../permissions'
 import { countActiveInvoiceFilters, DEFAULT_INVOICE_QUERY, PAGE_SIZE_OPTIONS, parseInvoiceQuery, toInvoiceSearchParams } from '../services/invoiceQuery'
 import { invoiceService } from '../services/invoiceService'
 import type { InvoiceListQuery, InvoiceSortField } from '../types'
@@ -32,8 +31,7 @@ function SortHead({ field, label, query, onSort, right }: { field: InvoiceSortFi
 export function InvoicesListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const query = useMemo(() => parseInvoiceQuery(searchParams), [searchParams])
-  const { user, viewer, isPreview, previewKey } = useCurrentViewer()
-  const ownScope = invoicePolicy.isOwnDeliveryScope(user)
+  const { viewer, isPreview, previewKey } = useCurrentViewer()
   const key = JSON.stringify([query, viewer?.id, viewer?.roles])
 
   const list = useAsyncData(() => (viewer ? invoiceService.list(query, viewer) : Promise.reject(new Error('Chưa đăng nhập.'))), key, { enabled: viewer !== null, errorMessage: 'Không tải được danh sách hóa đơn.' })
@@ -58,7 +56,7 @@ export function InvoicesListPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Hóa đơn</h1>
         <p className="text-sm text-muted-foreground">
-          {ownScope ? 'Hóa đơn của các đơn được giao cho bạn.' : 'Hóa đơn được phát hành khi đơn hoàn thành. Hóa đơn đã phát hành chỉ xem và in, không sửa được.'}
+          Hóa đơn chính thức được phát hành khi đơn hoàn thành (đơn nháp chỉ có hóa đơn tạm tính). Hóa đơn đã phát hành chỉ xem và in, không sửa được.
         </p>
       </header>
       <DemoDataNotice>Hóa đơn dưới đây là dữ liệu mẫu suy ra từ đơn mẫu; đơn hoàn thành trong phiên này cũng xuất hiện ở đây và mất khi tải lại trang.</DemoDataNotice>
@@ -74,7 +72,7 @@ export function InvoicesListPage() {
             {list.state.phase === 'error' ? <ErrorState title="Không tải được danh sách hóa đơn" message={list.state.message} onRetry={list.reload} /> : null}
             {result && result.total === 0 ? (
               <EmptyState icon={FileText} title={filtersActive ? 'Không có hóa đơn nào khớp bộ lọc' : 'Chưa có hóa đơn nào'}
-                description={filtersActive ? 'Thử bỏ bớt điều kiện lọc hoặc đổi từ khóa.' : ownScope ? 'Hóa đơn xuất hiện khi đơn được giao cho bạn hoàn thành.' : 'Hóa đơn xuất hiện khi một đơn được hoàn thành.'}
+                description={filtersActive ? 'Thử bỏ bớt điều kiện lọc hoặc đổi từ khóa.' : 'Hóa đơn xuất hiện khi một đơn được hoàn thành.'}
                 action={filtersActive ? <Button variant="outline" onClick={clear}>Xóa bộ lọc</Button> : undefined} />
             ) : null}
             {result && result.items.length > 0 ? (

@@ -3,7 +3,7 @@ import { toVietnamDateKey } from '../../../shared/utils/format'
 import type { ViewerIdentity } from '../../auth/types'
 import { getMockOrderSnapshot } from '../../orders/services/mockOrderService'
 import type { OrderDetail, StaffRef } from '../../orders/types'
-import type { InvoiceDetail, InvoiceSummary, StoreInfo } from '../types'
+import type { InvoiceDetail, InvoiceSummary, ProvisionalInvoice, StoreInfo } from '../types'
 import type { InvoiceService } from './invoiceService'
 
 /**
@@ -20,7 +20,12 @@ const DEMO_STORE: StoreInfo = {
 
 const delay = (ms = 300) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const hasRole = (viewer: ViewerIdentity, ...roles: string[]) => viewer.roles.some((role) => roles.includes(role))
-const isOwnScope = (viewer: ViewerIdentity) => hasRole(viewer, 'SHIPPER') && !hasRole(viewer, 'ADMIN', 'MANAGER', 'STAFF')
+/** Chỉ ADMIN/MANAGER xem hóa đơn. Người giao hàng không có tài khoản nên không có phạm vi riêng. */
+function requireViewer(viewer: ViewerIdentity): void {
+  if (!hasRole(viewer, 'ADMIN', 'MANAGER')) {
+    throw new ApiError({ status: 403, code: 'FORBIDDEN', message: 'Chỉ chủ cửa hàng hoặc quản lý được xem hóa đơn.' })
+  }
+}
 const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().trim()
 
 function methodSummary(order: OrderDetail): string {
@@ -48,8 +53,11 @@ function toSummary(order: OrderDetail): InvoiceSummary | null {
 }
 
 function visibleOrders(viewer: ViewerIdentity): OrderDetail[] {
-  return getMockOrderSnapshot().filter((order) => order.invoice && (!isOwnScope(viewer) || order.shipper?.id === viewer.id))
+  requireViewer(viewer)
+  return getMockOrderSnapshot().filter((order) => order.invoice)
 }
+
+const shellAdjustmentOf = (order: OrderDetail) => order.shellAdjustments.reduce((sum, item) => sum + item.amount, 0)
 
 export const mockInvoiceService: InvoiceService = {
   async list(query, viewer) {
@@ -84,11 +92,10 @@ export const mockInvoiceService: InvoiceService = {
     const order = getMockOrderSnapshot().find((item) => item.invoice?.id === invoiceId)
     const summary = order ? toSummary(order) : null
     if (!order || !summary) throw new ApiError({ status: 404, code: 'INVOICE_NOT_FOUND', message: 'Không tìm thấy hóa đơn.' })
-    if (isOwnScope(viewer) && order.shipper?.id !== viewer.id) {
-      throw new ApiError({ status: 403, code: 'FORBIDDEN', message: 'Bạn chỉ xem được hóa đơn của đơn được giao cho mình.' })
-    }
+    requireViewer(viewer)
     const detail: InvoiceDetail = {
       ...summary,
+      kind: 'CHINH_THUC',
       store: DEMO_STORE,
       customerAddress: order.customerAddress,
       fulfillment: order.fulfillment,
@@ -98,7 +105,8 @@ export const mockInvoiceService: InvoiceService = {
       discountAmount: order.discountAmount,
       goodsAmount: order.goodsAmount,
       shellChargeAmount: order.shellChargeAmount,
-      shellAdjustmentAmount: order.shellAdjustments.reduce((sum, item) => sum + item.amount, 0),
+      shellAdjustmentAmount: shellAdjustmentOf(order),
+      storePayoutAmount: order.storePayoutAmount,
       payments: order.payments.map((payment) => ({ id: payment.id, paidAt: payment.paidAt, amount: payment.amount, method: payment.method })),
       note: order.note,
       orderCancelledAt: order.cancellation?.cancelledAt ?? null,
@@ -106,6 +114,40 @@ export const mockInvoiceService: InvoiceService = {
     return detail
   },
 
+  async getProvisionalForOrder(orderId, viewer) {
+    await delay(200)
+    requireViewer(viewer)
+    const order = getMockOrderSnapshot().find((item) => item.id === orderId)
+    if (!order) throw new ApiError({ status: 404, code: 'ORDER_NOT_FOUND', message: 'Không tìm thấy đơn hàng.' })
+    if (order.invoice) throw new ApiError({ status: 409, code: 'INVOICE_ALREADY_ISSUED', message: 'Đơn đã hoàn thành và có hóa đơn chính thức; không còn hóa đơn tạm tính.' })
+    if (order.status === 'HUY') throw new ApiError({ status: 409, code: 'ORDER_CANCELLED', message: 'Đơn đã hủy nên không có hóa đơn.' })
+    const provisional: ProvisionalInvoice = {
+      kind: 'TAM_TINH',
+      order: { id: order.id, code: order.code, status: order.status },
+      preparedAt: order.createdAt,
+      store: DEMO_STORE,
+      customer: order.customer,
+      customerAddress: order.customerAddress,
+      seller: order.seller,
+      shipper: order.shipper,
+      fulfillment: order.fulfillment,
+      deliveryAddress: order.deliveryAddress,
+      lines: order.lines,
+      subtotalAmount: order.subtotalAmount,
+      discountAmount: order.discountAmount,
+      goodsAmount: order.goodsAmount,
+      shellChargeAmount: order.shellChargeAmount,
+      shellAdjustmentAmount: shellAdjustmentOf(order),
+      storePayoutAmount: order.storePayoutAmount,
+      totalAmount: order.totalAmount,
+      paymentConfirmed: order.paymentConfirmedAt !== null,
+      paidAmount: order.paidAmount,
+      debtAmount: order.debtAmount,
+      payments: order.payments.map((payment) => ({ id: payment.id, paidAt: payment.paidAt, amount: payment.amount, method: payment.method })),
+      note: order.note,
+    }
+    return provisional
+  },
   async listSellers(viewer) {
     await delay(100)
     const map = new Map<string, StaffRef>()
