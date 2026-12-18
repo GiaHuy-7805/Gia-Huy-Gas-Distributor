@@ -86,6 +86,7 @@ export function validateSystemParameters(parameters: SystemParameters): FieldErr
   const errors: FieldErrors = {}
   const requireAmount = (key: string, value: number | null, label: string) => {
     if (value === null) errors[key] = `Nhập ${label}.`
+    else if (!Number.isInteger(value) || value < 0) errors[key] = `${label.charAt(0).toLocaleUpperCase('vi')}${label.slice(1)} phải là số tiền nguyên (VND) không âm.`
   }
   for (const size of SHELL_SIZES) {
     requireAmount(salePriceKey(size), parameters.shellPricing.salePrice[size], `giá vỏ bán cho khách (${SHELL_SIZE_LABELS[size].toLocaleLowerCase('vi')})`)
@@ -143,21 +144,41 @@ export function describeParameterChanges(before: SystemParameters, after: System
 
 // ---------- Danh mục ----------
 
-export function validateCatalogs(editable: { paymentMethods: readonly { id: string; name: string; active: boolean }[]; customerGroups: readonly { code: string; description: string }[] }): FieldErrors {
+/** Chuyển khoản chưa dùng trong luồng thu tiền (chỉ tiền mặt); nhận diện theo tên, không phân biệt hoa thường và dấu. */
+export function isBankTransferName(name: string): boolean {
+  const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim()
+  return normalized === 'chuyen khoan' || normalized === 'ck'
+}
+
+export function validateCatalogs(editable: { paymentMethods: readonly { id: string; name: string; active: boolean; locked?: boolean }[]; customerGroups: readonly { code: string; description: string }[] }): FieldErrors {
   const errors: FieldErrors = {}
   const seen = new Map<string, string>()
   editable.paymentMethods.forEach((method) => {
     const name = method.name.trim()
     const key = `payment:${method.id}`
-    if (!name) errors[key] = 'Nhập tên hình thức thanh toán.'
+    if (method.locked && method.active) errors[key] = 'Hình thức này chưa dùng cho thu tiền mới (để giai đoạn sau).'
+    else if (!method.locked && isBankTransferName(name)) errors[key] = 'Chuyển khoản để giai đoạn sau, chưa thêm làm hình thức thu tiền mới.'
+    else if (!name) errors[key] = 'Nhập tên hình thức thanh toán.'
     else if (name.length > 50) errors[key] = 'Tối đa 50 ký tự.'
     else if (seen.has(name.toLocaleLowerCase('vi'))) errors[key] = 'Tên này đã có trong danh sách.'
     else seen.set(name.toLocaleLowerCase('vi'), method.id)
   })
-  if (!editable.paymentMethods.some((method) => method.active)) errors.paymentMethods = 'Cần ít nhất một hình thức thanh toán đang dùng.'
+  if (!editable.paymentMethods.some((method) => method.active && !method.locked)) errors.paymentMethods = 'Cần ít nhất một hình thức thanh toán đang dùng.'
   editable.customerGroups.forEach((group) => {
     if (group.description.length > 200) errors[`group:${group.code}`] = 'Mô tả tối đa 200 ký tự.'
   })
+  return errors
+}
+
+// ---------- Người giao hàng ----------
+
+export function validateDeliveryPerson(input: { fullName: string; phone: string }): FieldErrors {
+  const errors: FieldErrors = {}
+  const name = input.fullName.trim()
+  if (!name) errors.fullName = 'Nhập họ tên người giao.'
+  else if (name.length > 80) errors.fullName = 'Họ tên tối đa 80 ký tự.'
+  const phone = input.phone.replace(/[\s.-]/g, '')
+  if (phone && !/^(0|\+84)\d{9,10}$/.test(phone)) errors.phone = 'Số điện thoại chưa đúng (ví dụ 0901 234 567), hoặc để trống.'
   return errors
 }
 

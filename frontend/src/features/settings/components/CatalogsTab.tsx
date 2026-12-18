@@ -94,19 +94,19 @@ function CatalogsForm({ payload, onDirtyChange }: { payload: CatalogsPayload; on
   return (
     <div>
       <div className="space-y-6">
-        <SettingsSection title="Hình thức thanh toán" description="Hiện trong màn tạo đơn và thu nợ. Hình thức đã dùng không xóa được; hãy tắt “Đang dùng” để giữ lịch sử.">
+        <SettingsSection title="Hình thức thanh toán" description="Hình thức thu tiền khi quản lý xác nhận tiền ở Danh sách đơn. Hiện chỉ thu tiền mặt; Chuyển khoản để giai đoạn sau. Hình thức đã dùng không xóa được; hãy tắt “Đang dùng” để giữ lịch sử.">
           {errors.paymentMethods ? <InlineNotice variant="error" className="mb-4">{errors.paymentMethods}</InlineNotice> : null}
           <ul className="space-y-3">
             {draft.paymentMethods.map((method) => {
               const isNew = method.id.startsWith('new-')
               return (
                 <li key={method.id} className="flex flex-wrap items-start gap-3 rounded-lg border p-3 sm:flex-nowrap">
-                  <FormField id={`payment-name-${method.id}`} label="Tên hình thức" error={errors[`payment:${method.id}`]} className="min-w-0 flex-1">
-                    {(control) => <Input {...control} value={method.name} maxLength={50} placeholder="Ví dụ: Tiền mặt" onChange={(event) => updateMethod(method.id, { name: event.target.value })} />}
+                  <FormField id={`payment-name-${method.id}`} label="Tên hình thức" helper={method.locked ? 'Để giai đoạn sau. Không dùng để thu tiền mới; giữ lại để đọc dữ liệu cũ.' : undefined} error={errors[`payment:${method.id}`]} className="min-w-0 flex-1">
+                    {(control) => <Input {...control} value={method.name} maxLength={50} placeholder="Ví dụ: Tiền mặt" disabled={method.locked} onChange={(event) => updateMethod(method.id, { name: event.target.value })} />}
                   </FormField>
                   <div className="flex items-center gap-2 pt-7">
-                    <Switch id={`payment-active-${method.id}`} checked={method.active} onCheckedChange={(checked) => updateMethod(method.id, { active: checked })} aria-label={`Đang dùng: ${method.name || 'hình thức mới'}`} />
-                    <span className="w-20 text-sm text-muted-foreground">{method.active ? 'Đang dùng' : 'Ngừng dùng'}</span>
+                    <Switch id={`payment-active-${method.id}`} checked={method.active && !method.locked} disabled={method.locked} onCheckedChange={(checked) => updateMethod(method.id, { active: checked })} aria-label={`Đang dùng: ${method.name || 'hình thức mới'}`} />
+                    <span className="w-20 text-sm text-muted-foreground">{method.locked ? 'Chưa dùng' : method.active ? 'Đang dùng' : 'Ngừng dùng'}</span>
                     {isNew ? (
                       <Button variant="ghost" size="icon" aria-label="Xóa dòng mới này" onClick={() => removeNewMethod(method.id)}>
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -149,20 +149,6 @@ function CatalogsForm({ payload, onDirtyChange }: { payload: CatalogsPayload; on
                 {readonly.productCategories.map((name) => <Badge key={name} variant="secondary">{name}</Badge>)}
               </div>
               <p className="mt-2 text-xs text-muted-foreground">Mức tồn tối thiểu theo loại hàng đặt ở tab Thông số hệ thống.</p>
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold">Trạng thái vỏ</p>
-                <Button asChild variant="link" size="sm" className="h-auto p-0">
-                  <Link to={ROUTE_PATHS.containers}>Quản lý ở trang Vỏ bình <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></Link>
-                </Button>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {readonly.containerStatuses.map((item) => <StatusBadge key={item.code} status={item.code} />)}
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Việc thêm trạng thái vỏ nằm ở trang Vỏ bình (UC-15, WF-11); chỉ ADMIN được sửa, MANAGER và STAFF chỉ xem.
-              </p>
             </div>
           </div>
         </SettingsSection>

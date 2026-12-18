@@ -113,7 +113,7 @@ function ParametersForm({ initial, onDirtyChange }: { initial: SystemParameters;
 
         <SettingsSection title="Công nợ" description="Giá trị mặc định cho khách mới; từng khách có thể được thiết lập riêng.">
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="param-debt-limit" label="Hạn mức nợ mặc định" required helper="Đơn làm tổng nợ vượt hạn mức sẽ bị chặn, trừ khi ADMIN/MANAGER duyệt." error={errors.defaultDebtLimit} className="sm:col-span-2">
+            <FormField id="param-debt-limit" label="Hạn mức nợ mặc định" required helper="Giá trị mặc định tham khảo cho khách mới. Tạo đơn nháp không bị chặn vì hạn mức nợ." error={errors.defaultDebtLimit} className="sm:col-span-2">
               {(control) => <NumberInput {...control} value={draft.defaultDebtLimit} suffix="đ" onChange={(value) => edit({ defaultDebtLimit: value }, 'defaultDebtLimit')} />}
             </FormField>
             <FormField id="param-debt-cycle" label="Kỳ thu nợ mặc định" required helper={`Tối đa ${MAX_DEBT_CYCLE_DAYS} ngày (áp dụng cho khách lẻ).`} error={errors.defaultDebtCycleDays}>

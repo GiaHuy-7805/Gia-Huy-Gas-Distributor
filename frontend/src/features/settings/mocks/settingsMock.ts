@@ -8,7 +8,6 @@ import type {
   PriceVersion,
   ProductPriceRow,
   SchedulePriceInput,
-  StaffSummary,
   StoreProfile,
   SystemParameters,
 } from '../types'
@@ -70,11 +69,6 @@ let products: MockProduct[] = [
   },
 ]
 
-const staff: StaffSummary[] = [
-  { id: 's1', fullName: 'Gia Huy (demo)', role: 'ADMIN', username: 'admin', status: 'DANG_LAM', joinedOn: '2024-01-01', leftOn: null },
-  { id: 's2', fullName: 'Lê Thị C', role: 'MANAGER', username: 'ltc', status: 'DANG_LAM', joinedOn: '2025-01-10', leftOn: null },
-]
-
 /**
  * Giá vỏ (8 ô) KHÔNG lưu ở đây: nguồn duy nhất là `getOrderStore().config.shellPricing`, nên đổi giá ở Cài đặt
  * có hiệu lực ngay cho đơn nháp mới và cho thao tác thu vỏ mới trong Danh sách đơn.
@@ -94,7 +88,8 @@ let parameters: Omit<SystemParameters, 'shellPricing'> = {
 let editableCatalogs: EditableCatalogs = {
   paymentMethods: [
     { id: 'pm-1', name: 'Tiền mặt', active: true },
-    { id: 'pm-2', name: 'Chuyển khoản', active: true },
+    // Chuyển khoản để giai đoạn sau: khóa, không dùng cho thu tiền mới; giữ để đọc dữ liệu cũ.
+    { id: 'pm-2', name: 'Chuyển khoản', active: false, locked: true },
   ],
   customerGroups: [
     { code: 'LE', description: 'Hộ gia đình, ở riêng. Dùng giá mặc định, thu nợ theo kỳ.' },
@@ -130,10 +125,6 @@ function catalogsPayload(): CatalogsPayload {
     editable: cloneData(editableCatalogs),
     readonly: {
       productCategories: parameters.minStockByCategory.map((rule) => rule.categoryName),
-      containerStatuses: [
-        { code: 'CHUA_THU_HOI', name: 'Chưa thu hồi' },
-        { code: 'DA_THU_HOI', name: 'Đã thu hồi' },
-      ],
     },
   }
 }
@@ -143,6 +134,7 @@ function toShellPricing(draft: SystemParameters['shellPricing']): ShellPricing {
   const missing: Record<string, string> = {}
   const need = (key: string, value: number | null): number => {
     if (value === null) missing[key] = 'Nhập giá vỏ.'
+    else if (!Number.isInteger(value) || value < 0) missing[key] = 'Giá vỏ phải là số tiền nguyên không âm.'
     return value ?? 0
   }
   const sizes = ['NHO', 'LON'] as const
@@ -158,7 +150,7 @@ function toShellPricing(draft: SystemParameters['shellPricing']): ShellPricing {
   for (const condition of conditions) {
     for (const size of sizes) result.buyback[condition][size] = need(`shell:buyback:${condition}:${size}`, draft.buyback[condition][size])
   }
-  if (Object.keys(missing).length > 0) throw validationError(missing, 'Bảng giá vỏ chưa đủ 8 ô.')
+  if (Object.keys(missing).length > 0) throw validationError(missing, 'Bảng giá vỏ chưa hợp lệ: cần đủ 8 ô, mỗi ô là số tiền nguyên không âm.')
   return result
 }
 
@@ -208,11 +200,6 @@ export function createMockSettingsService(): SettingsService {
       return toRow(product)
     },
 
-    async listStaff() {
-      await simulateLatency()
-      return cloneData(staff)
-    },
-
     async getSystemParameters() {
       await simulateLatency()
       return currentParameters()
@@ -238,7 +225,9 @@ export function createMockSettingsService(): SettingsService {
         paymentMethods: next.paymentMethods.map((method) => ({
           id: method.id.startsWith('new-') ? `pm-${nextPaymentId++}` : method.id,
           name: method.name.trim(),
-          active: method.active,
+          // Hình thức bị khóa (Chuyển khoản) không bao giờ được bật lại ở luồng thu tiền mới.
+          active: method.locked ? false : method.active,
+          ...(method.locked ? { locked: true } : {}),
         })),
         customerGroups: cloneData(next.customerGroups),
       }
