@@ -5,7 +5,6 @@ import type {
   PriceHistory,
   ProductPriceRow,
   SchedulePriceInput,
-  StaffSummary,
   StoreProfile,
   SystemParameters,
 } from '../types'
@@ -23,9 +22,6 @@ export interface SettingsService {
   getPriceHistory(productId: string): Promise<PriceHistory>
   /** Đặt giá mới kèm ngày áp dụng; KHÔNG ghi đè giá cũ (BR-25). */
   schedulePrice(productId: string, input: SchedulePriceInput): Promise<ProductPriceRow>
-
-  /** Chỉ đọc: quản lý đầy đủ ở trang Người dùng (WF-04a). */
-  listStaff(): Promise<StaffSummary[]>
 
   getSystemParameters(): Promise<SystemParameters>
   saveSystemParameters(parameters: SystemParameters): Promise<SystemParameters>

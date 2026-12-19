@@ -7,15 +7,15 @@ import { env } from '../../../shared/config/env'
 import { useUnsavedChangesGuard } from '../../../shared/hooks/useUnsavedChangesGuard'
 import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui'
 import { CatalogsTab } from '../components/CatalogsTab'
+import { DeliveryPeopleTab } from '../components/DeliveryPeopleTab'
 import { ParametersTab } from '../components/ParametersTab'
 import { PricesTab } from '../components/PricesTab'
-import { StaffTab } from '../components/StaffTab'
 import { StoreTab } from '../components/StoreTab'
 import { parseTabId, SETTINGS_TABS } from '../constants'
 import type { SettingsTabId } from '../types'
 
 type DirtyMap = Record<SettingsTabId, boolean>
-const CLEAN: DirtyMap = { store: false, prices: false, staff: false, parameters: false, catalogs: false }
+const CLEAN: DirtyMap = { store: false, prices: false, delivery: false, parameters: false, catalogs: false }
 
 /**
  * WF-04 · Cài đặt (UC-26..29), chỉ ADMIN (route được bảo vệ bởi RequireRole; backend vẫn là nơi kiểm tra quyền).
@@ -57,7 +57,7 @@ export function SettingsPage() {
           <p className="text-xs text-muted-foreground">Quản trị / Cài đặt</p>
           <h1 className="text-2xl font-bold tracking-tight">Cài đặt</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Thông tin cửa hàng, bảng giá và thông số vận hành. Mỗi thay đổi được máy chủ ghi nhật ký (giá trị cũ, mới, người đổi) theo BR-27.
+            Thông tin cửa hàng, bảng giá, danh sách người giao hàng và thông số vận hành. Mỗi thay đổi được máy chủ ghi nhật ký (giá trị cũ, mới, người đổi) theo BR-27.
           </p>
         </div>
         <Badge variant="outline"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Chỉ ADMIN</Badge>
@@ -90,8 +90,8 @@ export function SettingsPage() {
         <TabsContent value="prices" forceMount hidden={activeTab !== 'prices'} className="data-[state=inactive]:hidden">
           {shouldRender('prices') ? <PricesTab /> : null}
         </TabsContent>
-        <TabsContent value="staff" forceMount hidden={activeTab !== 'staff'} className="data-[state=inactive]:hidden">
-          {shouldRender('staff') ? <StaffTab /> : null}
+        <TabsContent value="delivery" forceMount hidden={activeTab !== 'delivery'} className="data-[state=inactive]:hidden">
+          {shouldRender('delivery') ? <DeliveryPeopleTab /> : null}
         </TabsContent>
         <TabsContent value="parameters" forceMount hidden={activeTab !== 'parameters'} className="data-[state=inactive]:hidden">
           {shouldRender('parameters') ? <ParametersTab onDirtyChange={dirtyHandlers.parameters} /> : null}
