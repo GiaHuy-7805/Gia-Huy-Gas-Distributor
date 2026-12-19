@@ -7,7 +7,7 @@ import { NOTIFICATION_PERMISSION, type AppNotification } from './types'
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 interface NotificationsContextValue {
-  /** `false` khi người dùng không có quyền xem thông báo (ví dụ SHIPPER): không tải và không hiện chuông. */
+  /** `false` khi người dùng không có quyền xem thông báo (không có NOTIFICATION_READ): không tải và không hiện chuông. */
   enabled: boolean
   status: LoadStatus
   error: unknown
