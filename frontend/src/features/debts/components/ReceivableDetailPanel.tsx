@@ -66,7 +66,7 @@ export function ReceivableDetailPanel({ resource, canCollect, onCollect, onClose
           <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {detail.kind === 'PERIOD'
             ? `Khách lẻ thu nợ theo kỳ${detail.termDays ? ` ${detail.termDays} ngày` : ''}${detail.periodStart ? `, bắt đầu ${formatDate(detail.periodStart)}` : ''}; các đơn nợ trong kỳ được gộp lại (BR-11).`
-            : `Khách quán thu nợ theo từng đơn${detail.termDays ? `, hạn ${detail.termDays} ngày kể từ ngày quản lý xác nhận tiền` : ''} (BR-12).`}
+            : `Khách quán thu nợ theo từng đơn${detail.termDays ? `, hạn ${detail.termDays} ngày kể từ ngày tạo đơn` : ''} (BR-12).`}
         </p>
 
         {canCollect && detail.remaining > 0 ? (

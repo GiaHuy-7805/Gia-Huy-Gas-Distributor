@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { todayIsoDate } from '../../shared/utils/date'
+import { addDaysIso, todayIsoDate } from '../../shared/utils/date'
 import { debtService } from '../debts/services/debtService'
 import { createDraftOrder } from '../orders/mocks/draftOrder'
 import { getOrderStore, resetOrderStore } from '../orders/mocks/orderStore'
@@ -71,7 +71,11 @@ describe('khách hàng đọc từ đơn hàng thật', () => {
     expect(afterConfirm.totalDebt).toBe(before.totalDebt + order.debtAmount)
     expect(afterConfirm.debts.find((item) => item.label === `Đơn ${draft.code}`)).toMatchObject({ amount: order.totalAmount, paid: 100_000, remaining: order.debtAmount })
 
+    // Hạn nợ tính từ ngày tạo đơn (khách quán Bún Bò Cô Ba: 10 ngày), cùng một hạn ở Khách hàng và Công nợ.
+    const dueDate = addDaysIso(today, 10)
+    expect(afterConfirm.debts.find((item) => item.label === `Đơn ${draft.code}`)?.dueDate).toBe(dueDate)
     const receivable = (await debts()).find((item) => item.label === `Đơn ${draft.code}`)!
+    expect(receivable.dueDate).toBe(dueDate)
     await debtService.recordPayment(receivable.id, { amount: 150_000, methodCode: 'TIEN_MAT', paidAt: today, note: '', idempotencyKey: 'c1' }, 'u-manager')
     await debtService.recordPayment(receivable.id, { amount: 150_000, methodCode: 'TIEN_MAT', paidAt: today, note: '', idempotencyKey: 'c1' }, 'u-manager') // thử lại
     const afterPay = await customerService.get('c-quan-coba')

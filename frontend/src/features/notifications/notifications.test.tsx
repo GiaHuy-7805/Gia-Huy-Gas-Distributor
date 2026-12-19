@@ -43,14 +43,14 @@ async function expectedCount(): Promise<number> {
   return reminders.overdue.length + reminders.dueToday.length + lowStock
 }
 
-/** Đơn của khách quán thiếu tiền, xác nhận tiền từ `daysAgo` ngày trước (đơn do mock tạo nên đặt lại ngày trực tiếp ở kho chuẩn). */
+/** Đơn của khách quán thiếu tiền, được TẠO từ `daysAgo` ngày trước (hạn nợ tính từ ngày tạo đơn; đặt lại ngày trực tiếp ở kho chuẩn). */
 async function overdueOrder(daysAgo: number) {
   const store = getOrderStore()
   const draft = createDraftOrder(store, { customerId: 'c-quan-sau', lines: [{ productId: 'p-gas12-hp', quantity: 2 }] })
   await mockOrderService.confirmPayment(draft.id, { amount: 300_000 }, { id: 'u-manager', roles: ['MANAGER'] })
   const index = store.orders.findIndex((order) => order.id === draft.id)
   const past = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString()
-  store.orders[index] = { ...store.orders[index]!, paymentConfirmedAt: past }
+  store.orders[index] = { ...store.orders[index]!, createdAt: past }
   return store.orders[index]!
 }
 

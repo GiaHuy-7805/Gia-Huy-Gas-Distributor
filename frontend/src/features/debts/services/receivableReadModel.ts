@@ -12,10 +12,11 @@ import type { ReceivableDetail, ReceivableOrder, ReceivablePayment } from '../ty
  * Một đơn thuộc công nợ khi: quản lý đã xác nhận tiền, đơn chưa hủy, và (còn nợ hoặc đã từng được thu nợ).
  * Đơn nháp chưa xác nhận tiền không có nợ. Đơn thu đủ ngay lúc xác nhận không bao giờ là công nợ.
  *
- *  - QUAN: mỗi đơn một khoản nợ (BR-12), hạn = ngày xác nhận tiền + `paymentTermDays` của khách.
- *  - LE: gom theo kỳ thu nợ (BR-11). QUY ƯỚC DÙNG ĐỂ GOM (chờ chủ cửa hàng xác nhận, xem OPEN QUESTION trong báo cáo):
- *    kỳ bắt đầu ở ngày xác nhận tiền của đơn nợ sớm nhất chưa thuộc kỳ nào và kéo dài `debtPeriodDays` của khách;
- *    hạn của kỳ = đầu kỳ + `debtPeriodDays`. Đơn nợ có ngày xác nhận trong kỳ thì vào kỳ đó, ngoài kỳ thì mở kỳ mới.
+ * MỐC THỜI GIAN (chủ dự án đã chốt): hạn nợ và kỳ thu nợ tính từ NGÀY TẠO ĐƠN (`createdAt`), vì quản lý xác nhận khách được nợ ngay lúc
+ * tạo đơn. Ngày quản lý xác nhận tiền KHÔNG phải mốc; nó chỉ quyết định nợ đã phát sinh hay chưa (điều kiện ở trên).
+ *  - QUAN: mỗi đơn một khoản nợ (BR-12), hạn = ngày tạo đơn + `paymentTermDays` của khách.
+ *  - LE: gom theo kỳ thu nợ (BR-11): kỳ bắt đầu ở ngày tạo của đơn nợ sớm nhất chưa thuộc kỳ nào và kéo dài `debtPeriodDays`
+ *    của khách (mặc định 30 ngày); hạn của kỳ = đầu kỳ + `debtPeriodDays`. Đơn có ngày tạo trong kỳ thì vào kỳ đó, ngoài kỳ thì mở kỳ mới.
  */
 
 export interface ReceivableSource {
@@ -25,7 +26,7 @@ export interface ReceivableSource {
 
 /** Kết quả cùng một thao tác tính toán, giữ thêm vài thông tin nội bộ để phân bổ khoản thu theo kỳ. */
 export interface DerivedReceivable extends ReceivableDetail {
-  /** Mã đơn theo thứ tự phân bổ khoản thu (đơn nợ phát sinh sớm nhất trước). */
+  /** Mã đơn theo thứ tự phân bổ khoản thu (đơn tạo sớm nhất trước). */
   allocationOrderIds: readonly string[]
 }
 
@@ -92,9 +93,8 @@ function assemble(
   }
 }
 
-/** Thứ tự phân bổ: nợ phát sinh (ngày xác nhận tiền) sớm trước, bằng nhau thì theo mã đơn. */
-const byIncurrence = (a: OrderDetail, b: OrderDetail) =>
-  (a.paymentConfirmedAt ?? '').localeCompare(b.paymentConfirmedAt ?? '') || a.code.localeCompare(b.code)
+/** Thứ tự gom kỳ và phân bổ khoản thu: đơn tạo sớm trước, bằng nhau thì theo mã đơn. */
+const byCreation = (a: OrderDetail, b: OrderDetail) => a.createdAt.localeCompare(b.createdAt) || a.code.localeCompare(b.code)
 
 export function buildReceivables(source: ReceivableSource, today: string): DerivedReceivable[] {
   const customerById = new Map(source.customers.map((customer) => [customer.id, customer]))
@@ -109,12 +109,12 @@ export function buildReceivables(source: ReceivableSource, today: string): Deriv
     const first = customerOrders[0]
     if (!first) continue
     const customer = customerById.get(customerId) ?? { id: customerId, code: '', name: first.customer.name, group: first.customer.group }
-    const sorted = [...customerOrders].sort(byIncurrence)
+    const sorted = [...customerOrders].sort(byCreation)
 
     if (customer.group === 'QUAN') {
       const termDays = customerById.get(customerId)?.paymentTermDays ?? 0
       for (const order of sorted) {
-        const dueDate = addDaysIso(dayKey(order.paymentConfirmedAt ?? order.createdAt), termDays)
+        const dueDate = addDaysIso(dayKey(order.createdAt), termDays)
         result.push(assemble(
           { id: `no-o:${order.id}`, kind: 'ORDER', label: `Đơn ${order.code}`, periodStart: null, dueDate, termDays },
           customer, [order], today,
@@ -123,7 +123,7 @@ export function buildReceivables(source: ReceivableSource, today: string): Deriv
       continue
     }
 
-    // LE: gom theo kỳ. Khách chưa cấu hình kỳ thu nợ dùng mức tối đa của BR-11 (OPEN QUESTION).
+    // LE: gom theo kỳ. Khách chưa cấu hình kỳ thu nợ dùng mặc định 30 ngày (mức tối đa của BR-11).
     const termDays = customerById.get(customerId)?.debtPeriodDays ?? MAX_COLLECTION_PERIOD_DAYS
     let periodStart = ''
     let bucket: OrderDetail[] = []
@@ -137,9 +137,9 @@ export function buildReceivables(source: ReceivableSource, today: string): Deriv
       bucket = []
     }
     for (const order of sorted) {
-      const incurred = dayKey(order.paymentConfirmedAt ?? order.createdAt)
-      if (bucket.length > 0 && incurred >= addDaysIso(periodStart, termDays)) flush()
-      if (bucket.length === 0) periodStart = incurred
+      const created = dayKey(order.createdAt)
+      if (bucket.length > 0 && created >= addDaysIso(periodStart, termDays)) flush()
+      if (bucket.length === 0) periodStart = created
       bucket.push(order)
     }
     flush()

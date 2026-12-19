@@ -107,7 +107,7 @@ export const mockDebtService: DebtService = {
   },
 
   /**
-   * Thu nợ. Khoản của khách QUAN gắn một đơn; khoản theo kỳ của khách LE được PHÂN BỔ vào các đơn của kỳ theo thứ tự nợ phát sinh
+   * Thu nợ. Khoản của khách QUAN gắn một đơn; khoản theo kỳ của khách LE được PHÂN BỔ vào các đơn của kỳ theo thứ tự đơn tạo
    * sớm nhất trước (đề xuất, chưa được chủ cửa hàng chốt). Mỗi đơn nhận một lần thu qua `recordDebtPayment` với cùng khóa chống trùng,
    * nên thử lại / bấm đúp không ghi trùng. `actorId` chỉ phục vụ mock; backend thật lấy người thu từ token.
    */

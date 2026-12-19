@@ -76,7 +76,7 @@ export function RecordPaymentDialog({ receivable, actorId, onClose, onPaid }: Re
           <DialogTitle>Ghi nhận thanh toán</DialogTitle>
           <DialogDescription>
             Khoản thu được gắn với đúng {receivable.kind === 'PERIOD' ? 'kỳ thu nợ' : 'đơn'} bên dưới (BR-13).
-            {receivable.kind === 'PERIOD' ? ' Số tiền thu được phân bổ vào các đơn trong kỳ, đơn nợ phát sinh sớm nhất trước.' : ''}
+            {receivable.kind === 'PERIOD' ? ' Số tiền thu được phân bổ vào các đơn trong kỳ, đơn tạo sớm nhất trước.' : ''}
           </DialogDescription>
         </DialogHeader>
 
