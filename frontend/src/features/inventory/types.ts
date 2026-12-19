@@ -106,6 +106,11 @@ export interface ReceiveStockInput {
   reference: string
   note: string
   lines: readonly ReceiveLineInput[]
+  /**
+   * Khóa chống ghi trùng: gửi lại CÙNG khóa (bấm đúp, thử lại sau lỗi mạng) không tạo thêm phát sinh, trả lại kết quả lần đầu.
+   * Cùng khóa mà nội dung khác bị từ chối. Backend thật nhận khóa này qua header `Idempotency-Key`.
+   */
+  requestId?: string
 }
 
 export interface AdjustStockInput {
@@ -114,4 +119,6 @@ export interface AdjustStockInput {
   /** Lượng thay đổi có dấu, khác 0. */
   delta: number
   reason: string
+  /** Khóa chống ghi trùng, cùng ý nghĩa với `ReceiveStockInput.requestId`. */
+  requestId?: string
 }
