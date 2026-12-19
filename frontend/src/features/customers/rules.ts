@@ -4,9 +4,7 @@ import type {
   AgreedPriceMode,
   AgreedPriceState,
   CustomerGroup,
-  ShellCase,
   ShellCondition,
-  ShellDeclaration,
   ShellDeclarationStatus,
 } from './types'
 
@@ -43,22 +41,6 @@ export const PRICE_STATE_LABELS: Record<AgreedPriceState, string> = {
   HIEU_LUC: 'Đang hiệu lực',
   CHUA_HIEU_LUC: 'Chưa hiệu lực',
   HET_HAN: 'Đã hết hạn',
-}
-
-export const SHELL_CASE_HINTS: Record<Exclude<ShellCase, 'V1'>, string> = {
-  V2: 'Xử lý như V2 (mượn vỏ): thu giá gas, ghi nợ 1 vỏ, ghi chú để thu lại sau (BR-05).',
-  V3: 'Xử lý như V3 (mua bình mới): thu giá gas + tiền cọc vỏ. Cọc là khoản phải hoàn, không phải doanh thu (BR-05b).',
-  V4: 'Xử lý như V4: nhận vỏ khách đưa, không thu cọc, không phân biệt thương hiệu. Vỏ vào kho vỏ rỗng khi hoàn thành đơn (BR-05).',
-}
-
-/**
- * Gợi ý tình huống vỏ khi lập đơn đầu tiên theo BR-05. Chỉ là gợi ý: nhân viên vẫn xác nhận
- * tình huống tại bước tạo đơn, và vỏ KHÔNG được nhập kho chỉ vì khách trả lời "có vỏ".
- */
-export function suggestShellCase(declaration: Pick<ShellDeclaration, 'status' | 'condition'>): Exclude<ShellCase, 'V1'> {
-  if (declaration.status === 'CO_CHUA_MANG') return 'V2'
-  if (declaration.status === 'CO_MANG_THEO' && declaration.condition === 'DUNG_DUOC') return 'V4'
-  return 'V3'
 }
 
 export function agreedPriceState(price: Pick<AgreedPrice, 'startDate' | 'endDate'>, today: string): AgreedPriceState {

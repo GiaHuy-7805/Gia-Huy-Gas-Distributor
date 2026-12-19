@@ -1,9 +1,9 @@
 import { Banknote, Container, Landmark, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Card, CardContent, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
+import { Card, CardContent, CardHeader, CardTitle } from '../../../shared/ui'
 import { formatDate, formatDateTime, formatVnd } from '../../../shared/utils/format'
 import type { CustomerCapabilities } from '../permissions'
-import { formatPhone, GROUP_LABELS, SHELL_CASE_HINTS, SHELL_CONDITION_LABELS, SHELL_STATUS_LABELS, suggestShellCase } from '../rules'
+import { formatPhone, GROUP_LABELS, SHELL_CONDITION_LABELS, SHELL_STATUS_LABELS } from '../rules'
 import type { CustomerDetail } from '../types'
 
 function Kpi({ icon: Icon, label, value, note, tone }: { icon: LucideIcon; label: string; value: ReactNode; note?: ReactNode; tone?: 'danger' | 'warning' }) {
@@ -38,7 +38,7 @@ export function CustomerOverview({ customer, capabilities }: { customer: Custome
   const remainingCredit = credit.creditLimit - customer.totalDebt
   const overLimit = credit.allowCredit && remainingCredit < 0
   const earliestShell = customer.shellDebts
-    .filter((item) => item.status === 'CHUA_THU_HOI')
+    .filter((item) => item.outstandingQuantity > 0)
     .map((item) => item.since)
     .sort()[0]
   const declaration = customer.shellDeclaration
@@ -61,7 +61,7 @@ export function CustomerOverview({ customer, capabilities }: { customer: Custome
         {capabilities.canViewShells ? (
           <>
             <Kpi icon={Container} label="Vỏ đang mượn" value={`${customer.shellBorrowedCount} vỏ`} tone={customer.shellBorrowedCount > 0 ? 'warning' : undefined} note={earliestShell ? `Từ ngày ${formatDate(earliestShell)}` : 'Không nợ vỏ'} />
-            <Kpi icon={Landmark} label="Cọc vỏ đang giữ" value={formatVnd(customer.depositHeld)} note="Khoản phải hoàn, không phải doanh thu" />
+            <Kpi icon={Landmark} label="Cọc vỏ cũ đang giữ" value={formatVnd(customer.depositHeld)} note="Dữ liệu cũ; đơn mới không tạo cọc" />
           </>
         ) : null}
       </div>
@@ -109,11 +109,7 @@ export function CustomerOverview({ customer, capabilities }: { customer: Custome
                   ) : null}
                   {declaration.note ? <Row label="Ghi chú">{declaration.note}</Row> : null}
                 </dl>
-                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <StatusBadge status={suggestShellCase(declaration)} showDescription />
-                  {SHELL_CASE_HINTS[suggestShellCase(declaration)]}
-                </p>
-                <p className="text-xs text-muted-foreground">Đây là thông tin ghi nhận ban đầu; vỏ chỉ vào kho khi đơn hoàn thành (BR-17).</p>
+                <p className="text-xs text-muted-foreground">Đây chỉ là thông tin khách khai báo ban đầu; vỏ của đơn được xác nhận bằng nút “Vỏ” trong Danh sách đơn.</p>
               </CardContent>
             </Card>
           ) : null}
