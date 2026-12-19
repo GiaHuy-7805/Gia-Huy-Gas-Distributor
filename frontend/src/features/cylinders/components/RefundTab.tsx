@@ -116,7 +116,7 @@ export function RefundTab({ viewer, initialDepositId }: RefundTabProps) {
           ) : null}
 
           {holding.length === 0 ? (
-            <EmptyState icon={Landmark} title="Không có khoản cọc nào đang giữ" description="Cọc vỏ phát sinh khi bán cho khách mới chưa có vỏ (V3)." />
+            <EmptyState icon={Landmark} title="Không có khoản cọc nào đang giữ" description="Chỉ còn dữ liệu cọc vỏ cũ; đơn mới không tạo cọc." />
           ) : (
             <form noValidate onSubmit={(event) => { event.preventDefault(); if (validate()) setConfirmOpen(true) }} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
