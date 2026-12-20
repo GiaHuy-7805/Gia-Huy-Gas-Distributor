@@ -1,12 +1,11 @@
 import { createUnavailableAdapter, selectAdapter } from '../../../shared/api/serviceAdapter'
-import type { DashboardData, DashboardRequest } from '../types'
+import type { ManagementDashboard } from '../types'
 
 export interface DashboardService {
   /**
-   * Số liệu tổng quan theo vai trò. Backend thật phải tự suy ra người dùng và phạm vi từ token
-   * (SHIPPER chỉ thấy đơn của mình), không tin tham số `view` do client gửi.
+   * Số liệu tổng quan quản lý (một dashboard duy nhất cho ADMIN và MANAGER). Backend thật phải tự kiểm tra quyền từ token.
    */
-  getDashboard(request: DashboardRequest): Promise<DashboardData>
+  getDashboard(): Promise<ManagementDashboard>
 }
 
 /**
@@ -22,7 +21,7 @@ const liveDashboardService = createUnavailableAdapter<DashboardService>(
 const loadMock = () => import('../mocks/mockDashboardService').then((module) => module.mockDashboardService)
 
 const lazyMockDashboardService: DashboardService = {
-  getDashboard: async (request) => (await loadMock()).getDashboard(request),
+  getDashboard: async () => (await loadMock()).getDashboard(),
 }
 
 export const dashboardService: DashboardService = selectAdapter<DashboardService>({

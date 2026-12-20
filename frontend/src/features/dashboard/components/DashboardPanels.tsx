@@ -1,8 +1,6 @@
-import { formatDate, formatQuantity, formatTime, formatVnd } from '../../../shared/utils/format'
+import { formatDate, formatQuantity, formatVnd } from '../../../shared/utils/format'
 import { cn, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Badge } from '../../../shared/ui'
-import type {
-  BorrowedShellItem, DueDebtItem, LowStockItem, RecentOrderItem, ShipperOrderItem, TodayCustomerItem,
-} from '../types'
+import type { BorrowedShellItem, DueDebtItem, LowStockItem, RecentOrderItem } from '../types'
 import { describeDueDate } from '../utils/dates'
 import { DashboardPanel } from './DashboardPanel'
 
@@ -136,73 +134,6 @@ export function RecentOrdersPanel({ items, viewAll }: PanelProps<RecentOrderItem
               <TableCell className="px-2">{item.customerName}</TableCell>
               <TableCell className="px-2"><StatusBadge status={item.status} /></TableCell>
               <TableCell className={cn('px-2', money)}>{formatVnd(item.totalAmount)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </DashboardPanel>
-  )
-}
-
-export function TodayCustomersPanel({ items, viewAll }: PanelProps<TodayCustomerItem>) {
-  return (
-    <DashboardPanel
-      title="Khách hôm nay"
-      {...(viewAll ? { viewAll } : {})}
-      loading={items === null}
-      empty={items?.length === 0}
-      emptyText="Hôm nay chưa có khách nào mua hàng."
-    >
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="px-2">Khách</TableHead>
-            <TableHead className={cn('px-2', money)}>Số đơn</TableHead>
-            <TableHead className={cn('px-2', money)}>Gần nhất</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items?.map((item) => (
-            <TableRow key={item.customerId}>
-              <TableCell className="px-2"><span className="mr-2">{item.customerName}</span><StatusBadge status={item.group} /></TableCell>
-              <TableCell className={cn('px-2', money)}>{formatQuantity(item.orderCount)}</TableCell>
-              <TableCell className={cn('px-2', money)}>{formatTime(item.lastOrderAt)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </DashboardPanel>
-  )
-}
-
-export function ShipperOrdersPanel({ items }: Omit<PanelProps<ShipperOrderItem>, 'viewAll'>) {
-  return (
-    <DashboardPanel
-      title="Đơn của tôi hôm nay"
-      loading={items === null}
-      empty={items?.length === 0}
-      emptyText="Hôm nay bạn chưa có đơn nào được giao."
-    >
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="px-2">Mã</TableHead>
-            <TableHead className="px-2">Khách</TableHead>
-            <TableHead className={cn('px-2', money)}>Giờ</TableHead>
-            <TableHead className={cn('px-2', money)}>Đã thu</TableHead>
-            <TableHead className={cn('px-2', money)}>Vỏ thu hồi</TableHead>
-            <TableHead className="px-2">Trạng thái</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items?.map((item) => (
-            <TableRow key={item.orderId}>
-              <TableCell className="px-2 font-medium">{item.code}</TableCell>
-              <TableCell className="px-2">{item.customerName}</TableCell>
-              <TableCell className={cn('px-2', money)}>{formatTime(item.createdAt)}</TableCell>
-              <TableCell className={cn('px-2', money)}>{formatVnd(item.collectedAmount)}</TableCell>
-              <TableCell className={cn('px-2', money)}>{formatQuantity(item.shellsReturned)}</TableCell>
-              <TableCell className="px-2"><StatusBadge status={item.status} /></TableCell>
             </TableRow>
           ))}
         </TableBody>
