@@ -1,5 +1,5 @@
 import { CheckCircle2, Plus, Trash2, TriangleAlert } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { env } from '../../../shared/config/env'
@@ -38,6 +38,7 @@ import { canWriteInventory } from '../permissions'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryItem, StockMovement } from '../types'
 import { parsePositiveInt, validateReceive, type ReceiveDraftLine } from '../utils/inventory'
+import { createRequestKeyHolder } from '../utils/requestKey'
 
 let lineCounter = 0
 const newLine = (productId = ''): ReceiveDraftLine => {
@@ -69,6 +70,8 @@ export function ReceiveStockPage() {
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [received, setReceived] = useState<readonly StockMovement[] | null>(null)
+  // Cùng nội dung phiếu thì cùng khóa: bấm đúp hoặc thử lại sau lỗi mạng không nhập kho hai lần.
+  const requestKeys = useRef(createRequestKeyHolder()).current
 
   const validation = validateReceive(lines, documentDate, today)
   const byId = useMemo(() => new Map(items.map((item) => [item.productId, item])), [items])
@@ -87,12 +90,15 @@ export function ReceiveStockPage() {
     setSubmitting(true)
     setServerError(null)
     try {
+      const payloadLines = lines.map((line) => ({ productId: line.productId, quantity: parsePositiveInt(line.quantity) ?? 0 }))
       const created = await inventoryService.receiveStock({
         documentDate,
         reference,
         note,
-        lines: lines.map((line) => ({ productId: line.productId, quantity: parsePositiveInt(line.quantity) ?? 0 })),
+        lines: payloadLines,
+        requestId: requestKeys.keyFor(JSON.stringify([documentDate, reference.trim(), note.trim(), payloadLines])),
       })
+      requestKeys.release()
       setReceived(created)
       setConfirming(false)
       reload()

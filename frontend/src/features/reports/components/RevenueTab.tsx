@@ -1,4 +1,4 @@
-import { Banknote, Ban, Landmark, ReceiptText } from 'lucide-react'
+import { Banknote, Ban, ReceiptText } from 'lucide-react'
 import { useCallback } from 'react'
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
@@ -21,14 +21,12 @@ function csvRows(report: RevenueReport) {
     ['Khoảng thời gian', `${formatDate(report.range.from)} - ${formatDate(report.range.to)}`],
     ['Kỳ trước', `${formatDate(report.previousRange.from)} - ${formatDate(report.previousRange.to)}`],
     ['Nhóm khách', GROUP_NAMES[report.group]],
-    ['Ghi chú', 'Doanh thu là tiền hàng của đơn hoàn thành; không gồm cọc vỏ và đơn hủy'],
+    ['Ghi chú', 'Doanh thu là tiền hàng của đơn hoàn thành; không gồm tiền vỏ, không trừ công nợ, không gồm đơn nháp và đơn hủy'],
     [],
     ['Kỳ', 'Từ ngày', 'Đến ngày', 'Doanh thu (VND)', 'Doanh thu kỳ trước (VND)', 'Số đơn'],
     ...report.buckets.map((bucket) => [bucket.label, bucket.from, bucket.to, bucket.revenue, bucket.previousRevenue, bucket.orderCount]),
     ['Tổng', report.range.from, report.range.to, report.current.revenue, report.previous.revenue, report.current.orderCount],
     [],
-    ['Cọc vỏ thu (không phải doanh thu, VND)', report.current.depositCollected],
-    ['Cọc vỏ hoàn (VND)', report.current.depositRefunded],
     ['Số đơn hủy (không tính doanh thu)', report.current.cancelledOrders],
   ]
 }
@@ -47,16 +45,13 @@ export function RevenueTab({ filter }: { filter: ReportFilter }) {
   return (
     <div className="space-y-4" aria-busy={status === 'loading'}>
       {status === 'error' ? <p role="alert" className="text-sm text-destructive">Không làm mới được báo cáo; đang hiển thị dữ liệu trước đó.</p> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Kpi icon={Banknote} label="Tổng doanh thu" value={formatVnd(current.revenue)}>
           <DeltaBadge delta={data.revenueDelta} />
           <p className="mt-0.5">Kỳ trước: {formatVnd(data.previous.revenue)}</p>
         </Kpi>
         <Kpi icon={ReceiptText} label="Số đơn hoàn thành" value={formatQuantity(current.orderCount)}>
           <DeltaBadge delta={data.orderDelta} money={false} />
-        </Kpi>
-        <Kpi icon={Landmark} label="Cọc vỏ thu (tách riêng)" value={formatVnd(current.depositCollected)} tone="warning">
-          Không tính vào doanh thu. Đã hoàn: {formatVnd(current.depositRefunded)}
         </Kpi>
         <Kpi icon={Ban} label="Đơn đã hủy" value={formatQuantity(current.cancelledOrders)}>
           Không tính vào doanh thu
@@ -69,7 +64,7 @@ export function RevenueTab({ filter }: { filter: ReportFilter }) {
             <CardTitle>Doanh thu {GRANULARITY_LABELS[data.granularity].toLowerCase()}</CardTitle>
             <CardDescription>
               {formatDate(data.range.from)} – {formatDate(data.range.to)}, so với {formatDate(data.previousRange.from)} – {formatDate(data.previousRange.to)} (kỳ trước, cùng độ dài).
-              Doanh thu là tiền hàng của đơn hoàn thành, không gồm cọc vỏ và đơn hủy (BR-05b, BR-17).
+              Doanh thu là tiền hàng của đơn hoàn thành, không gồm tiền vỏ, không trừ công nợ, không gồm đơn nháp và đơn hủy (BR-17).
             </CardDescription>
           </div>
           <ExportCsvButton
