@@ -124,7 +124,7 @@ export function CustomerDetailPage() {
             <ul className="list-disc space-y-1 pl-5">
               <li>Hồ sơ và toàn bộ lịch sử đơn, hóa đơn, thanh toán được giữ nguyên; khách không bị xóa.</li>
               <li>
-                Các khoản vẫn còn hiệu lực và cần xử lý riêng: nợ {formatVnd(customer.totalDebt)}, {customer.shellBorrowedCount} vỏ đang mượn, cọc vỏ {formatVnd(customer.depositHeld)}.
+                Các khoản vẫn còn hiệu lực và cần xử lý riêng: nợ {formatVnd(customer.totalDebt)}, {customer.shellBorrowedCount} vỏ đang mượn, cọc vỏ cũ {formatVnd(customer.depositHeld)}.
               </li>
             </ul>
           ) : (

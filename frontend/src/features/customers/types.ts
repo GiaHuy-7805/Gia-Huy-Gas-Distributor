@@ -1,5 +1,3 @@
-import type { StatusCode } from '../../shared/ui'
-
 /** Nhóm khách theo BR-06. */
 export type CustomerGroup = 'LE' | 'QUAN'
 
@@ -81,15 +79,21 @@ export interface CustomerOrderLine {
   unitPrice: number
 }
 
+/** Trạng thái vỏ của đơn do quản lý xác nhận bằng nút "Vỏ" (nguồn: đơn hàng). `MUA_VO` = giữ tiền vỏ (mặc định). */
+export type CustomerOrderShellStatus = 'CHUA_XAC_NHAN' | 'MUA_VO' | 'DA_THU' | 'MUON_VO'
+
+/** Một đơn của khách, đọc từ đơn hàng thật (kho đơn chuẩn). Số tiền là VND nguyên. */
 export interface CustomerOrder {
   id: string
   code: string
   createdAt: string
   status: OrderStatus
-  shellCase: ShellCase | null
+  /** `null` khi đơn không có hàng kèm vỏ. */
+  shellStatus: CustomerOrderShellStatus | null
   deliveryType: 'TAI_CUA_HANG' | 'GIAO_TAN_NOI'
   lines: readonly CustomerOrderLine[]
-  deposit: number
+  /** Tiền vỏ ròng của đơn = tiền vỏ cộng sẵn + điều chỉnh khi xác nhận vỏ (có thể âm khi cửa hàng thu mua vỏ). */
+  shellAmount: number
   total: number
   paid: number
   debt: number
@@ -97,6 +101,9 @@ export interface CustomerOrder {
 
 export interface DebtItem {
   id: string
+  /** Nhãn khoản nợ giống trang Công nợ: `Đơn <mã>` (khách quán) hoặc `Kỳ dd/mm – dd/mm` (khách lẻ). */
+  label: string
+  /** Mã các đơn thuộc khoản nợ, ngăn cách bằng dấu phẩy. */
   orderCode: string
   orderDate: string
   dueDate: string
@@ -114,15 +121,16 @@ export interface PaymentItem {
   receivedBy: string
 }
 
+/** Vỏ khách mượn trên một đơn (nợ vỏ, không nợ tiền vỏ). Còn nợ = đã mượn trừ đã trả. */
 export interface ShellDebtItem {
   id: string
   orderCode: string
   productName: string
-  quantity: number
+  borrowedQuantity: number
+  returnedQuantity: number
+  outstandingQuantity: number
+  /** Ngày quản lý xác nhận mượn vỏ, `yyyy-MM-dd`. */
   since: string
-  /** Có thể có trạng thái tùy chỉnh do danh mục quản lý vỏ bổ sung. */
-  status: string
-  recoveredAt: string | null
 }
 
 export interface DepositItem {
@@ -176,114 +184,7 @@ export interface CustomerDetail extends CustomerSummary {
   agreedPrices: AgreedPrice[]
 }
 
-/** Tình huống vỏ khi bán gas theo BR-02/BR-05/BR-05b. */
-export type ShellCase = 'V1' | 'V2' | 'V3' | 'V4'
-
-/** Vòng đời đơn rút gọn theo BR-15. Giao hàng KHÔNG phải trạng thái đơn. */
-export type OrderStatus = 'MOI' | 'HOAN_THANH' | 'HUY'
-
-export type PaymentStatus = 'DA_TRA' | 'TRA_MOT_PHAN' | 'GHI_NO'
-
-export type Fulfillment = 'TAI_QUAY' | 'GIAO_TAN_NOI'
-
-/** Loại hàng theo BR-01. Chỉ Gas có vỏ thu hồi (BR-02). */
-export type ProductCategory = 'GAS_LON' | 'GAS_NHO' | 'GAO' | 'NUOC'
-
-/** Giá thỏa thuận còn hiệu lực được ưu tiên hơn giá mặc định (BR-08). */
-export type PriceSource = 'MAC_DINH' | 'THOA_THUAN'
-
-export interface SaleCustomer {
-  code: string
-  name: string
-  group: CustomerGroup
-  /** Có thể trống: khách không để lại số điện thoại. */
-  phone: string | null
-}
-
-/**
- * Một dòng hàng của đơn. `unitPrice` là giá đã chụp lại lúc tạo đơn (BR-09),
- * `lineTotal` do backend tính (BR-21); frontend chỉ hiển thị.
- */
-export interface SaleLine {
-  id: string
-  category: ProductCategory
-  productName: string
-  unit: string
-  quantity: number
-  unitPrice: number
-  priceSource: PriceSource
-  lineTotal: number
-  /** Chỉ có với sản phẩm có vỏ (gas); `null` với gạo, nước. */
-  shellCase: ShellCase | null
-}
-
-/**
- * Một đơn trong ngày. Quan hệ tiền (backend đảm bảo, frontend không tính lại):
- * `goodsTotal` = tổng `lineTotal`, KHÔNG gồm cọc vỏ;
- * `depositAmount` là khoản phải hoàn cho khách, không phải doanh thu (BR-05b);
- * `paidAmount + debtAmount` = `goodsTotal + depositAmount` với đơn chưa hủy.
- */
-export interface SaleOrder {
-  code: string
-  /** ISO-8601 có múi giờ; hiển thị theo giờ Việt Nam. */
-  orderedAt: string
-  status: OrderStatus
-  customer: SaleCustomer
-  fulfillment: Fulfillment
-  /** Bắt buộc với đơn giao tận nơi (BR-16); `null` với đơn tại quầy. */
-  shipperName: string | null
-  sellerName: string
-  lines: readonly SaleLine[]
-  goodsTotal: number
-  depositAmount: number
-  paidAmount: number
-  debtAmount: number
-  /** `null` với đơn đã hủy. */
-  paymentStatus: PaymentStatus | null
-}
-
-export interface QuantityByUnit {
-  label: string
-  unit: string
-  quantity: number
-}
-
-/** Tổng hợp cả ngày do backend tính (không gồm đơn đã hủy). Không phụ thuộc bộ lọc trên bảng. */
-export interface DailySalesSummary {
-  customerCount: number
-  orderCount: number
-  /** Số bình gas bán ra (gas lớn + gas nhỏ). */
-  gasQuantity: number
-  otherQuantities: readonly QuantityByUnit[]
-  paidAmount: number
-  debtAmount: number
-  /** Phần cọc vỏ nằm trong đơn (phải hoàn, không phải doanh thu). */
-  depositAmount: number
-  cancelledOrderCount: number
-}
-
-export interface DailySalesReport {
-  /** `YYYY-MM-DD` theo giờ Việt Nam. */
-  date: string
-  orders: readonly SaleOrder[]
-  summary: DailySalesSummary
-}
-
-/** Mã trạng thái của StatusBadge tương ứng. */
-export const SHELL_CASE_STATUS: Record<ShellCase, StatusCode> = { V1: 'V1', V2: 'V2', V3: 'V3', V4: 'V4' }
-
-export const SHELL_CASE_DESCRIPTIONS: Record<ShellCase, string> = {
-  V1: 'V1 · Khách cũ đổi vỏ: trả vỏ rỗng, nhận bình đầy',
-  V2: 'V2 · Khách cũ mượn vỏ: ghi nhận nợ 1 vỏ',
-  V3: 'V3 · Khách mới chưa có vỏ: thu thêm cọc vỏ',
-  V4: 'V4 · Khách mới đã có vỏ dùng được: nhận vỏ, không thu cọc',
-}
-
-export const FULFILLMENT_LABELS: Record<Fulfillment, string> = {
-  TAI_QUAY: 'Tại quầy',
-  GIAO_TAN_NOI: 'Giao tận nơi',
-}
-
-export const ORDER_STATUS_CODES: readonly OrderStatus[] = ['MOI', 'HOAN_THANH', 'HUY']
+/** Vòng đời đơn theo quy trình đã chốt: nháp → hoàn thành, hoặc hủy. */
+export type OrderStatus = 'NHAP' | 'HOAN_THANH' | 'HUY'
 
 export const CUSTOMER_GROUPS: readonly CustomerGroup[] = ['LE', 'QUAN']

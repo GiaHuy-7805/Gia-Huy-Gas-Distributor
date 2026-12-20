@@ -1,14 +1,37 @@
 import { addDaysIso, todayIsoDate } from '../../../shared/utils/date'
 import type {
   CustomerDetail,
-  CustomerOrder,
   CustomerOrderLine,
-  DebtItem,
   DepositItem,
   PaymentItem,
   ProductRef,
-  ShellDebtItem,
 } from '../types'
+
+/**
+ * LEGACY, KHÔNG CÒN ĐƯỢC MODULE KHÁCH HÀNG / CÔNG NỢ / THÔNG BÁO DÙNG. Dữ liệu mẫu cũ (khách `demo-kh-*`, đơn có tình huống vỏ V1–V4
+ * và cọc) chỉ còn được giữ vì `reports/mocks/mockReportService.ts` (Task 04B) vẫn gọi `createSeedCustomers`; 04B sẽ bỏ phụ thuộc này
+ * rồi xóa file. Các kiểu `Legacy*` dưới đây là bản sao hình dạng cũ để file tiếp tục biên dịch sau khi kiểu thật đổi.
+ */
+export interface LegacyOrder {
+  id: string
+  code: string
+  createdAt: string
+  status: 'MOI' | 'HOAN_THANH' | 'HUY'
+  shellCase: 'V1' | 'V2' | 'V3' | 'V4' | null
+  deliveryType: 'TAI_CUA_HANG' | 'GIAO_TAN_NOI'
+  lines: readonly CustomerOrderLine[]
+  deposit: number
+  total: number
+  paid: number
+  debt: number
+}
+export interface LegacyDebt { id: string; orderCode: string; orderDate: string; dueDate: string; amount: number; paid: number; remaining: number }
+export interface LegacyShellDebt { id: string; orderCode: string; productName: string; quantity: number; since: string; status: string; recoveredAt: string | null }
+export type LegacyCustomerDetail = Omit<CustomerDetail, 'orders' | 'debts' | 'shellDebts'> & {
+  orders: readonly LegacyOrder[]
+  debts: readonly LegacyDebt[]
+  shellDebts: readonly LegacyShellDebt[]
+}
 
 /**
  * DỮ LIỆU DEMO. Toàn bộ tên, số điện thoại, số tiền dưới đây là bịa để thử giao diện, không phải số liệu
@@ -46,8 +69,8 @@ function order(
   index: number,
   offset: number,
   lines: CustomerOrderLine[],
-  options: Partial<Pick<CustomerOrder, 'status' | 'shellCase' | 'deliveryType' | 'deposit'>> & { paid?: number } = {},
-): CustomerOrder {
+  options: Partial<Pick<LegacyOrder, 'status' | 'shellCase' | 'deliveryType' | 'deposit'>> & { paid?: number } = {},
+): LegacyOrder {
   const goods = lines.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0)
   const deposit = options.deposit ?? 0
   const total = goods + deposit
@@ -68,7 +91,7 @@ function order(
   }
 }
 
-function debt(id: string, orderCode: string, orderOffset: number, dueOffset: number, amount: number, paid = 0): DebtItem {
+function debt(id: string, orderCode: string, orderOffset: number, dueOffset: number, amount: number, paid = 0): LegacyDebt {
   return { id, orderCode, orderDate: day(orderOffset), dueDate: day(dueOffset), amount, paid, remaining: amount - paid }
 }
 
@@ -76,7 +99,7 @@ function payment(id: string, offset: number, amount: number, method: string, app
   return { id, paidAt: at(offset, '15:10'), amount, method, appliedTo, receivedBy: 'Nhân viên demo' }
 }
 
-function shellDebt(id: string, orderCode: string, quantity: number, sinceOffset: number, status = 'CHUA_THU_HOI', recoveredOffset: number | null = null): ShellDebtItem {
+function shellDebt(id: string, orderCode: string, quantity: number, sinceOffset: number, status = 'CHUA_THU_HOI', recoveredOffset: number | null = null): LegacyShellDebt {
   return {
     id,
     orderCode,
@@ -100,11 +123,11 @@ function deposit(id: string, label: string, quantity: number, amount: number, pa
   }
 }
 
-type DetailBase = Pick<CustomerDetail, 'id' | 'code' | 'name' | 'group' | 'phone'>
-  & Partial<Omit<CustomerDetail, 'id' | 'code' | 'name' | 'group' | 'phone' | 'totalDebt' | 'overdueDebt' | 'shellBorrowedCount' | 'depositHeld' | 'isDemo'>>
+type DetailBase = Pick<LegacyCustomerDetail, 'id' | 'code' | 'name' | 'group' | 'phone'>
+  & Partial<Omit<LegacyCustomerDetail, 'id' | 'code' | 'name' | 'group' | 'phone' | 'totalDebt' | 'overdueDebt' | 'shellBorrowedCount' | 'depositHeld' | 'isDemo'>>
 
 /** Tổng hợp từ chi tiết để danh sách và trang chi tiết luôn khớp nhau. */
-export function buildDetail(base: DetailBase): CustomerDetail {
+export function buildDetail(base: DetailBase): LegacyCustomerDetail {
   const debts = base.debts ?? []
   const shellDebts = base.shellDebts ?? []
   const deposits = base.deposits ?? []
@@ -132,12 +155,12 @@ export function buildDetail(base: DetailBase): CustomerDetail {
   }
 }
 
-function seedCustomers(): CustomerDetail[] {
+function seedCustomers(): LegacyCustomerDetail[] {
   const gasLon = productById('demo-sp-gas-lon')
   const gasNho = productById('demo-sp-gas-nho')
   const gao = productById('demo-sp-gao')
 
-  const customers: CustomerDetail[] = [
+  const customers: LegacyCustomerDetail[] = [
     // LE · cho nợ theo kỳ, đang mượn 1 vỏ (V2), nợ chưa đến hạn
     buildDetail({
       id: 'demo-kh-001', code: 'DEMO-0001', name: 'Hộ gia đình Demo 01', group: 'LE', phone: '0900000001',
@@ -251,6 +274,6 @@ function seedCustomers(): CustomerDetail[] {
   return customers
 }
 
-export function createSeedCustomers(): CustomerDetail[] {
+export function createSeedCustomers(): LegacyCustomerDetail[] {
   return seedCustomers()
 }
