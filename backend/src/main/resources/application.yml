@@ -3,9 +3,14 @@ spring:
     name: GiaHuyGas-backend
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/GiaHuyGas}
-    username: ${DB_USERNAME:GiaHuyGas}
-    password: ${DB_PASSWORD:GiaHuyGas_dev_123}
+    # Chạy Backend trực tiếp trên máy: mặc định nối vào PostgreSQL của docker/docker-compose.yml
+    # (cổng 5433 trên máy, database gas_gia_huy).
+    # Chạy Backend trong Docker Compose: đặt DB_URL=jdbc:postgresql://postgres:5432/gas_gia_huy
+    # Tên đăng nhập và mật khẩu lấy từ biến môi trường, không ghi mật khẩu trong file này.
+    # Mật khẩu bắt buộc phải đặt DB_PASSWORD (khớp POSTGRES_PASSWORD của container).
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/gas_gia_huy}
+    username: ${DB_USERNAME:gas_gia_huy}
+    password: ${DB_PASSWORD}
 
   jpa:
     open-in-view: false
