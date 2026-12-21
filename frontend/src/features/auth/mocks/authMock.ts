@@ -53,7 +53,7 @@ export const DEMO_LOGINS: readonly { username: string; password: string; note: s
   { username: 'ltc', password: 'Demo@1234', note: 'MANAGER' },
 ]
 
-export const MOCK_STATE_KEY = 'tiem.auth.mockState.v1'
+export const MOCK_STATE_KEY = 'GiaHuyGas.auth.mockState.v1'
 const PBKDF2_ITERATIONS = 100_000
 
 interface RefreshEntry {

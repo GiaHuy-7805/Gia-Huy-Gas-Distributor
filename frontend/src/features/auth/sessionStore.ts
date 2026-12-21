@@ -7,7 +7,7 @@ import { env } from '../../shared/config/env'
  * Không bao giờ ghi token vào log, URL hay giao diện.
  */
 /** Tách khóa theo chế độ để token giả lập không lẫn với token thật. */
-export const REFRESH_TOKEN_KEY = `tiem.auth.refreshToken.${env.useMock ? 'mock' : 'live'}`
+export const REFRESH_TOKEN_KEY = `GiaHuyGas.auth.refreshToken.${env.useMock ? 'mock' : 'live'}`
 
 
 let accessToken: string | null = null

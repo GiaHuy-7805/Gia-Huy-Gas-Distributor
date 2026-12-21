@@ -1,11 +1,11 @@
 spring:
   application:
-    name: tiem-backend
+    name: GiaHuyGas-backend
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/tiem}
-    username: ${DB_USERNAME:tiem}
-    password: ${DB_PASSWORD:tiem_dev_123}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/GiaHuyGas}
+    username: ${DB_USERNAME:GiaHuyGas}
+    password: ${DB_PASSWORD:GiaHuyGas_dev_123}
 
   jpa:
     open-in-view: false
@@ -29,7 +29,7 @@ app:
     secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
     access-ttl-minutes: 15
     refresh-ttl-days: 7
-    issuer: tiem-backend
+    issuer: GiaHuyGas-backend
   cors:
     allowed-origins:
       - http://localhost:5173

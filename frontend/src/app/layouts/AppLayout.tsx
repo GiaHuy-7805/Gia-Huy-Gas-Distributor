@@ -10,7 +10,7 @@ import { buildBreadcrumbs } from '../navigation'
 import { AppHeader } from './components/AppHeader'
 import { SidebarContent } from './components/Sidebar'
 
-const SIDEBAR_STORAGE_KEY = 'tiem.sidebar.collapsed'
+const SIDEBAR_STORAGE_KEY = 'GiaHuyGas.sidebar.collapsed'
 
 function readCollapsed(): boolean {
   try {
@@ -52,7 +52,7 @@ export function AppLayout() {
   const crumbs = buildBreadcrumbs(pathname, user)
   const currentTitle = crumbs[crumbs.length - 1]?.label
   useEffect(() => {
-    document.title = currentTitle ? `${currentTitle} · Tiệm` : 'Tiệm'
+    document.title = currentTitle ? `${currentTitle} · Gia Huy Gas` : 'Gia Huy Gas'
   }, [currentTitle])
 
   function toggleCollapsed() {

@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { ThemeContext, type Theme, type ThemeContextValue } from './themeContext'
 
-const THEME_STORAGE_KEY = 'tiem.theme'
+const THEME_STORAGE_KEY = 'GiaHuyGas.theme'
 
 function readInitialTheme(): Theme {
   try {

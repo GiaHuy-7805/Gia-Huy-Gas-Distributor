@@ -16,7 +16,7 @@ function isDefinitiveRejection(error: unknown): boolean {
 /** Khóa liên tab (Web Locks) để hai tab không cùng dùng một refresh token (REFRESH_TOKEN_REUSED). */
 function withCrossTabLock<T>(task: () => Promise<T>): Promise<T> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
-  return locks ? (locks.request('tiem-auth-refresh', task) as Promise<T>) : task()
+  return locks ? (locks.request('GiaHuyGas-auth-refresh', task) as Promise<T>) : task()
 }
 
 /**
