@@ -32,3 +32,10 @@ export function getCatalogAccess(user: AuthUser | null): CatalogAccess {
     canDelete: canWrite && hasRole(user, 'ADMIN'),
   }
 }
+
+/** Loại hàng: chỉ ADMIN được tạo, sửa, xóa (kho gắn kèm); MANAGER chỉ xem. */
+export function getCategoryAccess(user: AuthUser | null): CatalogAccess {
+  const access = getCatalogAccess(user)
+  const isAdmin = hasRole(user, 'ADMIN')
+  return { ...access, canCreate: access.canCreate && isAdmin, canUpdate: access.canUpdate && isAdmin }
+}
