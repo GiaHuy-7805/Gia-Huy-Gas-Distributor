@@ -1,5 +1,5 @@
-import { CircleAlert, FilterX, Inbox, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { CircleAlert, FilterX, Inbox, Pencil, Search, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { Pagination } from '../../../shared/components/Pagination'
@@ -22,10 +22,12 @@ import {
   TableHeader,
   TableRow,
 } from '../../../shared/ui'
+import { useCatalogCreated } from '../hooks/useCatalogAccess'
 import { useCatalogList } from '../hooks/useCatalogList'
 import type { CatalogAccess } from '../permissions'
 import {
   CATALOG_STATUS_LABELS,
+  WAREHOUSE_LABELS,
   type CatalogItem,
   type CatalogService,
   type CatalogStatus,
@@ -43,9 +45,11 @@ interface CatalogResourceViewProps {
   /** Câu giải thích vai trò của danh mục này trong nghiệp vụ. */
   hint: string
   access: CatalogAccess
+  /** Loại hàng: hiện cột Kho và khóa kho trong form sửa. */
+  withWarehouse?: boolean
 }
 
-type FormState = { item: CatalogItem | null } | null
+type FormState = CatalogItem | null
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
@@ -56,7 +60,7 @@ function StatusPill({ status }: { status: CatalogStatus }) {
 }
 
 /** Giao diện CRUD dùng chung cho thương hiệu và loại hàng (WF-05, UC-03, BR-01). */
-export function CatalogResourceView({ service, noun, hint, access }: CatalogResourceViewProps) {
+export function CatalogResourceView({ service, noun, hint, access, withWarehouse = false }: CatalogResourceViewProps) {
   const notify = useNotify()
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
@@ -78,6 +82,15 @@ export function CatalogResourceView({ service, noun, hint, access }: CatalogReso
   const { state, reload } = useCatalogList(service, { search, status: statusFilter, page, pageSize: PAGE_SIZE })
   const data = state.data
 
+  // Mục mới được tạo từ nút "Tạo thêm" ở đầu trang: tải lại danh sách, giữ nguyên bộ lọc.
+  const { createdVersion } = useCatalogCreated()
+  const seenVersion = useRef(createdVersion)
+  useEffect(() => {
+    if (seenVersion.current === createdVersion) return
+    seenVersion.current = createdVersion
+    reload()
+  }, [createdVersion, reload])
+
   // Backend/mock có thể kẹp trang (ví dụ xóa mục cuối của trang cuối).
   useEffect(() => {
     if (data && data.page !== page) setPage(data.page)
@@ -92,7 +105,7 @@ export function CatalogResourceView({ service, noun, hint, access }: CatalogReso
   }
 
   const showActions = access.canUpdate || access.canDelete
-  const columnCount = showActions ? 7 : 6
+  const columnCount = 6 + (showActions ? 1 : 0) + (withWarehouse ? 1 : 0)
 
   const closeDelete = () => {
     setDeleting(null)
@@ -142,19 +155,11 @@ export function CatalogResourceView({ service, noun, hint, access }: CatalogReso
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-2xl text-sm text-muted-foreground">{hint}</p>
-        {access.canCreate ? (
-          <Button onClick={() => setForm({ item: null })} className="shrink-0">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Thêm {noun}
-          </Button>
-        ) : null}
-      </div>
+      <p className="max-w-2xl text-sm text-muted-foreground">{hint}</p>
 
       {!access.canCreate && !access.canUpdate && !access.canDelete ? (
         <p role="note" className="rounded-md border bg-muted/60 p-3 text-sm text-muted-foreground">
-          Bạn chỉ có quyền xem {noun}. Liên hệ chủ cửa hàng hoặc quản lý để thêm, sửa.
+          Bạn chỉ có quyền xem {noun}. Liên hệ chủ cửa hàng để thêm, sửa.
         </p>
       ) : null}
 
@@ -213,6 +218,7 @@ export function CatalogResourceView({ service, noun, hint, access }: CatalogReso
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Mã</TableHead>
                   <TableHead>{capitalize(noun)}</TableHead>
+                  {withWarehouse ? <TableHead>Kho</TableHead> : null}
                   <TableHead className="hidden md:table-cell">Mô tả</TableHead>
                   <TableHead className="text-right">Sản phẩm dùng</TableHead>
                   <TableHead>Trạng thái</TableHead>
@@ -247,12 +253,7 @@ export function CatalogResourceView({ service, noun, hint, access }: CatalogReso
                         ) : (
                           <>
                             <p className="font-semibold">Chưa có {noun} nào</p>
-                            {access.canCreate ? (
-                              <Button size="sm" onClick={() => setForm({ item: null })}>
-                                <Plus className="h-4 w-4" aria-hidden="true" />
-                                Thêm {noun} đầu tiên
-                              </Button>
-                            ) : null}
+                            {access.canCreate ? <p className="text-sm text-muted-foreground">Dùng nút “Tạo thêm” ở đầu trang.</p> : null}
                           </>
                         )}
                       </div>
@@ -264,6 +265,7 @@ export function CatalogResourceView({ service, noun, hint, access }: CatalogReso
                   <TableRow key={item.id} className={state.status === 'loading' ? 'opacity-60' : undefined}>
                     <TableCell className="font-mono text-xs">{item.code}</TableCell>
                     <TableCell className="font-semibold">{item.name}</TableCell>
+                    {withWarehouse ? <TableCell className="whitespace-nowrap">{item.warehouse ? WAREHOUSE_LABELS[item.warehouse] : '—'}</TableCell> : null}
                     <TableCell className="hidden max-w-xs truncate text-muted-foreground md:table-cell" title={item.description}>
                       {item.description || '—'}
                     </TableCell>
@@ -274,7 +276,7 @@ export function CatalogResourceView({ service, noun, hint, access }: CatalogReso
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           {access.canUpdate ? (
-                            <Button variant="ghost" size="icon" onClick={() => setForm({ item })} aria-label={`Sửa ${item.name}`} title="Sửa">
+                            <Button variant="ghost" size="icon" onClick={() => setForm(item)} aria-label={`Sửa ${item.name}`} title="Sửa">
                               <Pencil className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           ) : null}
@@ -305,8 +307,9 @@ export function CatalogResourceView({ service, noun, hint, access }: CatalogReso
 
       {form ? (
         <CatalogFormDialog
-          key={form.item?.id ?? 'new'}
-          item={form.item}
+          key={form.id}
+          item={form}
+          withWarehouse={withWarehouse}
           noun={noun}
           service={service}
           onClose={() => setForm(null)}

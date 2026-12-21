@@ -1,5 +1,5 @@
 import { ApiError } from '../../../shared/api/ApiError'
-import type { CatalogInput, CatalogItem, CatalogListParams, CatalogService, PageResult } from '../types'
+import type { CatalogInput, CatalogItem, CatalogListParams, CatalogService, PageResult, WarehouseCode } from '../types'
 
 /**
  * DỮ LIỆU DEMO (VITE_USE_MOCK=true): chỉ minh họa, không phải số liệu thực của Gas Gia Huy.
@@ -49,12 +49,14 @@ function seed(
   return { id, code, name, description, status, productCount, updatedAt }
 }
 
+const stored = (item: CatalogItem, warehouse: WarehouseCode): CatalogItem => ({ ...item, warehouse })
+
 export const MOCK_CATEGORIES: CatalogItem[] = [
-  seed('cat-1', 'GAS_LON', 'Gas lớn', 'Gas bình cỡ lớn, có vỏ thu hồi (BR-02).', 3),
-  seed('cat-2', 'GAS_NHO', 'Gas nhỏ', 'Gas bình cỡ nhỏ, có vỏ thu hồi (BR-02).', 2),
-  seed('cat-3', 'GAO', 'Gạo', 'Gạo bán theo bao hoặc theo ký.', 4),
-  seed('cat-4', 'NUOC', 'Nước', 'Nước uống đóng bình hoặc đóng chai.', 2),
-  seed('cat-5', 'PHU_KIEN', 'Phụ kiện gas', 'Van, dây dẫn, bếp. Chưa có sản phẩm nào dùng.', 0, 'INACTIVE', '2026-10-02T03:00:00Z'),
+  stored(seed('cat-1', 'GAS_LON', 'Gas lớn', 'Gas bình cỡ lớn, có vỏ thu hồi (BR-02).', 3), 'KHO_GAS'),
+  stored(seed('cat-2', 'GAS_NHO', 'Gas nhỏ', 'Gas bình cỡ nhỏ, có vỏ thu hồi (BR-02).', 2), 'KHO_GAS'),
+  stored(seed('cat-3', 'GAO', 'Gạo', 'Gạo bán theo bao hoặc theo ký.', 4), 'KHO_GAO'),
+  stored(seed('cat-4', 'NUOC', 'Nước', 'Nước uống đóng bình hoặc đóng chai.', 2), 'KHO_NUOC'),
+  stored(seed('cat-5', 'PHU_KIEN', 'Phụ kiện gas', 'Van, dây dẫn, bếp. Chưa có sản phẩm nào dùng.', 0, 'INACTIVE', '2026-10-02T03:00:00Z'), 'KHO_GAS'),
 ]
 
 export const MOCK_BRANDS: CatalogItem[] = [
@@ -86,7 +88,11 @@ function notFoundError(): ApiError {
 }
 
 /** Mô phỏng hành vi dự kiến của backend: trùng mã/tên → 409 theo trường; xóa mục đang được dùng → 409. */
-export function createMockCatalogService(initial: readonly CatalogItem[], noun: string): CatalogService {
+export function createMockCatalogService(
+  initial: readonly CatalogItem[],
+  noun: string,
+  options: { requiresWarehouse?: boolean } = {},
+): CatalogService {
   let items: CatalogItem[] = initial.map((item) => ({ ...item }))
   let sequence = 1000
 
@@ -122,6 +128,9 @@ export function createMockCatalogService(initial: readonly CatalogItem[], noun: 
     async create(input) {
       await sleep(LATENCY_MS)
       assertUnique(input)
+      if (options.requiresWarehouse && !input.warehouse) {
+        throw new ApiError({ status: 400, code: 'VALIDATION_ERROR', message: 'Dữ liệu không hợp lệ.', fieldErrors: { warehouse: 'Chọn kho.' } })
+      }
       sequence += 1
       const created: CatalogItem = {
         id: `mock-${sequence}`,
@@ -147,7 +156,10 @@ export function createMockCatalogService(initial: readonly CatalogItem[], noun: 
         })
       }
       assertUnique(input, id)
-      const updated: CatalogItem = { ...current, ...input, updatedAt: new Date().toISOString() }
+      if (input.warehouse !== undefined && input.warehouse !== current.warehouse) {
+        throw new ApiError({ status: 409, code: 'WAREHOUSE_LOCKED', message: 'Kho của loại hàng được gắn cố định, không đổi được.' })
+      }
+      const updated: CatalogItem = { ...current, ...input, warehouse: current.warehouse, updatedAt: new Date().toISOString() }
       items = items.map((item) => (item.id === id ? updated : item))
       return { ...updated }
     },
