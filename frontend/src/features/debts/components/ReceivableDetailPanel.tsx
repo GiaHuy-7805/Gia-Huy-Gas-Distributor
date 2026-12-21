@@ -9,8 +9,6 @@ import type { ReceivableDetail } from '../types'
 
 interface ReceivableDetailPanelProps {
   resource: AsyncResource<ReceivableDetail | null>
-  /** SHIPPER chỉ thấy khoản nợ của đơn mình giao, không đi tới hồ sơ khách. */
-  showCustomerLink: boolean
   canCollect: boolean
   onCollect: (detail: ReceivableDetail) => void
   onClose: () => void
@@ -19,7 +17,7 @@ interface ReceivableDetailPanelProps {
 const DELIVERY_LABELS = { TAI_CUA_HANG: 'Tại cửa hàng', GIAO_TAN_NOI: 'Giao tận nơi' } as const
 
 /** Chi tiết một khoản nợ: LE hiện các đơn gộp trong kỳ (BR-11), QUAN hiện đơn và hạn riêng (BR-12), kèm lịch sử thu. */
-export function ReceivableDetailPanel({ resource, showCustomerLink, canCollect, onCollect, onClose }: ReceivableDetailPanelProps) {
+export function ReceivableDetailPanel({ resource, canCollect, onCollect, onClose }: ReceivableDetailPanelProps) {
   const detail = resource.data
   if (!detail) {
     return (
@@ -40,11 +38,7 @@ export function ReceivableDetailPanel({ resource, showCustomerLink, canCollect, 
             <StatusBadge status={detail.status} />
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            {showCustomerLink ? (
-              <Link to={ROUTE_PATHS.customerDetail(detail.customerId)} className="font-semibold text-primary hover:underline">{detail.customerName}</Link>
-            ) : (
-              <span className="font-semibold">{detail.customerName}</span>
-            )}{' '}
+            <Link to={ROUTE_PATHS.customerDetail(detail.customerId)} className="font-semibold text-primary hover:underline">{detail.customerName}</Link>{' '}
             · <StatusBadge status={detail.group} />
           </p>
         </div>
@@ -72,7 +66,7 @@ export function ReceivableDetailPanel({ resource, showCustomerLink, canCollect, 
           <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {detail.kind === 'PERIOD'
             ? `Khách lẻ thu nợ theo kỳ${detail.termDays ? ` ${detail.termDays} ngày` : ''}${detail.periodStart ? `, bắt đầu ${formatDate(detail.periodStart)}` : ''}; các đơn nợ trong kỳ được gộp lại (BR-11).`
-            : `Khách quán thu nợ theo từng đơn${detail.termDays ? `, hạn ${detail.termDays} ngày kể từ ngày đơn` : ''} (BR-12).`}
+            : `Khách quán thu nợ theo từng đơn${detail.termDays ? `, hạn ${detail.termDays} ngày kể từ ngày tạo đơn` : ''} (BR-12).`}
         </p>
 
         {canCollect && detail.remaining > 0 ? (
@@ -84,7 +78,7 @@ export function ReceivableDetailPanel({ resource, showCustomerLink, canCollect, 
           <div className="overflow-x-auto rounded-lg border">
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Đơn</TableHead><TableHead>Ngày</TableHead><TableHead>Giao</TableHead><TableHead className="text-right">Số tiền</TableHead></TableRow>
+                <TableRow><TableHead>Đơn</TableHead><TableHead>Ngày</TableHead><TableHead>Giao</TableHead><TableHead className="text-right">Tổng đơn</TableHead><TableHead className="text-right">Còn nợ</TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {detail.orders.map((order) => (
@@ -93,6 +87,7 @@ export function ReceivableDetailPanel({ resource, showCustomerLink, canCollect, 
                     <TableCell className="whitespace-nowrap">{formatDate(order.orderDate)}</TableCell>
                     <TableCell>{DELIVERY_LABELS[order.deliveryType]}{order.shipperName ? <p className="text-xs text-muted-foreground">{order.shipperName}</p> : null}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums">{formatVnd(order.amount)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{formatVnd(order.remaining)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -108,13 +103,14 @@ export function ReceivableDetailPanel({ resource, showCustomerLink, canCollect, 
             <div className="overflow-x-auto rounded-lg border">
               <Table>
                 <TableHeader>
-                  <TableRow><TableHead>Ngày thu</TableHead><TableHead>Hình thức</TableHead><TableHead>Người thu</TableHead><TableHead className="text-right">Số tiền</TableHead></TableRow>
+                  <TableRow><TableHead>Ngày thu</TableHead><TableHead>Đơn</TableHead><TableHead>Hình thức</TableHead><TableHead>Người thu</TableHead><TableHead className="text-right">Số tiền</TableHead></TableRow>
                 </TableHeader>
                 <TableBody>
                   {[...detail.payments].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)).map((payment) => (
                     <TableRow key={payment.id}>
                       <TableCell className="whitespace-nowrap">{formatDate(payment.paidAt)}</TableCell>
-                      <TableCell>{payment.methodName}{payment.note ? <p className="text-xs text-muted-foreground">{payment.note}</p> : null}</TableCell>
+                      <TableCell className="font-mono text-xs">{payment.orderCode}</TableCell>
+                      <TableCell>{payment.methodName}<p className="text-xs text-muted-foreground">{payment.isDebtCollection ? 'Thu nợ' : 'Thu khi giao (quản lý xác nhận)'}</p>{payment.note ? <p className="text-xs text-muted-foreground">{payment.note}</p> : null}</TableCell>
                       <TableCell>{payment.receivedBy}</TableCell>
                       <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{formatVnd(payment.amount)}</TableCell>
                     </TableRow>

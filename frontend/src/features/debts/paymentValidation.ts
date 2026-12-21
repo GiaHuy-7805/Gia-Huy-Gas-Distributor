@@ -22,7 +22,7 @@ interface PaymentContext {
  * Kiểm tra trước khi gửi. Không cho thu quá số còn nợ: khoản thanh toán gắn với đơn/kỳ cụ thể và phần còn lại
  * mới là nợ (BR-13); docs không có khái niệm thu dư/ghi có. Backend vẫn là nơi quyết định cuối cùng.
  */
-export function validatePayment(values: PaymentFormValues, ctx: PaymentContext): { errors: FieldErrors; input: PaymentInput | null } {
+export function validatePayment(values: PaymentFormValues, ctx: PaymentContext): { errors: FieldErrors; input: Omit<PaymentInput, 'idempotencyKey'> | null } {
   const errors: FieldErrors = {}
 
   if (values.amount === null || !Number.isInteger(values.amount) || values.amount <= 0) {

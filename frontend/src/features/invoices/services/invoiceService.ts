@@ -2,7 +2,7 @@ import { createUnavailableAdapter, selectAdapter } from '../../../shared/api/ser
 import type { ViewerIdentity } from '../../auth/types'
 import type { StaffRef } from '../../orders/types'
 import { mockInvoiceService } from './mockInvoiceService'
-import type { InvoiceDetail, InvoiceListQuery, InvoiceSummary, PageResult } from '../types'
+import type { InvoiceDetail, InvoiceListQuery, InvoiceSummary, PageResult, ProvisionalInvoice } from '../types'
 
 /**
  * Ranh giới dữ liệu cho Hóa đơn. Backend CHƯA có API hóa đơn và chưa có API xuất PDF, nên chưa có endpoint để nối.
@@ -12,6 +12,8 @@ import type { InvoiceDetail, InvoiceListQuery, InvoiceSummary, PageResult } from
 export interface InvoiceService {
   list(query: InvoiceListQuery, viewer: ViewerIdentity): Promise<PageResult<InvoiceSummary>>
   get(invoiceId: string, viewer: ViewerIdentity): Promise<InvoiceDetail>
+  /** Hóa đơn TẠM TÍNH của một đơn nháp (chưa có số/ngày phát hành). Đơn đã hoàn thành dùng `get` với hóa đơn chính thức. */
+  getProvisionalForOrder(orderId: string, viewer: ViewerIdentity): Promise<ProvisionalInvoice>
   /** Danh sách người bán để lọc (gồm cả nhân viên đã nghỉ vì còn lịch sử). */
   listSellers(viewer: ViewerIdentity): Promise<readonly StaffRef[]>
 }

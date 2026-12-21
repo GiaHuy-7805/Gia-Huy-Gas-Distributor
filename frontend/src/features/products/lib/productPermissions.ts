@@ -35,7 +35,6 @@ export function getProductCapabilities(user: AuthUser | null, role: Role | null)
   switch (role) {
     case 'ADMIN': return { canView: true, canEdit: true, canEditPrice: true, canEditMinStock: true, canDelete: true }
     case 'MANAGER': return { ...NONE, canView: true, canEdit: true }
-    case 'STAFF': return { ...NONE, canView: true }
     default: return NONE
   }
 }

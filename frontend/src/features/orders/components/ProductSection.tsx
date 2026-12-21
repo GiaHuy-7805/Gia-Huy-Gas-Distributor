@@ -6,34 +6,21 @@ import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from
 import { formatVnd } from '../../../shared/utils/format'
 import { PRODUCT_CATEGORY_LABELS } from '../lib/labels'
 import { orderService } from '../services/orderService'
-import type { Role } from '../../auth/types'
-import type {
-  ContainerSituation, Customer, CustomerContainerCondition, DraftLine, OrderConfig, OrderIssue, OrderPreview,
-  OrderWarning, Product,
-} from '../types'
+import type { Customer, DraftLine, OrderIssue, OrderPreview, Product } from '../types'
 import { OrderLineItem } from './OrderLineItem'
 
 interface ProductSectionProps {
   customer: Customer | null
   lines: readonly DraftLine[]
   preview: OrderPreview
-  config: OrderConfig
-  role: Role | null
   issues: readonly OrderIssue[]
-  warnings: readonly OrderWarning[]
   onAdd: (product: Product) => void
   onQuantity: (key: string, quantity: number) => void
-  onSituation: (key: string, situation: ContainerSituation) => void
-  onCondition: (key: string, condition: CustomerContainerCondition) => void
-  onConvert: (key: string, to: 'V2' | 'V3') => void
-  onNote: (key: string, note: string) => void
-  onSplit: (key: string) => void
   onRemove: (key: string) => void
 }
 
 export function ProductSection({
-  customer, lines, preview, config, role, issues, warnings,
-  onAdd, onQuantity, onSituation, onCondition, onConvert, onNote, onSplit, onRemove,
+  customer, lines, preview, issues, onAdd, onQuantity, onRemove,
 }: ProductSectionProps) {
   const [query, setQuery] = useState('')
   const search = useCallback((value: string) => orderService.searchProducts(value), [])
@@ -81,7 +68,7 @@ export function ProductSection({
                   Đầy {item.stockFull}{item.stockEmpty !== null ? ` · vỏ rỗng ${item.stockEmpty}` : ''}
                 </span>
               </span>
-              {item.hasContainer ? <Badge variant="warning">Có vỏ</Badge> : null}
+              {item.hasContainer ? <Badge variant="warning">Có vỏ (cộng tiền vỏ)</Badge> : null}
             </div>
           )}
         />
@@ -101,16 +88,8 @@ export function ProductSection({
                 key={line.key}
                 line={line}
                 preview={preview.lines.find((item) => item.key === line.key)}
-                config={config}
-                role={role}
                 issues={issues.filter((issue) => issue.lineKey === line.key)}
-                warnings={warnings.filter((warning) => warning.lineKey === line.key)}
                 onQuantity={(quantity) => onQuantity(line.key, quantity)}
-                onSituation={(situation) => onSituation(line.key, situation)}
-                onCondition={(condition) => onCondition(line.key, condition)}
-                onConvert={(to) => onConvert(line.key, to)}
-                onNote={(note) => onNote(line.key, note)}
-                onSplit={() => onSplit(line.key)}
                 onRemove={() => onRemove(line.key)}
               />
             ))}

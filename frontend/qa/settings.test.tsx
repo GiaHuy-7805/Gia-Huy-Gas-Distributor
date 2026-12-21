@@ -173,15 +173,23 @@ describe('Settings QA', () => {
     expect(within(dialog).getByText('195.000đ')).toBeTruthy()
   })
 
-  it('staff: filter + link to users', async () => {
+  it('delivery: tab Người giao hàng quản lý DeliveryPerson, không có tài khoản/vai trò, không cho đặt username/mật khẩu', async () => {
     const user = userEvent.setup()
-    mount('/settings?tab=staff')
-    await screen.findByText('Lê Thị C', undefined, wait)
-    expect(screen.queryByText('Phạm Văn D')).toBeNull()
+    mount('/settings?tab=delivery')
+    const seed = getOrderStore().deliveryPeople
+    const active = seed.find((person) => person.status === 'DANG_LAM')!
+    const inactive = seed.find((person) => person.status === 'DA_NGHI')
+    await screen.findByText(active.fullName, undefined, wait)
+    // Không phải trang tài khoản: không có cột vai trò/tài khoản, không có liên kết sang trang Người dùng.
+    expect(screen.queryByText(/Vai trò/)).toBeNull()
+    expect(screen.queryByRole('link', { name: /Mở trang Người dùng/ })).toBeNull()
+    if (inactive) expect(screen.queryByText(inactive.fullName)).toBeNull()
     await user.click(screen.getByRole('button', { name: /Đã nghỉ/ }))
-    expect(screen.getByText('Phạm Văn D')).toBeTruthy()
-    expect(screen.getAllByText(/đã khóa/).length).toBeGreaterThan(0)
-    expect((screen.getByRole('link', { name: /Mở trang Người dùng/ }) as HTMLAnchorElement).getAttribute('href')).toBe('/users')
+    expect(screen.queryByText(active.fullName)).toBeNull()
+    // Liên kết cũ ?tab=staff vẫn mở đúng tab mới.
+    cleanup()
+    mount('/settings?tab=staff')
+    expect(await screen.findByText(active.fullName, undefined, wait)).toBeTruthy()
   })
 
   it('catalogs: need ≥1 active method, duplicate name, add/remove, save', async () => {
@@ -197,7 +205,9 @@ describe('Settings QA', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
     expect(await screen.findByText(/Đã lưu danh mục lúc/, undefined, wait)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Xóa dòng mới/ })).toBeNull() // dòng đã lưu không xóa được
-    expect(screen.getByText(/chỉ ADMIN được sửa/)).toBeTruthy()
+    // Chuyển khoản bị khóa: không dùng cho thu tiền mới (chỉ tiền mặt).
+    expect(screen.getByText('Chưa dùng')).toBeTruthy()
+    expect(screen.queryByText(/Trạng thái vỏ/)).toBeNull()
   })
 
   it('tab keeps unsaved edits when switching tabs; dirty marker', async () => {

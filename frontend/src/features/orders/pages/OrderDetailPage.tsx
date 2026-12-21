@@ -5,6 +5,7 @@ import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { formatDateTime } from '../../../shared/utils/format'
 import { Button, Card, StatusBadge, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
+import { InvoiceDialog } from '../components/InvoiceDialog'
 import { CancelOrderDialog } from '../components/CancelOrderDialog'
 import { CompleteOrderDialog } from '../components/CompleteOrderDialog'
 import { OrderLinesCard } from '../components/OrderLinesCard'
@@ -43,7 +44,7 @@ export function OrderDetailPage() {
   const { orderId } = useParams()
   const { user, viewer, isPreview, previewKey } = useCurrentViewer()
   const { state, reload, replaceOrder } = useOrderDetail(orderId, viewer)
-  const [dialog, setDialog] = useState<'complete' | 'cancel' | null>(null)
+  const [dialog, setDialog] = useState<'complete' | 'cancel' | 'invoice' | null>(null)
   const [toast, setToast] = useState<{ title: string; description: string } | null>(null)
 
   const handleChanged = (order: OrderDetail, title: string, description: string) => {
@@ -112,10 +113,13 @@ export function OrderDetailPage() {
           <div className="space-y-4">
             <CustomerCard order={order} />
             <StaffCard order={order} />
-            {orderPolicy.canViewInvoice(user) ? <InvoiceCard order={order} /> : null}
+            {orderPolicy.canViewInvoice(user) ? <InvoiceCard order={order} onViewProvisional={() => setDialog('invoice')} /> : null}
           </div>
         </div>
 
+        {viewer && order.status === 'NHAP' ? (
+          <InvoiceDialog orderId={order.id} viewer={viewer} open={dialog === 'invoice'} autoPrint={false} onOpenChange={(open) => setDialog(open ? 'invoice' : null)} />
+        ) : null}
         {viewer && canComplete ? (
           <CompleteOrderDialog order={order} viewer={viewer} open={dialog === 'complete'} onOpenChange={(open) => setDialog(open ? 'complete' : null)}
             onCompleted={(updated) => handleChanged(updated, 'Đã hoàn thành đơn', `Đơn ${updated.code} đã hoàn thành${updated.invoice ? `, hóa đơn ${updated.invoice.number}` : ''}.`)} />

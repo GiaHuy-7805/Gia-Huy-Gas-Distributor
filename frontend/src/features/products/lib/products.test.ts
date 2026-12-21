@@ -141,8 +141,6 @@ describe('Phân quyền sản phẩm', () => {
   it('theo vai trò xem thử (chưa đăng nhập)', () => {
     expect(getProductCapabilities(null, 'ADMIN')).toEqual({ canView: true, canEdit: true, canEditPrice: true, canEditMinStock: true, canDelete: true })
     expect(getProductCapabilities(null, 'MANAGER')).toEqual({ canView: true, canEdit: true, canEditPrice: false, canEditMinStock: false, canDelete: false })
-    expect(getProductCapabilities(null, 'STAFF')).toEqual({ canView: true, canEdit: false, canEditPrice: false, canEditMinStock: false, canDelete: false })
-    expect(getProductCapabilities(null, 'SHIPPER').canView).toBe(false)
     expect(getProductCapabilities(null, null).canView).toBe(false)
   })
   it('theo mã quyền backend khi đã đăng nhập (seed: MANAGER có CATALOG_WRITE, không có PRICE_WRITE)', () => {

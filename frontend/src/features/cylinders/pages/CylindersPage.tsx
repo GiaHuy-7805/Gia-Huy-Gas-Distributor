@@ -34,7 +34,7 @@ export function CylindersPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Vỏ bình</h1>
         <p className="text-sm text-muted-foreground">
-          {cylinderPolicy.isOwnDeliveryScope(user) ? 'Vỏ khách mượn thuộc các đơn được giao cho bạn.' : 'Theo dõi vỏ khách mượn, và dữ liệu cọc vỏ cũ.'}
+          Theo dõi vỏ khách đang mượn, và dữ liệu cọc vỏ cũ.
         </p>
       </header>
 
@@ -49,7 +49,7 @@ export function CylindersPage() {
         <>
           <TabList tabs={tabs} value={active} onValueChange={(id) => go(id)} label="Các mục vỏ bình" />
           <TabPanel id="borrowed" value={active}>
-            <BorrowedTab viewer={viewer} ownScope={cylinderPolicy.isOwnDeliveryScope(user)} />
+            <BorrowedTab viewer={viewer} />
           </TabPanel>
           <TabPanel id="deposits" value={active}>
             <DepositsTab viewer={viewer} canRefund={cylinderPolicy.canRefundDeposit(user)} onStartRefund={(depositId) => go('refund', { deposit: depositId })} />

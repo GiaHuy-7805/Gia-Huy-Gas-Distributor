@@ -1,37 +1,45 @@
 import { describe, expect, it } from 'vitest'
-import { availableOrderActions, pendingStepOf } from './orderActions'
+import { availableOrderActions, pendingLabelOf } from './orderActions'
 
 const NOW = '2026-12-17T03:00:00.000Z'
-const none = { assignShipper: false, confirmShell: false, returnShell: false, confirmPayment: false, complete: false }
+const none = { assignShipper: false, confirmShell: false, returnShell: false, confirmPayment: false, confirmPayout: false, complete: false }
+const base = { storePayoutAmount: 0, storePayoutConfirmedAt: null }
 
 describe('việc khả dụng trên từng đơn trong Danh sách đơn', () => {
-  it('đơn có vỏ chưa xác nhận: gán người giao và xác nhận vỏ, chưa được xác nhận tiền', () => {
-    const order = { status: 'NHAP', shellStatus: 'CHUA_XAC_NHAN', paymentConfirmedAt: null } as const
+  it('đơn có vỏ chưa xác nhận gì: vỏ và tiền làm cái nào trước cũng được', () => {
+    const order = { ...base, status: 'NHAP', shellStatus: 'CHUA_XAC_NHAN', paymentConfirmedAt: null } as const
+    expect(availableOrderActions(order)).toEqual({ ...none, assignShipper: true, confirmShell: true, confirmPayment: true })
+    expect(pendingLabelOf(order)).toBe('Chờ xác nhận vỏ và tiền')
+  })
+  it('đã xác nhận tiền: vẫn xác nhận/đổi vỏ được; chưa vỏ thì chưa hoàn thành', () => {
+    const order = { ...base, status: 'NHAP', shellStatus: 'CHUA_XAC_NHAN', paymentConfirmedAt: NOW } as const
     expect(availableOrderActions(order)).toEqual({ ...none, assignShipper: true, confirmShell: true })
-    expect(pendingStepOf(order)).toBe('SHELL')
+    expect(pendingLabelOf(order)).toBe('Chờ xác nhận vỏ')
   })
-
-  it('đã xác nhận vỏ: xác nhận tiền được, vẫn đổi lại được vỏ', () => {
-    const order = { status: 'NHAP', shellStatus: 'THU_VO_MOI', paymentConfirmedAt: null } as const
-    expect(availableOrderActions(order)).toEqual({ ...none, assignShipper: true, confirmShell: true, returnShell: false, confirmPayment: true })
-    expect(pendingStepOf(order)).toBe('PAYMENT')
+  it('đã xác nhận vỏ trước: xác nhận tiền được, vẫn chỉnh lại vỏ được', () => {
+    const order = { ...base, status: 'NHAP', shellStatus: 'MUA_VO', paymentConfirmedAt: null } as const
+    expect(availableOrderActions(order)).toEqual({ ...none, assignShipper: true, confirmShell: true, confirmPayment: true })
+    expect(pendingLabelOf(order)).toBe('Chờ xác nhận tiền')
   })
-
-  it('đơn không có vỏ: bỏ qua bước vỏ, xác nhận tiền ngay', () => {
-    const order = { status: 'NHAP', shellStatus: null, paymentConfirmedAt: null } as const
+  it('đơn không có vỏ: bỏ qua bước vỏ', () => {
+    const order = { ...base, status: 'NHAP', shellStatus: null, paymentConfirmedAt: null } as const
     expect(availableOrderActions(order)).toEqual({ ...none, assignShipper: true, confirmPayment: true })
-    expect(pendingStepOf(order)).toBe('PAYMENT')
   })
-
-  it('đã xác nhận tiền: không đổi vỏ nữa, chỉ còn hoàn thành', () => {
-    const order = { status: 'NHAP', shellStatus: 'DA_THU', paymentConfirmedAt: NOW } as const
-    expect(availableOrderActions(order)).toEqual({ ...none, assignShipper: true, complete: true })
-    expect(pendingStepOf(order)).toBe('COMPLETE')
+  it('đủ vỏ và tiền thì hoàn thành được', () => {
+    const order = { ...base, status: 'NHAP', shellStatus: 'DA_THU', paymentConfirmedAt: NOW } as const
+    expect(availableOrderActions(order)).toEqual({ ...none, assignShipper: true, confirmShell: true, complete: true })
+    expect(pendingLabelOf(order)).toBe('Sẵn sàng hoàn thành')
   })
-
-  it('đơn hoàn thành hoặc đã hủy: không còn thao tác nào', () => {
-    expect(availableOrderActions({ status: 'HOAN_THANH', shellStatus: 'DA_THU', paymentConfirmedAt: NOW })).toEqual(none)
-    expect(availableOrderActions({ status: 'HUY', shellStatus: 'CHUA_XAC_NHAN', paymentConfirmedAt: null })).toEqual(none)
-    expect(pendingStepOf({ status: 'HUY', shellStatus: null, paymentConfirmedAt: null })).toBeNull()
+  it('có tiền trả khách thì phải xác nhận trả mới hoàn thành được', () => {
+    const order = { status: 'NHAP', shellStatus: 'MUA_VO', paymentConfirmedAt: NOW, storePayoutAmount: 65_000, storePayoutConfirmedAt: null } as const
+    expect(availableOrderActions(order)).toEqual({ ...none, assignShipper: true, confirmShell: true, confirmPayout: true })
+    expect(pendingLabelOf(order)).toBe('Chờ xác nhận trả khách')
+    expect(availableOrderActions({ ...order, storePayoutConfirmedAt: NOW }).complete).toBe(true)
+  })
+  it('vỏ mượn còn nợ: thu lại vỏ được, kể cả sau khi hoàn thành; hủy thì không', () => {
+    const done = { ...base, status: 'HOAN_THANH', shellStatus: 'MUON_VO', paymentConfirmedAt: NOW, shellOutstanding: 2 } as const
+    expect(availableOrderActions(done)).toEqual({ ...none, returnShell: true })
+    expect(availableOrderActions({ ...done, status: 'HUY' })).toEqual(none)
+    expect(pendingLabelOf(done)).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-/** Mã quyền xem thông báo do backend cấp (V2): ADMIN, MANAGER, STAFF có; SHIPPER không. */
+/** Mã quyền xem thông báo do backend cấp (V2): chỉ ADMIN, MANAGER có tài khoản và nhận thông báo. */
 export const NOTIFICATION_PERMISSION = 'NOTIFICATION_READ'
 
 /**

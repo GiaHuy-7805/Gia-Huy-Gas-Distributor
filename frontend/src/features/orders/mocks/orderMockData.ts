@@ -1,23 +1,18 @@
 import { getVietnamDateKey, shiftDateKey } from '../../../shared/utils/format'
 import { DEFAULT_SHELL_PRICING } from '../lib/shellPricing'
-import type { Customer, OrderConfig, Product, Shipper } from '../types'
+import type { Customer, DeliveryPerson, OrderConfig, Product } from '../types'
 
 /**
  * DỮ LIỆU DEMO, KHÔNG PHẢI số liệu thật của Gas Gia Huy. Đây là NGUỒN DUY NHẤT cho khách hàng, sản phẩm,
- * người giao và cấu hình giá vỏ của mock đơn hàng: màn Tạo đơn và Danh sách/Chi tiết đơn cùng đọc từ đây
+ * người giao (DeliveryPerson) và cấu hình giá vỏ của mock đơn hàng: màn Tạo đơn và Danh sách/Chi tiết đơn cùng đọc từ đây
  * (qua `orderStore.ts`). Mức giá vỏ thật do admin cấu hình ở Cài đặt.
  *
  * Quy ước bình gas: 12kg là bình NHỎ (GAS_NHO), 45kg là bình LỚN (GAS_LON).
  */
 
 export function buildSeedConfig(): OrderConfig {
-  return {
-    // Chỉ có tiền mặt. Chuyển khoản làm sau.
-    paymentMethods: [{ code: 'TIEN_MAT', label: 'Tiền mặt' }],
-    // Còn dùng cho luồng Tạo đơn cũ (V1–V4) cho tới khi bước "Tạo đơn" thay thế.
-    containerDepositByCategory: { GAS_LON: 250_000, GAS_NHO: 250_000 },
-    shellPricing: structuredClone(DEFAULT_SHELL_PRICING),
-  }
+  // Chỉ còn bảng giá vỏ 8 ô (chỉnh ở Cài đặt). Không còn danh mục hình thức thanh toán hay mức cọc vỏ cho đơn mới.
+  return { shellPricing: structuredClone(DEFAULT_SHELL_PRICING) }
 }
 
 export function buildSeedProducts(): Product[] {
@@ -71,8 +66,12 @@ export function buildSeedCustomers(): Customer[] {
   ]
 }
 
-/** Chỉ người giao ĐANG LÀM được trả về cho danh sách chọn (BR-26); người đã nghỉ nằm ngoài danh sách. */
-export function buildSeedShippers(): Array<Shipper & { status: 'DANG_LAM' | 'DA_NGHI' }> {
+/**
+ * Danh sách người giao ban đầu: chỉ là tên (và trạng thái), KHÔNG có tài khoản, mật khẩu, vai trò hay quyền.
+ * Giữ mã `u-ship-*` để khớp tên người giao đã lưu trên các đơn mẫu. Người ngừng hoạt động không xuất hiện trong
+ * danh sách chọn để gán, nhưng vẫn hiện trong lịch sử đơn (BR-26).
+ */
+export function buildSeedDeliveryPeople(): DeliveryPerson[] {
   return [
     { id: 'u-ship-tai', fullName: 'Phạm Văn Tài', status: 'DANG_LAM' },
     { id: 'u-ship-khoa', fullName: 'Võ Minh Khoa', status: 'DANG_LAM' },

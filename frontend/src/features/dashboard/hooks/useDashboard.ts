@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import { dashboardService } from '../services/dashboardService'
-import type { DashboardData, DashboardView } from '../types'
+import type { ManagementDashboard } from '../types'
 
 export type DashboardState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'error'; error: unknown }
-  | { status: 'ready'; data: DashboardData }
+  | { status: 'ready'; data: ManagementDashboard }
 
-/** Tải số liệu dashboard cho `view` (null: người dùng không có dashboard nào). `reload` thử lại sau lỗi. */
-export function useDashboard(view: DashboardView | null): { state: DashboardState; reload: () => void } {
-  const [state, setState] = useState<DashboardState>(view ? { status: 'loading' } : { status: 'idle' })
+/** Tải số liệu dashboard quản lý (`enabled` false: người dùng không có quyền xem). `reload` thử lại sau lỗi. */
+export function useDashboard(enabled: boolean): { state: DashboardState; reload: () => void } {
+  const [state, setState] = useState<DashboardState>(enabled ? { status: 'loading' } : { status: 'idle' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (!view) return
+    if (!enabled) return
     let active = true
     dashboardService
-      .getDashboard({ view })
+      .getDashboard()
       .then((data) => {
         if (active) setState({ status: 'ready', data })
       })
@@ -27,7 +27,7 @@ export function useDashboard(view: DashboardView | null): { state: DashboardStat
     return () => {
       active = false
     }
-  }, [view, attempt])
+  }, [enabled, attempt])
 
   const reload = useCallback(() => {
     setState({ status: 'loading' })

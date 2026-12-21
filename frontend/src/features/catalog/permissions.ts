@@ -18,7 +18,7 @@ export interface CatalogAccess {
 }
 
 /**
- * Ma trận `Phan quyen`: ADMIN X T S H · MANAGER X T S · STAFF X · SHIPPER –.
+ * Ma trận `Phan quyen`: ADMIN X T S H · MANAGER X T S (chỉ còn hai vai trò có tài khoản).
  * Backend chỉ có hai mã READ/WRITE nên quyền XÓA (H) không tách được bằng mã quyền:
  * giao diện chỉ hiện nút xóa cho vai trò ADMIN. Backend vẫn là nơi kiểm tra cuối cùng.
  */

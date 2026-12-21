@@ -15,10 +15,8 @@ import {
   GROUP_HINTS,
   GROUP_LABELS,
   MAX_COLLECTION_PERIOD_DAYS,
-  SHELL_CASE_HINTS,
   SHELL_CONDITION_LABELS,
   SHELL_STATUS_LABELS,
-  suggestShellCase,
 } from '../rules'
 import {
   CUSTOMER_GROUPS,
@@ -214,7 +212,7 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
         <Card>
           <CardHeader>
             <CardTitle>Vỏ bình của khách</CardTitle>
-            <CardDescription>Ghi nhận ban đầu để áp dụng BR-05 khi lập đơn. Chỉ là thông tin khai báo, chưa nhập kho và chưa tạo nợ vỏ hay cọc.</CardDescription>
+            <CardDescription>Chỉ là thông tin khách khai báo khi tạo hồ sơ. Không nhập kho, không tạo nợ vỏ hay tiền cọc; vỏ của đơn chỉ được xác nhận bằng nút “Vỏ” trong Danh sách đơn.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <ChoiceGroup<ShellDeclarationStatus>
@@ -274,13 +272,6 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
             >
               {(a11y) => <Textarea {...a11y} rows={2} value={shell.note} maxLength={1000} onChange={(event) => patch({ shell: { ...shell, note: event.target.value } })} />}
             </FormField>
-
-            <div role="note" className="flex items-start gap-3 rounded-lg border bg-info-soft p-3 text-sm text-info">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <p>
-                <strong>Gợi ý khi lập đơn đầu tiên:</strong> {SHELL_CASE_HINTS[suggestShellCase(shell)]} Nhân viên vẫn xác nhận lại tình huống vỏ lúc tạo đơn.
-              </p>
-            </div>
           </CardContent>
         </Card>
       ) : null}

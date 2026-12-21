@@ -17,11 +17,10 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 interface BorrowedTabProps {
   viewer: ViewerIdentity
-  ownScope: boolean
 }
 
-/** UC-10, UC-14: vỏ khách đang mượn (V2). Đây là nợ vỏ, không phải công nợ tiền. */
-export function BorrowedTab({ viewer, ownScope }: BorrowedTabProps) {
+/** Vỏ khách đang mượn (quản lý chọn "Mượn vỏ" trên đơn). Đây là nợ vỏ, không phải công nợ tiền; chỉ theo dõi. */
+export function BorrowedTab({ viewer }: BorrowedTabProps) {
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState<CustomerGroup | ''>('')
   const [page, setPage] = useState(1)
@@ -48,7 +47,7 @@ export function BorrowedTab({ viewer, ownScope }: BorrowedTabProps) {
     <Card className="overflow-hidden">
       <div className="space-y-3 p-4">
         <p className="text-sm text-muted-foreground">
-          {ownScope ? 'Chỉ gồm vỏ thuộc các đơn được giao cho bạn.' : 'Khách đang giữ vỏ chưa trả (mượn vỏ). Thu hồi bằng nút "Vỏ" trên từng đơn ở Danh sách đơn. Số vỏ nợ tách biệt với công nợ tiền.'}
+          Khách đang giữ vỏ chưa trả (mượn vỏ). Thu lại vỏ bằng nút "Vỏ" trên từng đơn ở Danh sách đơn; trang này chỉ theo dõi. Số vỏ nợ tách biệt với công nợ tiền.
         </p>
         <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
           <div className="space-y-1.5">
@@ -78,7 +77,7 @@ export function BorrowedTab({ viewer, ownScope }: BorrowedTabProps) {
         {result && result.total === 0 ? (
           <EmptyState
             icon={PackageCheck}
-            title={filtered ? 'Không có khách nào khớp bộ lọc' : ownScope ? 'Không có vỏ nào cần thu trong các đơn của bạn' : 'Không có khách nào đang mượn vỏ'}
+            title={filtered ? 'Không có khách nào khớp bộ lọc' : 'Không có khách nào đang mượn vỏ'}
             description={filtered ? 'Thử đổi từ khóa hoặc nhóm khách.' : 'Khi quản lý chọn "Mượn vỏ" trên đơn, khoản nợ vỏ sẽ xuất hiện ở đây.'}
             action={filtered ? <Button variant="outline" onClick={() => { setSearch(''); setGroup(''); setPage(1) }}>Xóa bộ lọc</Button> : undefined}
           />

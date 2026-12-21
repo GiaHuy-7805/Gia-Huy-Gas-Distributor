@@ -113,7 +113,7 @@ export function CustomerListPage() {
     <div className="space-y-4">
       <PageHeader
         title="Khách hàng"
-        description="Nhóm LE/QUAN, hạn mức nợ, vỏ đang mượn và cọc vỏ."
+        description="Nhóm LE/QUAN, hạn mức nợ, vỏ đang mượn (tính từ đơn hàng) và cọc vỏ cũ."
         actions={
           capabilities.canCreate ? (
             <Button asChild>

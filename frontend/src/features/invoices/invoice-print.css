@@ -73,3 +73,21 @@
   .invoice-table tr, .invoice-totals, .invoice-payment, .invoice-footer { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Dấu TẠM TÍNH của hóa đơn chưa phát hành: luôn hiện khi xem và in. */
+.invoice-stamp {
+  position: absolute;
+  top: 12mm;
+  right: 10mm;
+  padding: 2px 10px;
+  border: 3px solid #b91c1c;
+  border-radius: 4px;
+  color: #b91c1c;
+  font-size: 1.4em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transform: rotate(8deg);
+  background: rgb(255 255 255 / 0.85);
+}
+.invoice-sheet[data-paper='K80'] .invoice-stamp { top: 3mm; right: 3mm; font-size: 1.1em; }
+.invoice-totals .payout dd { font-weight: 700; }

@@ -56,16 +56,6 @@ function seed(): StaffUser[] {
   return [
     { ...base, id: 'demo-admin', username: 'admin', fullName: 'Quản trị viên', roles: ['ADMIN'], hiredDate: '2024-01-02', lastLoginAt: '2026-12-08T23:10:00Z' },
     { ...base, id: 'demo-ltc', username: 'ltc', fullName: 'Lê Thị C', roles: ['MANAGER'], phone: '0901 234 567', hiredDate: '2025-01-10', lastLoginAt: '2026-12-08T22:40:00Z' },
-    { ...base, id: 'demo-nva', username: 'nva', fullName: 'Nguyễn Văn A', roles: ['STAFF'], phone: '0912 345 678', hiredDate: '2026-03-01', lastLoginAt: '2026-12-08T01:20:00Z' },
-    { ...base, id: 'demo-tvb', username: 'tvb', fullName: 'Trần Văn B', roles: ['SHIPPER'], phone: '0987 654 321', hiredDate: '2026-05-15', lastLoginAt: '2026-12-08T10:05:00Z' },
-    { ...base, id: 'demo-hte', username: 'hte', fullName: 'Hoàng Thị E', roles: ['STAFF'], hiredDate: '2025-08-20', accountStatus: 'LOCKED', lastLoginAt: '2026-10-30T03:00:00Z' },
-    { ...base, id: 'demo-dvf', username: 'dvf', fullName: 'Đỗ Văn F', roles: ['SHIPPER'], phone: '0933 111 222', hiredDate: '2025-11-03', lastLoginAt: '2026-12-07T09:30:00Z' },
-    { ...base, id: 'demo-vtg', username: 'vtg', fullName: 'Vũ Thị G', roles: ['STAFF'], email: 'vtg@example.vn', hiredDate: '2026-06-12', lastLoginAt: '2026-12-08T02:15:00Z' },
-    { ...base, id: 'demo-dvi', username: 'dvi', fullName: 'Đặng Văn I', roles: ['STAFF'], hiredDate: '2026-09-01', mustChangePassword: true, lastLoginAt: null },
-    { ...base, id: 'demo-ntk', username: 'ntk', fullName: 'Ngô Thị K', roles: ['STAFF'], hiredDate: '2024-07-18', lastLoginAt: '2026-12-08T03:45:00Z' },
-    { ...base, id: 'demo-pvl', username: 'pvl', fullName: 'Phan Văn L', roles: ['SHIPPER'], phone: '0944 555 666', hiredDate: '2025-04-05', lastLoginAt: '2026-12-06T08:00:00Z' },
-    { ...base, id: 'demo-pvd', username: 'pvd', fullName: 'Phạm Văn D', roles: ['SHIPPER'], hiredDate: '2025-02-02', employmentStatus: 'DA_NGHI', accountStatus: 'LOCKED', leftDate: '2026-09-30', lastLoginAt: '2026-09-29T09:00:00Z' },
-    { ...base, id: 'demo-bvh', username: 'bvh', fullName: 'Bùi Văn H', roles: ['STAFF'], hiredDate: '2024-03-11', employmentStatus: 'DA_NGHI', accountStatus: 'LOCKED', leftDate: '2025-12-31', lastLoginAt: '2025-12-30T04:00:00Z' },
   ]
 }
 

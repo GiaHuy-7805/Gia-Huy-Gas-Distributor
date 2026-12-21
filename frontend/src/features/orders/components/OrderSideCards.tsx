@@ -51,7 +51,7 @@ export function StaffCard({ order }: { order: OrderDetail }) {
   )
 }
 
-export function InvoiceCard({ order }: { order: OrderDetail }) {
+export function InvoiceCard({ order, onViewProvisional }: { order: OrderDetail; onViewProvisional?: () => void }) {
   const invoice = order.invoice
   const [copied, setCopied] = useState(false)
   const copy = async () => {
@@ -87,7 +87,10 @@ export function InvoiceCard({ order }: { order: OrderDetail }) {
             {invoice ? <Button asChild variant="outline" size="sm" className="w-full"><Link to={invoiceDetailPath(invoice.id)}>Xem và in hóa đơn</Link></Button> : null}
           </>
         ) : order.status === 'NHAP' ? (
-          <p className="text-muted-foreground">Hóa đơn được phát hành khi hoàn thành đơn.</p>
+          <>
+            <p className="text-muted-foreground">Đơn nháp chỉ có hóa đơn TẠM TÍNH. Hóa đơn chính thức và số hóa đơn được cấp khi hoàn thành đơn.</p>
+            {onViewProvisional ? <Button variant="outline" size="sm" className="w-full" onClick={onViewProvisional}>Xem hóa đơn tạm tính</Button> : null}
+          </>
         ) : (
           <p className="text-muted-foreground">Đơn bị hủy trước khi hoàn thành nên không có hóa đơn.</p>
         )}

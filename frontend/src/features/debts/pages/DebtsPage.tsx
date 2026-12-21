@@ -18,7 +18,7 @@ import { RecordPaymentDialog } from '../components/RecordPaymentDialog'
 import { ReminderPanel } from '../components/ReminderPanel'
 import { getDebtCapabilities } from '../permissions'
 import { debtService } from '../services/debtService'
-import type { DebtReminders, DebtScope, ReceivableQuery, ReceivableStatusFilter, ReceivableSummary } from '../types'
+import type { DebtReminders, ReceivableQuery, ReceivableStatusFilter, ReceivableSummary } from '../types'
 
 const PAGE_SIZE = 10
 const STATUS_FILTERS: readonly ReceivableStatusFilter[] = ['ALL', 'ATTENTION', 'CHUA_DEN_HAN', 'DEN_HAN', 'QUA_HAN', 'DA_THANH_TOAN']
@@ -36,8 +36,6 @@ export function DebtsPage() {
   const actor = useActor()
   const capabilities = getDebtCapabilities(actor)
   const [params, setParams] = useSearchParams()
-  const actorId = actor?.id ?? ''
-  const scope = useMemo<DebtScope>(() => (capabilities.canViewAll ? { kind: 'ALL' } : { kind: 'MY_DELIVERIES', shipperId: actorId }), [capabilities.canViewAll, actorId])
 
   const today = todayIsoDate()
   const groupParam = params.get('group')
@@ -84,18 +82,18 @@ export function DebtsPage() {
   const collectedTo = dueTo ?? today
 
   const loadList = useCallback(
-    () => debtService.list({ scope, q, group, status, dueFrom, dueTo, page, pageSize: PAGE_SIZE } satisfies ReceivableQuery),
-    [scope, q, group, status, dueFrom, dueTo, page],
+    () => debtService.list({ q, group, status, dueFrom, dueTo, page, pageSize: PAGE_SIZE } satisfies ReceivableQuery),
+    [q, group, status, dueFrom, dueTo, page],
   )
   const list = useAsyncResource(loadList)
 
-  const loadSummary = useCallback(() => debtService.summary({ scope, group, collectedFrom, collectedTo }), [scope, group, collectedFrom, collectedTo])
+  const loadSummary = useCallback(() => debtService.summary({ group, collectedFrom, collectedTo }), [group, collectedFrom, collectedTo])
   const summary = useAsyncResource(loadSummary)
 
-  const loadReminders = useCallback((): Promise<DebtReminders> => (capabilities.canViewAll ? debtService.reminders() : Promise.reject(new Error('Không có quyền xem nhắc nợ.'))), [capabilities.canViewAll])
+  const loadReminders = useCallback((): Promise<DebtReminders> => debtService.reminders(), [])
   const reminders = useAsyncResource(loadReminders)
 
-  const loadDetail = useCallback(() => (selectedId ? debtService.get(scope, selectedId) : Promise.resolve(null)), [scope, selectedId])
+  const loadDetail = useCallback(() => (selectedId ? debtService.get(selectedId) : Promise.resolve(null)), [selectedId])
   const detailResource = useAsyncResource(loadDetail, { keepPreviousData: false })
   // Không để chi tiết của khoản khác (dữ liệu cũ còn giữ khi tải/lỗi) hiện lẫn cho khoản đang chọn.
   const detail = useMemo(
@@ -112,7 +110,7 @@ export function DebtsPage() {
     if (outOfRange) update({ page: null })
   }, [outOfRange, update])
 
-  if (!capabilities.canViewAll && !capabilities.isShipperScope) return <ForbiddenPage />
+  if (!capabilities.canViewAll) return <ForbiddenPage />
 
   const hasFilter = q !== '' || group !== 'ALL' || status !== 'ALL' || fromParam !== '' || toParam !== ''
   const clearFilters = () => {
@@ -128,7 +126,7 @@ export function DebtsPage() {
   const refreshAll = () => {
     list.reload()
     summary.reload()
-    if (capabilities.canViewAll) reminders.reload()
+    reminders.reload()
     detail.reload()
   }
 
@@ -136,18 +134,10 @@ export function DebtsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title={capabilities.isShipperScope ? 'Thu tiền đơn giao của tôi' : 'Công nợ'}
-        description={
-          capabilities.isShipperScope
-            ? 'Chỉ hiện khoản nợ của các đơn giao cho bạn. Bạn không xem được công nợ toàn cửa hàng.'
-            : 'Khách lẻ thu theo kỳ (gộp đơn), khách quán thu theo từng đơn. Hỗ trợ thanh toán một phần.'
-        }
-      />
-      <DemoDataNotice scope="Công nợ và thanh toán" />
+      <PageHeader title="Công nợ" description="Khách lẻ thu theo kỳ (gộp đơn), khách quán thu theo từng đơn. Hỗ trợ thanh toán một phần, chỉ tiền mặt." />
+      <DemoDataNotice>Công nợ được tính từ các đơn hàng demo trong bộ nhớ và chỉ phát sinh sau khi quản lý xác nhận tiền còn thiếu trên đơn. Tải lại trang sẽ trở về dữ liệu mẫu ban đầu.</DemoDataNotice>
 
-      {capabilities.canViewAll ? (
-        <>
+      <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy={summary.status === 'loading'}>
             {summary.data ? (
               <>
@@ -165,12 +155,11 @@ export function DebtsPage() {
             )}
           </div>
           <ReminderPanel resource={reminders} onOpen={(item) => update({ id: item.id })} onShowAll={showAttention} />
-        </>
-      ) : null}
+      </div>
 
       <Card>
         <div className="space-y-3 p-4">
-          <div className={`grid gap-3 ${capabilities.canViewAll ? 'lg:grid-cols-[minmax(0,1.4fr)_11rem_14rem_9rem_9rem]' : 'lg:grid-cols-[minmax(0,1.4fr)_14rem_9rem_9rem]'}`}>
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_11rem_14rem_9rem_9rem]">
             <div className="space-y-1.5">
               <Label htmlFor="debt-search">Tìm khách / mã đơn</Label>
               <div className="relative">
@@ -178,8 +167,7 @@ export function DebtsPage() {
                 <Input id="debt-search" type="search" className="pl-9" placeholder="Tên, mã khách hoặc mã đơn" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
               </div>
             </div>
-            {capabilities.canViewAll ? (
-              <div className="space-y-1.5">
+            <div className="space-y-1.5">
                 <Label htmlFor="debt-group">Nhóm khách</Label>
                 <Select value={group} onValueChange={(value) => update({ group: value === 'ALL' ? null : value })}>
                   <SelectTrigger id="debt-group"><SelectValue /></SelectTrigger>
@@ -189,8 +177,7 @@ export function DebtsPage() {
                     <SelectItem value="QUAN">Khách quán (theo đơn)</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            ) : null}
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="debt-status">Tình trạng</Label>
               <Select value={status} onValueChange={(value) => update({ status: value === 'ALL' ? null : value })}>
@@ -212,7 +199,7 @@ export function DebtsPage() {
           {rangeError ? <p role="alert" className="text-xs font-medium text-destructive">{rangeError}</p> : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
-              Khoảng ngày lọc theo hạn thanh toán{capabilities.canViewAll ? ' và là khoảng tính “Đã thu trong kỳ” (mặc định: tháng này)' : ''}.
+              Khoảng ngày lọc theo hạn thanh toán và là khoảng tính “Đã thu trong kỳ” (mặc định: tháng này).
             </p>
             {hasFilter ? <Button variant="ghost" size="sm" onClick={clearFilters}><X className="h-4 w-4" aria-hidden="true" /> Xóa bộ lọc</Button> : null}
           </div>
@@ -229,7 +216,7 @@ export function DebtsPage() {
             hasFilter ? (
               <EmptyState icon={SearchX} title="Không có khoản nợ nào khớp bộ lọc" description="Thử bỏ bớt điều kiện lọc." action={<Button variant="outline" onClick={clearFilters}>Xóa bộ lọc</Button>} />
             ) : (
-              <EmptyState icon={HandCoins} title={capabilities.isShipperScope ? 'Không có khoản cần thu từ đơn giao của bạn' : 'Chưa có công nợ'} description="Khoản nợ phát sinh khi đơn được ghi nợ." />
+              <EmptyState icon={HandCoins} title="Chưa có công nợ" description="Khoản nợ phát sinh khi quản lý xác nhận tiền còn thiếu trên đơn." />
             )
           ) : (
             <>
@@ -254,7 +241,6 @@ export function DebtsPage() {
           <div ref={detailRef} className="scroll-mt-4">
             <ReceivableDetailPanel
               resource={detail}
-              showCustomerLink={capabilities.canViewAll}
               canCollect={capabilities.canCollect}
               onClose={() => update({ id: null })}
               onCollect={(item) => setPaying(item)}
@@ -267,7 +253,7 @@ export function DebtsPage() {
         <RecordPaymentDialog
           key={paying.id}
           receivable={paying}
-          scope={scope}
+          actorId={actor?.id}
           onClose={() => setPaying(null)}
           onPaid={refreshAll}
         />

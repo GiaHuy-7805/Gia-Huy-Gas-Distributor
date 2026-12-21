@@ -1,6 +1,10 @@
 import { ApiError } from '../../../shared/api/ApiError'
 import type { FieldErrors, Page } from '../../../shared/api/types'
 import { addDaysIso, todayIsoDate } from '../../../shared/utils/date'
+import { toVietnamDateKey } from '../../../shared/utils/format'
+import { buildReceivables } from '../../debts/services/receivableReadModel'
+import { getOrderStore, type OrderStore } from '../../orders/mocks/orderStore'
+import type { Customer, OrderDetail } from '../../orders/types'
 import { agreedPriceState, dateRangesOverlap, MAX_COLLECTION_PERIOD_DAYS } from '../rules'
 import type { CustomerService } from '../services/customerService'
 import type {
@@ -10,24 +14,38 @@ import type {
   CustomerDetail,
   CustomerInput,
   CustomerListQuery,
+  CustomerOrder,
+  CustomerStatus,
   CustomerSummary,
+  DebtItem,
+  PaymentItem,
+  ProductRef,
+  ShellDebtItem,
+  ShellDeclaration,
 } from '../types'
-import { buildDetail, createSeedCustomers, MOCK_PRODUCTS } from './customerMockData'
 
 /**
- * Mock adapter: lưu trong bộ nhớ của tab, mất khi tải lại trang. Mô phỏng độ trễ mạng và một phần
- * kiểm tra phía server (backend thật mới là nơi quyết định cuối cùng). Mọi bản ghi mang `isDemo = true`.
+ * Mock adapter: KHÔNG có kho khách hàng riêng. Danh tính khách (mã, tên, nhóm, điện thoại, hạn mức, kỳ thu nợ) là danh sách khách
+ * của kho đơn chuẩn `getOrderStore()`, cùng danh sách với màn Tạo đơn. Đơn, tổng nợ, nợ quá hạn, vỏ đang mượn và lịch sử thanh toán
+ * được DẪN XUẤT từ đơn hàng và từ read-model công nợ mỗi lần đọc, nên luôn khớp trang Công nợ và Danh sách đơn.
+ * Chỉ phần hồ sơ mà đơn không có (người liên hệ, ghi chú, trạng thái giao dịch, khai báo vỏ, giá thỏa thuận) nằm ở `ProfileExtras`.
+ * Dữ liệu nằm trong bộ nhớ: tải lại trang là về dữ liệu mẫu ban đầu. Mọi bản ghi mang `isDemo = true`.
  */
 const LATENCY_MS = 250
 
-let store: CustomerDetail[] | null = null
-let nextCustomerNumber = 100
-let nextPriceNumber = 100
-
-function customers(): CustomerDetail[] {
-  store ??= createSeedCustomers()
-  return store
+interface ProfileExtras {
+  contactPerson: string
+  note: string
+  status: CustomerStatus
+  createdAt: string
+  updatedAt: string
+  shellDeclaration: ShellDeclaration | null
+  agreedPrices: AgreedPrice[]
 }
+
+/** Gắn với đúng đối tượng kho đơn: đặt lại kho (`resetOrderStore`) thì phần hồ sơ riêng cũng được đặt lại. */
+const extrasByStore = new WeakMap<OrderStore, Map<string, ProfileExtras>>()
+let nextPriceNumber = 100
 
 const delay = <T>(value: () => T): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -54,46 +72,201 @@ function businessError(code: string, message: string): ApiError {
   return new ApiError({ status: 422, code, message })
 }
 
-function findCustomer(customerId: string): CustomerDetail {
-  const customer = customers().find((item) => item.id === customerId)
+function findCanonical(customerId: string): Customer {
+  const customer = getOrderStore().customers.find((item) => item.id === customerId)
   if (!customer) throw notFound()
   return customer
 }
 
-function toSummary(detail: CustomerDetail): CustomerSummary {
+const dayKey = (iso: string): string => toVietnamDateKey(iso) ?? iso.slice(0, 10)
+
+/** Giá thỏa thuận hiển thị lấy từ `negotiatedPrices` của khách trong kho chuẩn (cùng nguồn giá mà Tạo đơn đang áp). */
+function seedAgreedPrices(customer: Customer, store: OrderStore): AgreedPrice[] {
+  return customer.negotiatedPrices
+    .flatMap((price) => {
+      const product = store.products.find((item) => item.id === price.productId)
+      if (!product) return []
+      return [{
+        id: `gtt-${customer.id}-${price.productId}-${price.validFrom}`,
+        productId: product.id, productName: product.name, unit: product.unit, defaultPrice: product.defaultPrice,
+        mode: 'GIA_CO_DINH' as const, value: price.price, note: price.note ?? '',
+        startDate: price.validFrom, endDate: price.validTo,
+        createdAt: `${price.validFrom}T00:00:00+07:00`, createdBy: 'Dữ liệu mẫu',
+      }]
+    })
+    .sort((a, b) => b.startDate.localeCompare(a.startDate))
+}
+
+function extrasOf(customer: Customer): ProfileExtras {
+  const store = getOrderStore()
+  let map = extrasByStore.get(store)
+  if (!map) {
+    map = new Map()
+    extrasByStore.set(store, map)
+  }
+  let extras = map.get(customer.id)
+  if (!extras) {
+    const first = store.orders.filter((order) => order.customer.id === customer.id).map((order) => order.createdAt).sort()[0]
+    const createdAt = first ?? new Date().toISOString()
+    extras = { contactPerson: '', note: '', status: 'HOAT_DONG', createdAt, updatedAt: createdAt, shellDeclaration: null, agreedPrices: seedAgreedPrices(customer, store) }
+    map.set(customer.id, extras)
+  }
+  return extras
+}
+
+/* ------------------------------------------------------------------ Dẫn xuất từ đơn hàng */
+
+interface Metrics {
+  totalDebt: number
+  overdueDebt: number
+  shellBorrowedCount: number
+}
+
+const outstandingShells = (order: OrderDetail): number =>
+  order.status === 'HUY' || !order.shell ? 0 : Math.max(0, order.shell.borrowedQuantity - (order.shell.returnedQuantity ?? 0))
+
+function metricsByCustomer(): Map<string, Metrics> {
+  const { orders, customers } = getOrderStore()
+  const metrics = new Map<string, Metrics>()
+  const of = (id: string): Metrics => {
+    const existing = metrics.get(id)
+    if (existing) return existing
+    const created = { totalDebt: 0, overdueDebt: 0, shellBorrowedCount: 0 }
+    metrics.set(id, created)
+    return created
+  }
+  // Cùng read-model với trang Công nợ: số nợ ở đây không thể lệch số nợ ở đó.
+  for (const item of buildReceivables({ orders, customers }, todayIsoDate())) {
+    const target = of(item.customerId)
+    target.totalDebt += item.remaining
+    if (item.status === 'QUA_HAN') target.overdueDebt += item.remaining
+  }
+  for (const order of orders) of(order.customer.id).shellBorrowedCount += outstandingShells(order)
+  return metrics
+}
+
+const NO_METRICS: Metrics = { totalDebt: 0, overdueDebt: 0, shellBorrowedCount: 0 }
+
+function creditOf(customer: Customer) {
   return {
-    id: detail.id,
-    code: detail.code,
-    name: detail.name,
-    group: detail.group,
-    phone: detail.phone,
-    status: detail.status,
-    credit: detail.credit,
-    totalDebt: detail.totalDebt,
-    overdueDebt: detail.overdueDebt,
-    shellBorrowedCount: detail.shellBorrowedCount,
-    depositHeld: detail.depositHeld,
-    isDemo: detail.isDemo,
+    allowCredit: customer.allowCredit,
+    creditLimit: customer.creditLimit,
+    collectionPeriodDays: customer.group === 'LE' ? (customer.debtPeriodDays ?? null) : null,
+    paymentDueDays: customer.group === 'QUAN' ? (customer.paymentTermDays ?? null) : null,
+  }
+}
+
+function toSummary(customer: Customer, metrics: Metrics): CustomerSummary {
+  return {
+    id: customer.id,
+    code: customer.code,
+    name: customer.name,
+    group: customer.group,
+    phone: customer.phone,
+    status: extrasOf(customer).status,
+    credit: creditOf(customer),
+    totalDebt: metrics.totalDebt,
+    overdueDebt: metrics.overdueDebt,
+    shellBorrowedCount: metrics.shellBorrowedCount,
+    // Cọc vỏ chỉ còn là dữ liệu cũ: lấy đúng trường của khách trong kho chuẩn, đơn mới không tạo cọc.
+    depositHeld: customer.depositHeld,
+    isDemo: true,
+  }
+}
+
+function toCustomerOrder(order: OrderDetail): CustomerOrder {
+  return {
+    id: order.id,
+    code: order.code,
+    createdAt: order.createdAt,
+    status: order.status,
+    shellStatus: order.shell?.status ?? null,
+    deliveryType: order.fulfillment === 'GIAO_TAN_NOI' ? 'GIAO_TAN_NOI' : 'TAI_CUA_HANG',
+    lines: order.lines.map((line) => ({ productName: line.productName, quantity: line.quantity, unitPrice: line.unitPrice })),
+    shellAmount: order.shellChargeAmount + order.shellAdjustments.reduce((sum, item) => sum + item.amount, 0),
+    total: order.totalAmount,
+    paid: order.paidAmount,
+    debt: order.debtAmount,
+  }
+}
+
+function toShellDebt(order: OrderDetail): ShellDebtItem | null {
+  if (order.status === 'HUY' || !order.shell || order.shell.borrowedQuantity <= 0) return null
+  const returned = order.shell.returnedQuantity ?? 0
+  return {
+    id: `shell-${order.id}`,
+    orderCode: order.code,
+    productName: order.lines.filter((line) => line.shell).map((line) => line.productName).join(', '),
+    borrowedQuantity: order.shell.borrowedQuantity,
+    returnedQuantity: returned,
+    outstandingQuantity: Math.max(0, order.shell.borrowedQuantity - returned),
+    since: dayKey(order.shell.confirmedAt ?? order.createdAt),
+  }
+}
+
+function toDetail(customer: Customer): CustomerDetail {
+  const { orders, customers } = getOrderStore()
+  const extras = extrasOf(customer)
+  const own = orders.filter((order) => order.customer.id === customer.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const receivables = buildReceivables({ orders, customers }, todayIsoDate()).filter((item) => item.customerId === customer.id)
+  const debts: DebtItem[] = receivables
+    .map((item) => ({
+      id: item.id,
+      label: item.label,
+      orderCode: item.orders.map((order) => order.orderCode).join(', '),
+      orderDate: item.earliestOrderDate,
+      dueDate: item.dueDate,
+      amount: item.totalAmount,
+      paid: item.paidAmount,
+      remaining: item.remaining,
+    }))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+  const payments: PaymentItem[] = own
+    .flatMap((order) => order.payments.map((payment) => ({
+      id: payment.id,
+      paidAt: payment.paidAt,
+      amount: payment.amount,
+      method: payment.method,
+      appliedTo: order.status === 'HUY' ? `${order.code} (đơn đã hủy)` : order.code,
+      receivedBy: payment.receivedBy.fullName,
+    })))
+    .sort((a, b) => b.paidAt.localeCompare(a.paidAt))
+  const metrics = metricsByCustomer().get(customer.id) ?? NO_METRICS
+  return {
+    ...toSummary(customer, metrics),
+    contactPerson: extras.contactPerson,
+    address: customer.address ?? '',
+    note: extras.note,
+    createdAt: extras.createdAt,
+    updatedAt: extras.updatedAt,
+    shellDeclaration: extras.shellDeclaration,
+    orders: own.map(toCustomerOrder),
+    debts,
+    payments,
+    shellDebts: own.flatMap((order) => toShellDebt(order) ?? []).sort((a, b) => a.since.localeCompare(b.since)),
+    // Cọc vỏ cũ chỉ xem/xử lý ở trang Vỏ bình; đơn mới không tạo cọc.
+    deposits: [],
+    agreedPrices: clone(extras.agreedPrices),
   }
 }
 
 const stripDiacritics = (value: string) =>
   value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
 
-function matchesQuery(customer: CustomerDetail, query: CustomerListQuery): boolean {
+function matchesQuery(summary: CustomerSummary, query: CustomerListQuery): boolean {
   const text = query.q.trim()
   if (text !== '') {
     const needle = stripDiacritics(text)
     const digits = text.replace(/\D/g, '')
-    const byText = stripDiacritics(customer.name).includes(needle) || stripDiacritics(customer.code).includes(needle)
-    const byPhone = digits !== '' && customer.phone.includes(digits)
+    const byText = stripDiacritics(summary.name).includes(needle) || stripDiacritics(summary.code).includes(needle)
+    const byPhone = digits !== '' && summary.phone.replace(/\D/g, '').includes(digits)
     if (!byText && !byPhone) return false
   }
-  if (query.group !== 'ALL' && customer.group !== query.group) return false
-  if (query.status !== 'ALL' && customer.status !== query.status) return false
-  if (query.hasDebt && customer.totalDebt <= 0) return false
-  if (query.overdue && customer.overdueDebt <= 0) return false
-  if (query.borrowingShell && customer.shellBorrowedCount <= 0) return false
+  if (query.group !== 'ALL' && summary.group !== query.group) return false
+  if (query.status !== 'ALL' && summary.status !== query.status) return false
+  if (query.hasDebt && summary.totalDebt <= 0) return false
+  if (query.overdue && summary.overdueDebt <= 0) return false
+  if (query.borrowingShell && summary.shellBorrowedCount <= 0) return false
   return true
 }
 
@@ -113,11 +286,11 @@ function checkCreditRules(input: CustomerInput): void {
 }
 
 function buildAgreedPrice(input: AgreedPriceInput): AgreedPrice {
-  const product = MOCK_PRODUCTS.find((item) => item.id === input.productId)
+  const product = getOrderStore().products.find((item) => item.id === input.productId)
   if (!product) throw validationError({ productId: 'Sản phẩm không tồn tại.' })
   nextPriceNumber += 1
   return {
-    id: `demo-gtt-${nextPriceNumber}`,
+    id: `gtt-new-${nextPriceNumber}`,
     productId: product.id,
     productName: product.name,
     unit: product.unit,
@@ -133,7 +306,7 @@ function buildAgreedPrice(input: AgreedPriceInput): AgreedPrice {
 }
 
 /** BR-25: giá mới kèm ngày bắt đầu; giá cũ còn mở được đóng lại tới hôm trước, không bị ghi đè hay xóa. */
-function applyAgreedPrice(customer: CustomerDetail, input: AgreedPriceInput): void {
+function applyAgreedPrice(customer: Customer, extras: ProfileExtras, input: AgreedPriceInput): void {
   if (customer.group !== 'QUAN') {
     throw businessError('AGREED_PRICE_NOT_ALLOWED', 'Chỉ khách QUAN có giá thỏa thuận; khách LE dùng giá mặc định (BR-06).')
   }
@@ -144,36 +317,45 @@ function applyAgreedPrice(customer: CustomerDetail, input: AgreedPriceInput): vo
   if (input.endDate !== null && input.endDate < input.startDate) {
     throw validationError({ endDate: 'Ngày hết hiệu lực phải từ ngày bắt đầu trở đi.' })
   }
-  const sameProduct = customer.agreedPrices.filter((item) => item.productId === input.productId)
+  const sameProduct = extras.agreedPrices.filter((item) => item.productId === input.productId)
   const closable = sameProduct.filter((item) => item.endDate === null && item.startDate < input.startDate)
   const blocking = sameProduct.filter((item) => !closable.includes(item) && dateRangesOverlap(item, input))
   if (blocking.length > 0) {
     throw validationError({ startDate: 'Trùng khoảng hiệu lực với một mức giá khác của cùng sản phẩm.' })
   }
   for (const item of closable) item.endDate = addDaysIso(input.startDate, -1)
-  customer.agreedPrices.push(buildAgreedPrice(input))
-  customer.agreedPrices.sort((a, b) => b.startDate.localeCompare(a.startDate))
-  customer.updatedAt = new Date().toISOString()
+  extras.agreedPrices.push(buildAgreedPrice(input))
+  extras.agreedPrices.sort((a, b) => b.startDate.localeCompare(a.startDate))
+  extras.updatedAt = new Date().toISOString()
+}
+
+/** Mã khách kế tiếp: khách lẻ KH00xx, khách quán KH01xx (theo mã đang dùng trong kho chuẩn). */
+function nextCode(group: Customer['group'], customers: readonly Customer[]): string {
+  const [low, high] = group === 'LE' ? [0, 99] : [100, 199]
+  const used = customers.flatMap((item) => {
+    const number = /^KH(\d{4})$/.exec(item.code)?.[1]
+    return number === undefined ? [] : [Number(number)]
+  })
+  const inBlock = used.filter((value) => value >= low && value <= high)
+  const next = (inBlock.length > 0 ? Math.max(...inBlock) : low) + 1
+  return `KH${String(next).padStart(4, '0')}`
 }
 
 export const mockCustomerService: CustomerService = {
   list(query) {
     return delay<Page<CustomerSummary>>(() => {
-      const matched = customers()
-        .filter((customer) => matchesQuery(customer, query))
+      const metrics = metricsByCustomer()
+      const matched = getOrderStore().customers
+        .map((customer) => toSummary(customer, metrics.get(customer.id) ?? NO_METRICS))
+        .filter((summary) => matchesQuery(summary, query))
         .sort((a, b) => a.code.localeCompare(b.code))
       const start = (query.page - 1) * query.pageSize
-      return {
-        items: matched.slice(start, start + query.pageSize).map(toSummary),
-        total: matched.length,
-        page: query.page,
-        pageSize: query.pageSize,
-      }
+      return { items: matched.slice(start, start + query.pageSize), total: matched.length, page: query.page, pageSize: query.pageSize }
     })
   },
 
   get(customerId) {
-    return delay(() => clone(findCustomer(customerId)))
+    return delay(() => toDetail(findCanonical(customerId)))
   },
 
   create(input: CustomerCreateInput) {
@@ -182,83 +364,95 @@ export const mockCustomerService: CustomerService = {
       if (input.group === 'LE' && input.agreedPrices.length > 0) {
         throw businessError('AGREED_PRICE_NOT_ALLOWED', 'Chỉ khách QUAN có giá thỏa thuận (BR-06).')
       }
-      nextCustomerNumber += 1
-      const now = new Date().toISOString()
-      const created = buildDetail({
-        id: `demo-kh-${nextCustomerNumber}`,
-        code: `DEMO-${String(nextCustomerNumber).padStart(4, '0')}`,
+      const store = getOrderStore()
+      store.sequence += 1
+      // Khách mới vào đúng danh sách khách của kho chuẩn, nên Tạo đơn chọn được ngay.
+      const created: Customer = {
+        id: `c-new-${store.sequence}`,
+        code: nextCode(input.group, store.customers),
         name: input.name,
-        contactPerson: input.contactPerson,
         phone: input.phone,
         address: input.address,
-        note: input.note,
         group: input.group,
-        credit: input.credit,
-        shellDeclaration: input.shell,
-        createdAt: now,
-        updatedAt: now,
-      })
-      // Chỉ GHI NHẬN thông tin vỏ khách khai báo. Không tự nhập kho vỏ hay tạo nợ vỏ/cọc:
-      // việc đó chỉ xảy ra khi hoàn thành đơn đầu tiên (BR-05, BR-17).
-      for (const price of input.agreedPrices) applyAgreedPrice(created, price)
-      customers().unshift(created)
-      return clone(created)
+        isNew: true,
+        allowCredit: input.credit.allowCredit,
+        creditLimit: input.credit.creditLimit,
+        currentDebt: 0,
+        borrowedContainers: 0,
+        depositHeld: 0,
+        ...(input.group === 'LE' && input.credit.collectionPeriodDays !== null ? { debtPeriodDays: input.credit.collectionPeriodDays } : {}),
+        ...(input.group === 'QUAN' && input.credit.paymentDueDays !== null ? { paymentTermDays: input.credit.paymentDueDays } : {}),
+        negotiatedPrices: [],
+      }
+      store.customers.unshift(created)
+      const extras = extrasOf(created)
+      const now = new Date().toISOString()
+      Object.assign(extras, { contactPerson: input.contactPerson, note: input.note, createdAt: now, updatedAt: now, shellDeclaration: input.shell })
+      // Chỉ GHI NHẬN thông tin vỏ khách khai báo. Không tự nhập kho vỏ hay tạo nợ vỏ/cọc.
+      for (const price of input.agreedPrices) applyAgreedPrice(created, extras, price)
+      return toDetail(created)
     })
   },
 
   update(customerId, input) {
     return delay(() => {
-      const customer = findCustomer(customerId)
+      const customer = findCanonical(customerId)
       if (input.group !== customer.group) {
         throw businessError('GROUP_CHANGE_NOT_SUPPORTED', 'Chưa hỗ trợ đổi nhóm khách; quy tắc nghiệp vụ cần được xác nhận.')
       }
       checkCreditRules(input)
+      // Sửa thẳng vào khách của kho chuẩn; đơn cũ giữ nguyên ảnh chụp tên/điện thoại lúc lập đơn.
       Object.assign(customer, {
         name: input.name,
-        contactPerson: input.contactPerson,
         phone: input.phone,
         address: input.address,
-        note: input.note,
-        credit: input.credit,
-        updatedAt: new Date().toISOString(),
+        allowCredit: input.credit.allowCredit,
+        creditLimit: input.credit.creditLimit,
+        debtPeriodDays: customer.group === 'LE' ? (input.credit.collectionPeriodDays ?? undefined) : customer.debtPeriodDays,
+        paymentTermDays: customer.group === 'QUAN' ? (input.credit.paymentDueDays ?? undefined) : customer.paymentTermDays,
       })
-      return clone(customer)
+      const extras = extrasOf(customer)
+      Object.assign(extras, { contactPerson: input.contactPerson, note: input.note, updatedAt: new Date().toISOString() })
+      return toDetail(customer)
     })
   },
 
   setStatus(customerId, status) {
     return delay(() => {
-      const customer = findCustomer(customerId)
-      customer.status = status
-      customer.updatedAt = new Date().toISOString()
-      return clone(customer)
+      const customer = findCanonical(customerId)
+      const extras = extrasOf(customer)
+      extras.status = status
+      extras.updatedAt = new Date().toISOString()
+      return toDetail(customer)
     })
   },
 
   addAgreedPrice(customerId, input) {
     return delay(() => {
-      const customer = findCustomer(customerId)
-      applyAgreedPrice(customer, input)
-      return clone(customer.agreedPrices)
+      const customer = findCanonical(customerId)
+      const extras = extrasOf(customer)
+      applyAgreedPrice(customer, extras, input)
+      return clone(extras.agreedPrices)
     })
   },
 
   endAgreedPrice(customerId, priceId, endDate) {
     return delay(() => {
-      const customer = findCustomer(customerId)
-      const price = customer.agreedPrices.find((item) => item.id === priceId)
+      const customer = findCanonical(customerId)
+      const extras = extrasOf(customer)
+      const price = extras.agreedPrices.find((item) => item.id === priceId)
       if (!price) throw new ApiError({ status: 404, code: 'AGREED_PRICE_NOT_FOUND', message: 'Không tìm thấy mức giá thỏa thuận.' })
       if (endDate < price.startDate) throw validationError({ endDate: 'Ngày hết hiệu lực phải từ ngày bắt đầu trở đi.' })
       if (agreedPriceState(price, todayIsoDate()) === 'HET_HAN') {
         throw businessError('AGREED_PRICE_ALREADY_ENDED', 'Mức giá này đã hết hiệu lực.')
       }
       price.endDate = endDate
-      customer.updatedAt = new Date().toISOString()
-      return clone(customer.agreedPrices)
+      extras.updatedAt = new Date().toISOString()
+      return clone(extras.agreedPrices)
     })
   },
 
   listProducts() {
-    return delay(() => clone([...MOCK_PRODUCTS]))
+    return delay((): ProductRef[] => getOrderStore().products.map((product) => ({ id: product.id, name: product.name, unit: product.unit, defaultPrice: product.defaultPrice })))
   },
 }

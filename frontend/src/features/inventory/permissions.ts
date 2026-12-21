@@ -2,7 +2,7 @@ import { env } from '../../shared/config/env'
 import { hasPermission } from '../auth/permissions'
 import type { AuthUser } from '../auth/types'
 
-/** Mã quyền do backend cấp (migration V2). ADMIN và MANAGER có `INVENTORY_WRITE`; STAFF chỉ có `INVENTORY_READ`. */
+/** Mã quyền do backend cấp (migration V2). ADMIN và MANAGER có `INVENTORY_WRITE`. */
 export const INVENTORY_PERMISSIONS = {
   read: 'INVENTORY_READ',
   write: 'INVENTORY_WRITE',

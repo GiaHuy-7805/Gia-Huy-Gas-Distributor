@@ -1,7 +1,9 @@
+import { ApiError } from '../../../shared/api/ApiError'
 import { apiRequest } from '../../../shared/api/httpClient'
 import { selectAdapter } from '../../../shared/api/serviceAdapter'
 import { authMockAdapter } from '../mocks/authMock'
-import type { AuthUser, ChangePasswordRequest, LoginRequest, TokenResponse } from '../types'
+import { toSupportedUser } from '../permissions'
+import { AUTH_ERROR_CODES, type AuthUser, type ChangePasswordRequest, type LoginRequest, type TokenResponse } from '../types'
 
 /**
  * Ranh giới dữ liệu cho Auth. Endpoint backend (đã đối chiếu source):
@@ -26,7 +28,33 @@ const liveAuthService: AuthService = {
   changePassword: (request) => apiRequest('/api/auth/change-password', { method: 'POST', body: request }),
 }
 
-export const authService: AuthService = selectAdapter<AuthService>({
+function requireSupportedUser(user: AuthUser): AuthUser {
+  const supported = toSupportedUser(user)
+  if (!supported) {
+    throw new ApiError({
+      status: 403,
+      code: AUTH_ERROR_CODES.roleNotSupported,
+      message: 'Tài khoản này không còn quyền đăng nhập. Chỉ Chủ cửa hàng và Quản lý được dùng hệ thống.',
+    })
+  }
+  return supported
+}
+
+const withSupportedUser = (response: TokenResponse): TokenResponse => ({ ...response, user: requireSupportedUser(response.user) })
+
+const baseAuthService = selectAdapter<AuthService>({
   mock: authMockAdapter,
   live: liveAuthService,
 })
+
+/**
+ * Chỉ ADMIN/MANAGER được có phiên. Phiên hoặc tài khoản chỉ còn vai trò cũ (STAFF/SHIPPER) bị từ chối bằng 403
+ * `ROLE_NOT_SUPPORTED` — `refreshSession` coi đó là phiên mất và xóa token, buộc đăng nhập lại; không nâng quyền.
+ */
+export const authService: AuthService = {
+  login: async (request) => withSupportedUser(await baseAuthService.login(request)),
+  refresh: async (refreshToken) => withSupportedUser(await baseAuthService.refresh(refreshToken)),
+  logout: (refreshToken) => baseAuthService.logout(refreshToken),
+  me: async () => requireSupportedUser(await baseAuthService.me()),
+  changePassword: async (request) => withSupportedUser(await baseAuthService.changePassword(request)),
+}

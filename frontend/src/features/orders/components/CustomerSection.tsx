@@ -65,9 +65,6 @@ function CustomerSearch({ onSelect }: { onSelect: (customer: Customer) => void }
 }
 
 function SelectedCustomer({ customer, onClear }: { customer: Customer; onClear: () => void }) {
-  const available = customer.creditLimit - customer.currentDebt
-  const overLimit = customer.allowCredit && available < 0
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start gap-3">
@@ -91,14 +88,8 @@ function SelectedCustomer({ customer, onClear }: { customer: Customer; onClear: 
         </Button>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3 text-sm sm:grid-cols-3 xl:grid-cols-4">
         <Stat label="Công nợ hiện tại" value={formatVnd(customer.currentDebt)} tone={customer.currentDebt > 0 ? 'warning' : undefined} />
-        <Stat
-          label="Hạn mức nợ"
-          value={customer.allowCredit ? formatVnd(customer.creditLimit) : 'Không cho nợ'}
-          hint={customer.allowCredit ? (overLimit ? `Đã vượt ${formatVnd(-available)}` : `Còn được nợ ${formatVnd(available)}`) : undefined}
-          tone={!customer.allowCredit || overLimit ? 'destructive' : undefined}
-        />
         <Stat label="Vỏ đang mượn" value={`${customer.borrowedContainers} vỏ`} tone={customer.borrowedContainers > 0 ? 'warning' : undefined} />
         <Stat label="Tiền cọc vỏ đang giữ" value={formatVnd(customer.depositHeld)} hint="Khoản phải hoàn" />
         <Stat

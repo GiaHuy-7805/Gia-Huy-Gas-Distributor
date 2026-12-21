@@ -73,7 +73,7 @@ describe('RequireAccess', () => {
     expect(screen.getByText('TRANG-NGUOI-DUNG')).toBeTruthy()
   })
 
-  it('sai vai trò → 403, không phải 404', () => {
+  it('sai vai trò (kể cả vai trò cũ STAFF) → 403, không phải 404', () => {
     renderRoutes(makeAuth({ user: makeUser({ roles: ['STAFF'], permissions: ['USER_READ'] }) }), '/users', routes)
     expect(screen.getByText('Bạn không có quyền truy cập')).toBeTruthy()
     expect(screen.queryByText('Không tìm thấy trang')).toBeNull()
@@ -85,7 +85,7 @@ describe('RequireAccess', () => {
     expect(screen.getByText('Bạn không có quyền truy cập')).toBeTruthy()
   })
 
-  it('SHIPPER không có NOTIFICATION_READ → 403 ở trang thông báo', () => {
+  it('phiên mang mã SHIPPER cũ (chỉ MY_DELIVERY_READ) → 403 ở trang thông báo', () => {
     renderRoutes(makeAuth({ user: makeUser({ roles: ['SHIPPER'], permissions: ['MY_DELIVERY_READ'] }) }), '/notifications', routes)
     expect(screen.getByText('Bạn không có quyền truy cập')).toBeTruthy()
   })
