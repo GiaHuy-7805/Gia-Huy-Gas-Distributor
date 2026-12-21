@@ -1,15 +1,30 @@
+
 services:
   postgres:
     image: postgres:16
-    container_name: tiem-postgres
+    container_name: gas-gia-huy-postgres
+    restart: unless-stopped
+
     environment:
-      POSTGRES_DB: tiem
-      POSTGRES_USER: tiem
-      POSTGRES_PASSWORD: tiem_dev_123
+      POSTGRES_DB: gas_gia_huy
+      POSTGRES_USER: gas_gia_huy
+      POSTGRES_PASSWORD: gas_gia_huy_dev_123
+
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5433:5432"
+
     volumes:
-      - tiem_pgdata:/var/lib/postgresql/data
+      - gas_gia_huy_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
 volumes:
-  tiem_pgdata:
+  gas_gia_huy_postgres_data:
+    name: gas_gia_huy_postgres_data

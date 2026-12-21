@@ -1,4 +1,4 @@
-# Tiệm Web
+# Gia Huy Gas Web
 
 Frontend cho hệ thống quản lý bán hàng và vận hành đại lý Gas Gia Huy.
 

@@ -148,12 +148,12 @@ export function DesignSystemPage() {
       <div className="min-h-screen bg-background text-foreground">
         <header className="sticky top-0 z-30 border-b bg-card/95 shadow-xs backdrop-blur">
           <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-            <a href="/design-system" className="flex min-w-0 items-center gap-3" aria-label="Tiệm - Design System">
+            <a href="/design-system" className="flex min-w-0 items-center gap-3" aria-label="Gia Huy Gas - Design System">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
                 <Flame className="h-5 w-5" />
               </span>
               <span className="min-w-0">
-                <span className="block text-base font-extrabold tracking-tight">Tiệm</span>
+                <span className="block text-base font-extrabold tracking-tight">Gia Huy Gas</span>
                 <span className="block text-xs text-muted-foreground">Quản lý cửa hàng</span>
               </span>
             </a>
@@ -224,7 +224,7 @@ export function DesignSystemPage() {
                       Gọn gàng để <span className="text-primary">vận hành nhanh.</span>
                     </h1>
                     <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
-                      Ngôn ngữ giao diện thống nhất cho Tiệm — rõ ràng với nhân viên tại quầy, đủ thông tin cho quản lý và thuận tiện khi mở rộng nghiệp vụ.
+                      Ngôn ngữ giao diện thống nhất cho Gia Huy Gas — rõ ràng với nhân viên tại quầy, đủ thông tin cho quản lý và thuận tiện khi mở rộng nghiệp vụ.
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -306,7 +306,7 @@ export function DesignSystemPage() {
                   <div className="space-y-5">
                     <div className="border-b pb-4">
                       <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Display / 4xl</p>
-                      <p className="text-4xl font-extrabold tracking-tight">Tiệm — Gas Gia Huy</p>
+                      <p className="text-4xl font-extrabold tracking-tight">Gia Huy Gas</p>
                     </div>
                     <div className="border-b pb-4">
                       <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Heading / 2xl</p>
@@ -592,13 +592,13 @@ export function DesignSystemPage() {
 
         <Toast open={toastOpen} onOpenChange={setToastOpen} duration={3200}>
           <ToastTitle className="text-sm font-semibold">Đã thực hiện thao tác</ToastTitle>
-          <ToastDescription className="mt-1 text-xs text-muted-foreground">Mẫu thông báo Toast của Tiệm đang hoạt động.</ToastDescription>
+          <ToastDescription className="mt-1 text-xs text-muted-foreground">Mẫu thông báo Toast của Gia Huy Gas đang hoạt động.</ToastDescription>
         </Toast>
         <ToastViewport />
 
         <footer className="border-t bg-card">
           <div className="mx-auto flex max-w-screen-2xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <span>TIỆM · GAS GIA HUY</span>
+            <span>Gia Huy Gas</span>
             <span>Design System · Foundation 01</span>
           </div>
         </footer>

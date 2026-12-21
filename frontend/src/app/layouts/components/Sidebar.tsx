@@ -33,13 +33,13 @@ export function SidebarContent({ mode, collapsed, onToggleCollapsed, onNavigate 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className={cn('flex h-14 shrink-0 items-center border-b px-3', !isDrawer && (collapsed ? 'justify-center' : 'justify-center lg:justify-start'))}>
-        <Link to={ROUTE_PATHS.dashboard} onClick={onNavigate} className="flex items-center gap-3 rounded-md" aria-label="Tiệm - Trang chủ">
+        <Link to={ROUTE_PATHS.dashboard} onClick={onNavigate} className="flex items-center gap-3 rounded-md" aria-label="Gia Huy Gas - Trang chủ">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
             <Flame className="h-5 w-5" aria-hidden="true" />
           </span>
           <span className={cn('leading-tight', labelClass)}>
-            <span className="block text-base font-extrabold tracking-tight">Tiệm</span>
-            <span className="block text-xs text-muted-foreground">Gas Gia Huy</span>
+            <span className="block text-base font-extrabold tracking-tight">Gia Huy Gas</span>
+            <span className="block text-xs text-muted-foreground">Quản lý bán hàng</span>
           </span>
         </Link>
       </div>

@@ -4,7 +4,7 @@ import type { AuthUser, ViewerIdentity } from '../types'
 import { useAuth } from '../useAuth'
 import { DEFAULT_PREVIEW_VIEWER_KEY, PREVIEW_VIEWERS } from './previewViewers'
 
-const STORAGE_KEY = 'tiem.previewViewer'
+const STORAGE_KEY = 'GiaHuyGas.previewViewer'
 const listeners = new Set<() => void>()
 
 function readKey(): string {

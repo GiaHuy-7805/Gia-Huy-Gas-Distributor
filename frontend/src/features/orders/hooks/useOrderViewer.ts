@@ -5,7 +5,7 @@ import type { AuthUser } from '../../auth/types'
 import { DEFAULT_PREVIEW_VIEWER_KEY, PREVIEW_VIEWERS } from '../mocks/previewViewers'
 import type { OrderViewer } from '../types'
 
-const STORAGE_KEY = 'tiem.orders.previewViewer'
+const STORAGE_KEY = 'GiaHuyGas.orders.previewViewer'
 const listeners = new Set<() => void>()
 
 function readKey(): string {

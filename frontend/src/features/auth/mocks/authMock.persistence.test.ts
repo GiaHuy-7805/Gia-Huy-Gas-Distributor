@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const STATE_KEY = 'tiem.auth.mockState.v1'
-const LIVE_KEY = 'tiem.auth.refreshToken.live'
+const STATE_KEY = 'GiaHuyGas.auth.mockState.v1'
+const LIVE_KEY = 'GiaHuyGas.auth.refreshToken.live'
 const ADMIN = { username: 'admin', password: 'Admin@123' }
 const MANAGER = { username: 'ltc', password: 'Demo@1234' }
 const NEW_PASSWORD = 'Matkhau2026'
