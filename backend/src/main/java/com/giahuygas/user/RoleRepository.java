@@ -1,4 +1,4 @@
-package com.GiaHuyGas.user;
+package com.giahuygas.user;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

@@ -320,7 +320,7 @@ export interface OrderCancellation {
   reason: string
   cancelledAt: string
   cancelledBy: StaffRef
-  cancelledFrom: 'NHAP' | 'HOAN_THANH'
+  cancelledFrom: 'NHAP'
 }
 
 /** Danh tính tối thiểu dùng ở service danh sách/chi tiết đơn. */

@@ -1,4 +1,4 @@
-package com.GiaHuyGas;
+package com.giahuygas;
 
 import org.junit.jupiter.api.Test;
 

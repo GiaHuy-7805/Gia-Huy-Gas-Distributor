@@ -16,7 +16,7 @@ export interface CustomerCapabilities {
   canEditAgreedPrices: boolean
   /** Bật/tắt cho nợ và hạn mức nợ: chỉ ADMIN (BR-10, Phan quyen mục 3). */
   canEditCreditLimit: boolean
-  /** Kỳ thu nợ LE, số ngày thanh toán đơn QUAN: ADMIN, MANAGER chỉnh (BR-11). Số ngày theo đơn QUAN: giả định cùng quyền. */
+  /** Chuyển khách sang chế độ kỳ nợ THEO_KY: chỉ ADMIN được gán thủ công. */
   canEditPaymentTerms: boolean
   /** Ngừng/mở lại giao dịch: ADMIN (có quyền H với Khách hàng). */
   canChangeStatus: boolean
@@ -33,7 +33,7 @@ export function getCustomerCapabilities(user: AuthUser | null): CustomerCapabili
     canViewPrices: hasPermission(user, 'PRICE_READ'),
     canEditAgreedPrices: hasPermission(user, 'PRICE_WRITE'),
     canEditCreditLimit: hasAnyRole(user, ['ADMIN']),
-    canEditPaymentTerms: hasAnyRole(user, ['ADMIN', 'MANAGER']),
+    canEditPaymentTerms: hasPermission(user, 'CUSTOMER_DEBT_MODE_WRITE'),
     canChangeStatus: hasAnyRole(user, ['ADMIN']),
     canViewOrders: hasPermission(user, 'ORDER_READ'),
     canViewDebts: hasPermission(user, 'PAYMENT_READ'),

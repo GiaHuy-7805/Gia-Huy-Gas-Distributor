@@ -20,8 +20,8 @@ const TABS = [
  */
 export function CatalogPage() {
   const { user, canPreview, previewRole, setPreviewRole } = usePreviewUser()
-  const access = useMemo(() => getCatalogAccess(user), [user])
-  const outletContext = useMemo<CatalogOutletContext>(() => ({ access }), [access])
+  const access = useMemo(() => getCatalogAccess(user, 'brands'), [user])
+  const outletContext = useMemo<CatalogOutletContext>(() => ({ user }), [user])
 
   return (
     <div className="space-y-4">

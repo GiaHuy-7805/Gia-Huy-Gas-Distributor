@@ -23,13 +23,11 @@ export function hasAnyPermission(user: AuthUser | null, permissionCodes: readonl
 }
 
 /**
- * Mã quyền do backend cấp (nguồn: backend/src/main/resources/db/migration/V2__seed_roles_permissions_admin.sql).
+ * Mã quyền do backend cấp (nguồn: backend/src/main/resources/db/migration/V2__initial_data.sql).
  * Chỉ khai báo mã đã có trong seed; thêm mã mới khi backend thêm, không tự đặt tên.
  */
 export const PERMISSIONS = {
   orderRead: 'ORDER_READ',
-  /** @deprecated Quyền của vai trò SHIPPER cũ; không dùng cho tính năng mới. */
-  myDeliveryRead: 'MY_DELIVERY_READ',
   orderWrite: 'ORDER_WRITE',
   orderCancel: 'ORDER_CANCEL',
   paymentRead: 'PAYMENT_READ',
@@ -40,10 +38,14 @@ export const PERMISSIONS = {
   priceWrite: 'PRICE_WRITE',
   priceRead: 'PRICE_READ',
   catalogRead: 'CATALOG_READ',
-  catalogWrite: 'CATALOG_WRITE',
+  categoryWrite: 'CATEGORY_WRITE',
+  brandWrite: 'BRAND_WRITE',
+  brandDelete: 'BRAND_DELETE',
+  productWrite: 'PRODUCT_WRITE',
+  productDelete: 'PRODUCT_DELETE',
+  customerDebtModeWrite: 'CUSTOMER_DEBT_MODE_WRITE',
   shellRead: 'SHELL_READ',
   shellWrite: 'SHELL_WRITE',
-  depositRefund: 'DEPOSIT_REFUND',
   settingWrite: 'SETTING_WRITE',
 } as const
 

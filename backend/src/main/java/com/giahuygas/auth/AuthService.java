@@ -1,15 +1,15 @@
-package com.GiaHuyGas.auth;
+package com.giahuygas.auth;
 
-import com.GiaHuyGas.security.JwtProperties;
-import com.GiaHuyGas.auth.dto.MeResponse;
-import com.GiaHuyGas.auth.dto.TokenResponse;
-import com.GiaHuyGas.security.AppUserDetails;
-import com.GiaHuyGas.security.JwtService;
-import com.GiaHuyGas.common.BusinessException;
-import com.GiaHuyGas.common.ForbiddenException;
-import com.GiaHuyGas.common.UnauthorizedException;
-import com.GiaHuyGas.user.User;
-import com.GiaHuyGas.user.UserRepository;
+import com.giahuygas.security.JwtProperties;
+import com.giahuygas.auth.dto.MeResponse;
+import com.giahuygas.auth.dto.TokenResponse;
+import com.giahuygas.security.AppUserDetails;
+import com.giahuygas.security.JwtService;
+import com.giahuygas.common.BusinessException;
+import com.giahuygas.common.ForbiddenException;
+import com.giahuygas.common.UnauthorizedException;
+import com.giahuygas.user.User;
+import com.giahuygas.user.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,7 +64,7 @@ public class AuthService {
             throw invalidCredentials();
         }
         if (!user.isEnabled()) {
-            throw new ForbiddenException("ACCOUNT_DISABLED", "Tài khoản đã bị khóa hoặc nhân viên đã nghỉ việc");
+            throw new ForbiddenException("ACCOUNT_DISABLED", "Tài khoản đã bị khóa");
         }
         user.setLastLoginAt(Instant.now());
         return issueTokens(user, deviceInfo);
@@ -91,7 +91,7 @@ public class AuthService {
                 .orElseThrow(() -> new UnauthorizedException("REFRESH_TOKEN_INVALID", "Refresh token không hợp lệ"));
         if (!user.isEnabled()) {
             revokeAll(user.getId(), now);
-            throw new ForbiddenException("ACCOUNT_DISABLED", "Tài khoản đã bị khóa hoặc nhân viên đã nghỉ việc");
+            throw new ForbiddenException("ACCOUNT_DISABLED", "Tài khoản đã bị khóa");
         }
         stored.setRevokedAt(now);
         return issueTokens(user, deviceInfo);

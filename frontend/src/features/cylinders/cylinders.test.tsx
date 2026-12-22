@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getOrderStore, resetOrderStore } from '../orders/mocks/orderStore'
@@ -86,7 +85,7 @@ describe('Vỏ bình · số vỏ đang nợ', () => {
 describe('Vỏ bình · trang', () => {
   function mount(initial = '/containers') {
     const router = createMemoryRouter([{ path: '/containers', element: <CylindersPage /> }], { initialEntries: [initial] })
-    const user = { id: 'u-manager', username: 'quanly', fullName: 'Quản lý', roles: ['MANAGER'], permissions: [PERMISSIONS.shellRead, PERMISSIONS.depositRefund], mustChangePassword: false }
+    const user = { id: 'u-manager', username: 'quanly', fullName: 'Quản lý', roles: ['MANAGER'], permissions: [PERMISSIONS.shellRead], mustChangePassword: false }
     render(
       <AuthContext.Provider value={{ status: 'authenticated', user, establishSession() {}, clearSession() {} } as never}>
         <RouterProvider router={router} />
@@ -94,18 +93,12 @@ describe('Vỏ bình · trang', () => {
     )
   }
 
-  it('không có tab Trạng thái vỏ, không có nhãn Chưa/Đã thu hồi; tab cọc và hoàn cọc cũ vẫn truy cập được', async () => {
-    const user = userEvent.setup()
+  it('chỉ hiển thị tab vỏ đang mượn; không còn luồng cọc/hoàn cọc', async () => {
     mount()
     const tablist = await screen.findByRole('tablist', undefined, wait)
     const names = within(tablist).getAllByRole('tab').map((tab) => tab.textContent)
-    expect(names).toEqual(['Vỏ đang mượn', 'Cọc vỏ', 'Hoàn cọc'])
-    expect(screen.queryByText(/Trạng thái vỏ|Chưa thu hồi|Đã thu hồi/)).toBeNull()
-    await user.click(within(tablist).getByRole('tab', { name: 'Cọc vỏ' }))
-    expect(within(tablist).getByRole('tab', { name: 'Cọc vỏ' }).getAttribute('aria-selected')).toBe('true')
-    await user.click(within(tablist).getByRole('tab', { name: 'Hoàn cọc' }))
-    expect(within(tablist).getByRole('tab', { name: 'Hoàn cọc' }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.queryByText(/giao cho bạn/)).toBeNull()
+    expect(names).toEqual(['Vỏ đang mượn'])
+    expect(screen.queryByText(/Cọc vỏ|Hoàn cọc|Trạng thái vỏ|Chưa thu hồi|Đã thu hồi/)).toBeNull()
   })
 
   it('tab Vỏ đang mượn chỉ theo dõi: không có nút thu hồi riêng', async () => {
@@ -114,12 +107,8 @@ describe('Vỏ bình · trang', () => {
     expect(screen.queryByRole('button', { name: /thu hồi|ghi nhận trả|trả vỏ/i })).toBeNull()
   })
 
-  it('cọc vỏ cũ giữ nguyên để xem; hoàn cọc chỉ ADMIN/MANAGER; mọi vai trò khác bị từ chối', async () => {
-    const page = await cylinderService.listDeposits({ q: '', status: '', cylinderType: '', page: 1, pageSize: 20 }, manager)
-    expect(page.total).toBeGreaterThan(0)
+  it('vỏ đang mượn chỉ dành cho tài khoản có SHELL_READ', async () => {
     await expect(cylinderService.listDebtCustomers(query, { id: 'x', roles: [] })).rejects.toMatchObject({ status: 403 })
-    await expect(cylinderService.listDeposits({ q: '', status: '', cylinderType: '', page: 1, pageSize: 20 }, { id: 'x', roles: [] })).rejects.toMatchObject({ status: 403 })
-    expect(await cylinderService.getRefundMethods(manager)).toEqual(['Tiền mặt'])
-    expect(Object.keys(cylinderPolicy).sort()).toEqual(['canRefundDeposit', 'canViewBorrowed', 'canViewDeposits'])
+    expect(Object.keys(cylinderPolicy)).toEqual(['canViewBorrowed'])
   })
 })

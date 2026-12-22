@@ -1,4 +1,4 @@
-package com.GiaHuyGas.common;
+package com.giahuygas.common;
 
 /**
  * Khuôn response thống nhất cho mọi API.

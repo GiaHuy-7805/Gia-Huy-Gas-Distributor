@@ -300,20 +300,17 @@ export const mockOrderService = {
     await delay(500)
     if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được hủy đơn.')
     const order = findVisible(orderId, viewer)
-    if (order.status === 'HUY') throw conflict('ORDER_ALREADY_CANCELLED', 'Đơn này đã được hủy.')
+    requireDraft(order, 'hủy')
     const reason = input.reason.trim()
-    if (order.status === 'HOAN_THANH' && !reason) {
-      throw invalid('Dữ liệu không hợp lệ.', { reason: 'Hủy đơn đã hoàn thành bắt buộc nhập lý do.' })
-    }
     const now = new Date().toISOString()
     const actor = actorOf(viewer)
     return replace({
       ...order,
       status: 'HUY',
-      cancellation: { reason, cancelledAt: now, cancelledBy: actor, cancelledFrom: order.status },
+      cancellation: { reason, cancelledAt: now, cancelledBy: actor, cancelledFrom: 'NHAP' },
       events: [
         ...order.events,
-        event(order, 'HUY', actor, now, reason ? `Hủy đơn: ${reason}` : 'Hủy đơn nháp (chưa hoàn thành, không có hoàn tác tồn/vỏ)'),
+        event(order, 'HUY', actor, now, reason ? `Hủy đơn nháp: ${reason}` : 'Hủy đơn nháp'),
       ],
     })
   },

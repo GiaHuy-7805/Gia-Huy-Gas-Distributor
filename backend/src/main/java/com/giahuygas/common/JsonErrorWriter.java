@@ -1,4 +1,4 @@
-package com.GiaHuyGas.common;
+package com.giahuygas.common;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;

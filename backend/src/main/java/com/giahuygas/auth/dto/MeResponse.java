@@ -1,6 +1,6 @@
-package com.GiaHuyGas.auth.dto;
+package com.giahuygas.auth.dto;
 
-import com.GiaHuyGas.security.AppUserDetails;
+import com.giahuygas.security.AppUserDetails;
 
 import java.util.List;
 import java.util.UUID;

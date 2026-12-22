@@ -10,7 +10,7 @@ spring:
     # Mật khẩu bắt buộc phải đặt DB_PASSWORD (khớp POSTGRES_PASSWORD của container).
     url: ${DB_URL:jdbc:postgresql://localhost:5433/gas_gia_huy}
     username: ${DB_USERNAME:gas_gia_huy}
-    password: ${DB_PASSWORD}
+    password: ${DB_PASSWORD:gas_gia_huy_dev_123}
 
   jpa:
     open-in-view: false

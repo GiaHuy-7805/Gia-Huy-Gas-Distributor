@@ -1,6 +1,6 @@
-package com.GiaHuyGas.security;
+package com.giahuygas.security;
 
-import com.GiaHuyGas.user.UserRepository;
+import com.giahuygas.user.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;

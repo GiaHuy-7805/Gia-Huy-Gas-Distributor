@@ -1,6 +1,6 @@
-package com.GiaHuyGas.auth;
+package com.giahuygas.auth;
 
-import com.GiaHuyGas.common.ApiResponse;
+import com.giahuygas.common.ApiResponse;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;

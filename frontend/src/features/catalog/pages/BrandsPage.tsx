@@ -4,7 +4,7 @@ import { brandService } from '../services/catalogService'
 
 /** `/catalog/brands`: thương hiệu phục vụ nhập hàng và theo dõi tồn (BR-01). Không dùng để phân biệt khi nhận vỏ (BR-05). */
 export function BrandsPage() {
-  const access = useCatalogAccess()
+  const access = useCatalogAccess('brands')
   return (
     <CatalogResourceView
       service={brandService}

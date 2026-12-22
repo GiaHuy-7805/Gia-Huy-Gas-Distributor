@@ -1,4 +1,4 @@
-package com.GiaHuyGas;
+package com.giahuygas;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,8 +36,8 @@ public abstract class AbstractIntegrationTest {
     static void datasource(DynamicPropertyRegistry registry) {
         if (EXTERNAL_URL != null) {
             registry.add("spring.datasource.url", () -> EXTERNAL_URL);
-            registry.add("spring.datasource.username", () -> envOr("TEST_DB_USERNAME", "GiaHuyGas"));
-            registry.add("spring.datasource.password", () -> envOr("TEST_DB_PASSWORD", "GiaHuyGas_dev_123"));
+            registry.add("spring.datasource.username", () -> envOr("TEST_DB_USERNAME", "gas_gia_huy"));
+            registry.add("spring.datasource.password", () -> envOr("TEST_DB_PASSWORD", "gas_gia_huy_dev_123"));
         } else {
             registry.add("spring.datasource.url", container::getJdbcUrl);
             registry.add("spring.datasource.username", container::getUsername);

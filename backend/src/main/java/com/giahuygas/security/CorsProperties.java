@@ -1,4 +1,4 @@
-package com.GiaHuyGas.security;
+package com.giahuygas.security;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

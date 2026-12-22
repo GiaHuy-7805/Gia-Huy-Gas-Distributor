@@ -1,4 +1,4 @@
-package com.GiaHuyGas.auth;
+package com.giahuygas.auth;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

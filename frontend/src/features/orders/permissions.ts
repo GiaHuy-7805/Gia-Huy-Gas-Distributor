@@ -16,8 +16,8 @@ export const orderPolicy = {
   canComplete: (user: AuthUser | null, status: OrderStatus) => status === 'NHAP' && isManagerOrOwner(user) && hasPermission(user, PERMISSIONS.orderWrite),
   /** Gán người giao, xác nhận vỏ và tiền sau khi giao: chỉ chủ cửa hàng và quản lý. */
   canManageFulfillment: isManagerOrOwner,
-  /** UC-19, BR-18: chỉ ADMIN/MANAGER (quyền ORDER_CANCEL) và chỉ khi đơn chưa hủy. */
-  canCancel: (user: AuthUser | null, status: OrderStatus) => status !== 'HUY' && isManagerOrOwner(user) && hasPermission(user, PERMISSIONS.orderCancel),
+  /** Chỉ được hủy đơn còn nháp. Đơn COMPLETED không bao giờ được hủy. */
+  canCancel: (user: AuthUser | null, status: OrderStatus) => status === 'NHAP' && isManagerOrOwner(user) && hasPermission(user, PERMISSIONS.orderCancel),
   canViewPayments: (user: AuthUser | null) => isManagerOrOwner(user) && hasPermission(user, PERMISSIONS.paymentRead),
   canViewInvoice: (user: AuthUser | null) => isManagerOrOwner(user) && hasPermission(user, PERMISSIONS.invoiceRead),
 }

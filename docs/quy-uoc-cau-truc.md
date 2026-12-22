@@ -1,52 +1,49 @@
-# Quy ước cấu trúc và đặt tên – Gia Huy Gas
+# Quy ước cấu trúc và đặt tên — GasGiaHuy
 
 ## 1. Thư mục gốc
 
 ```
-GiaHuyGas/
-├─ backend/   Spring Boot API
-├─ web/       React + TypeScript
-├─ docker/    docker-compose (Postgres, sau này thêm backend + web)
-└─ docs/      Tài liệu (thư mục và file: chữ thường, gạch ngang, có đuôi .md/.html/.mmd/.png)
+Gia-Huy-Gas-Distributor/
+├─ backend/    Spring Boot REST API
+├─ frontend/   React + TypeScript
+├─ docker/     PostgreSQL Docker Compose
+└─ docs/       Nghiệp vụ, sơ đồ, database và API
 ```
 
-`docs/`: `01-nghiep-vu`, `02-so-do`, `03-wireframe`, `04-database`, `05-api`.
-File: `business-rules.md`, `use-case.md`, `erd-1-auth-cau-hinh.mmd`, `auth-api.md`.
+## 2. Backend
 
-## 2. Backend: `backend/src/main/java/com/GiaHuyGas`
-
-Chia theo **tính năng (module)**, mỗi module một package phẳng, KHÔNG chia thêm thư mục `controller/service/entity/repository`.
+Package gốc: `com.giahuygas` (tất cả package Java viết thường).
 
 ```
-com.GiaHuyGas
-├─ GiaHuyGasApplication
-├─ common/      ApiResponse, các Exception, GlobalExceptionHandler, HealthController
-├─ config/      Cấu hình chung (OpenApiConfig, ...)
-├─ security/    SecurityConfig, JWT, UserDetails, CORS
-├─ auth/        AuthController, AuthService, RefreshToken(+Repository), dto/
-├─ user/        User, Role, Permission, UserRepository, RoleRepository
-└─ (module sau) product/ customer/ inventory/ order/ payment/ delivery/ report/ setting/
+backend/src/main/java/com/giahuygas/
+├─ GiaHuyGasApplication.java
+├─ common/       response, exception, health
+├─ config/       cấu hình OpenAPI và ứng dụng
+├─ security/     Spring Security, JWT, CORS
+├─ auth/         controller/service/entity/DTO xác thực
+├─ user/         User, Role, Permission và repository
+└─ (module sau) catalog/ customer/ inventory/ order/ payment/ delivery/ invoice/ setting/
 ```
 
 Quy tắc:
-1. Tên package: chữ thường, số ít, một từ (`user`, `order`, `product`).
-2. Tên lớp quyết định vai trò qua hậu tố: `XxxController`, `XxxService`, `XxxRepository`, `XxxRequest`/`XxxResponse`, `XxxException`, `XxxConfig`, `XxxProperties`. Entity không có hậu tố (`User`, `Order`).
-3. Chỉ tạo thư mục con khi một module có từ ~8 file trở lên cùng loại: `dto/` trước, sau đó mới `entity/`. Không tạo sớm.
-4. Module chỉ gọi module khác qua `XxxService`, không dùng thẳng `XxxRepository` của module khác.
-5. DTO dùng `record`. Không trả entity ra API.
+1. Package dùng chữ thường, tên số ít, ví dụ `user`, `order`, `product`.
+2. Controller gọi Service; Service xử lý nghiệp vụ và transaction; Repository chỉ truy cập dữ liệu.
+3. DTO dùng request/response riêng; không trả JPA Entity trực tiếp qua API.
+4. Entity phải khớp chính xác cột, kiểu dữ liệu và constraint trong V1.
+5. Schema được quản lý bằng Flyway. Không dùng Hibernate tự tạo/sửa schema.
 
-Test: `backend/src/test/java/com/GiaHuyGas/<module>/` cùng tên package với module, lớp test kết thúc bằng `Test` hoặc `IntegrationTest`.
+Test ở `backend/src/test/java/com/giahuygas`, cùng package với mã nguồn tương ứng.
 
-Migration: `backend/src/main/resources/db/migration/V<số>__<mo_ta_snake_case>.sql`.
+Migration tại `backend/src/main/resources/db/migration/V<version>__<description>.sql`.
 
-## 3. Frontend: `frontend/src` (làm ở giai đoạn 3B)
+## 3. Database
 
-```
-src/
-├─ app/        main, App, router, providers
-├─ features/   auth/ order/ customer/ ...  (mỗi feature: components, pages, api, hooks)
-├─ shared/     api/ (client gọi backend), ui/, hooks/, utils/
-└─ assets/
-```
+- `V1__initial_schema.sql` là baseline schema đầy đủ cho database khởi tạo mới.
+- `V2__initial_data.sql` chỉ seed dữ liệu cấu hình/hệ thống, không seed sản phẩm/khách hàng/đơn hàng giả.
+- Các thay đổi sau baseline phải tạo migration tăng dần V3, V4... Không sửa V1/V2 sau khi chúng đã được áp dụng trên database cần giữ.
+- `ddl-auto: validate` để Hibernate kiểm tra Entity khớp schema; Flyway mới là nơi thay đổi schema.
+- `schema-reference.sql` chỉ được coi là dump tham chiếu khi được tạo từ PostgreSQL sạch đã áp dụng V1/V2. Không chỉnh tay dump sinh tự động.
 
-Đặt tên: component và trang `PascalCase.tsx` (`LoginPage.tsx`), hook `useXxx.ts`, còn lại `camelCase.ts`, thư mục chữ thường.
+## 4. Frontend
+
+Frontend nằm trong `frontend/src`, tổ chức theo feature. Frontend chỉ gọi REST API qua lớp shared API; dữ liệu mock phải bật/tắt rõ ràng và không được coi là dữ liệu thật.

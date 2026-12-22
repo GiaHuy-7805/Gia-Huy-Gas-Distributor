@@ -30,7 +30,7 @@ Khi `mustChangePassword = true`, mọi API khác trả **403 PASSWORD_CHANGE_REQ
 | 401 | INVALID_CREDENTIALS | Sai tên đăng nhập/mật khẩu |
 | 401 | UNAUTHENTICATED | Thiếu/hết hạn/sai access token |
 | 401 | REFRESH_TOKEN_INVALID / EXPIRED / REUSED | Refresh lỗi; REUSED = dùng lại token cũ, mọi phiên bị thu hồi |
-| 403 | ACCOUNT_DISABLED | Tài khoản khóa hoặc đã nghỉ việc |
+| 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa |
 | 403 | PASSWORD_CHANGE_REQUIRED | Phải đổi mật khẩu trước |
 | 403 | FORBIDDEN | Không đủ quyền |
 | 422 | CURRENT_PASSWORD_WRONG / WEAK_PASSWORD / PASSWORD_UNCHANGED | Lỗi đổi mật khẩu |

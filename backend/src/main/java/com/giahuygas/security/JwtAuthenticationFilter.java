@@ -1,6 +1,6 @@
-package com.GiaHuyGas.security;
+package com.giahuygas.security;
 
-import com.GiaHuyGas.common.JsonErrorWriter;
+import com.giahuygas.common.JsonErrorWriter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

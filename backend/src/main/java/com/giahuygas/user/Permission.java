@@ -1,4 +1,4 @@
-package com.GiaHuyGas.user;
+package com.giahuygas.user;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

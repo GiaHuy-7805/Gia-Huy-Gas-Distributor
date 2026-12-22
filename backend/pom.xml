@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.GiaHuyGas</groupId>
+    <groupId>com.giahuygas</groupId>
     <artifactId>backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>GiaHuyGas-backend</name>

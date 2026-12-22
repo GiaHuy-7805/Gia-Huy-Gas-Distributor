@@ -52,7 +52,7 @@ interface OrderSpec {
   shell?: SeedShell
   /** Bỏ trống = quản lý chưa xác nhận tiền. `'FULL'` = thu đủ phần còn lại. */
   pay?: number | 'FULL'
-  cancel?: { from: 'NHAP' | 'HOAN_THANH'; by: Creator; reason: string }
+  cancel?: { from: 'NHAP'; by: Creator; reason: string }
   note?: string
 }
 
@@ -87,7 +87,7 @@ const SPECS: readonly OrderSpec[] = [
   { daysAgo: 1, hour: 8, minute: 30, customer: 'coba', creator: 'admin', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: DA_THU, pay: 0 },
   { daysAgo: 1, hour: 9, minute: 45, customer: 'sau', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 5), L('water', 3)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 1, hour: 14, minute: 0, customer: 'mai', creator: 'admin', shipper: null, status: 'HOAN_THANH', lines: [L('rice', 2)], pay: 'FULL' },
-  { daysAgo: 1, hour: 15, minute: 30, customer: 'hoa', creator: 'manager', shipper: 'u-ship-khoa', status: 'HUY', lines: [L('gas12sp', 1)], shell: DA_THU, pay: 'FULL', cancel: { from: 'HOAN_THANH', by: 'manager', reason: 'Khách đổi ý, trả lại bình chưa sử dụng.' } },
+  { daysAgo: 1, hour: 15, minute: 30, customer: 'hoa', creator: 'manager', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12sp', 1)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 2, hour: 8, minute: 10, customer: 'hoabinh', creator: 'admin', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: MUON, pay: 'FULL' },
   { daysAgo: 2, hour: 10, minute: 0, customer: 'hai', creator: 'manager', shipper: null, status: 'HOAN_THANH', lines: [L('gas12', 1)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 2, hour: 16, minute: 20, customer: 'lau79', creator: 'manager', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12', 4), L('gas45', 1)], shell: DA_THU, pay: 0 },
@@ -103,7 +103,7 @@ const SPECS: readonly OrderSpec[] = [
   { daysAgo: 7, hour: 10, minute: 0, customer: 'lau79', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: MUON, pay: 'FULL' },
   { daysAgo: 8, hour: 8, minute: 0, customer: 'mai', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12sp', 1), L('rice', 2)], shell: DA_THU, pay: 300_000 },
   { daysAgo: 9, hour: 14, minute: 25, customer: 'coba', creator: 'manager', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: DA_THU, pay: 'FULL' },
-  { daysAgo: 10, hour: 9, minute: 5, customer: 'sau', creator: 'manager', shipper: 'u-ship-tai', status: 'HUY', lines: [L('gas12', 7)], shell: DA_THU, pay: 0, cancel: { from: 'HOAN_THANH', by: 'manager', reason: 'Nhập sai số lượng, đã lập lại đơn mới.' } },
+  { daysAgo: 10, hour: 9, minute: 5, customer: 'sau', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 7)], shell: DA_THU, pay: 0 },
   { daysAgo: 11, hour: 11, minute: 0, customer: 'hoa', creator: 'admin', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12', 1)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 12, hour: 8, minute: 20, customer: 'hoabinh', creator: 'admin', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 3)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 13, hour: 9, minute: 20, customer: 'le', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: buyback('KHAC_HANG', 'NHO', 2), pay: 'FULL' },
@@ -225,7 +225,7 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
     if (invoice) events.push({ id: `${id}-e-done`, type: 'HOAN_THANH', at: invoice.issuedAt, actor: creator, description: `Hoàn thành đơn, phát hành hóa đơn chính thức ${invoice.number}` })
 
     const cancellation = spec.cancel
-      ? { reason: spec.cancel.reason, cancelledAt: new Date(createdMs + (spec.cancel.from === 'HOAN_THANH' ? 5 * HOUR : 25 * MINUTE)).toISOString(), cancelledBy: MOCK_STAFF[spec.cancel.by], cancelledFrom: spec.cancel.from }
+      ? { reason: spec.cancel.reason, cancelledAt: new Date(createdMs + 25 * MINUTE).toISOString(), cancelledBy: MOCK_STAFF[spec.cancel.by], cancelledFrom: spec.cancel.from }
       : null
     if (cancellation) {
       events.push({ id: `${id}-e-cancel`, type: 'HUY', at: cancellation.cancelledAt, actor: cancellation.cancelledBy, description: cancellation.reason ? `Hủy đơn: ${cancellation.reason}` : 'Hủy đơn nháp (chưa hoàn thành, không có hoàn tác tồn/vỏ)' })

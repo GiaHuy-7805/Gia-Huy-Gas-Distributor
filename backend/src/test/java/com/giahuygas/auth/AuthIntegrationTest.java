@@ -1,12 +1,12 @@
-package com.GiaHuyGas.auth;
+package com.giahuygas.auth;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.GiaHuyGas.AbstractIntegrationTest;
+import com.giahuygas.AbstractIntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.GiaHuyGas.user.Role;
-import com.GiaHuyGas.user.User;
-import com.GiaHuyGas.user.RoleRepository;
-import com.GiaHuyGas.user.UserRepository;
+import com.giahuygas.user.Role;
+import com.giahuygas.user.User;
+import com.giahuygas.user.RoleRepository;
+import com.giahuygas.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -109,20 +109,18 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void roleBasedAccess() throws Exception {
-        createUser("nv_staff", "STAFF", false);
+    void managerCanReadReportsButNotAdminOnlyEndpoints() throws Exception {
         createUser("nv_manager", "MANAGER", false);
-        String staff = accessTokenOf("nv_staff");
         String manager = accessTokenOf("nv_manager");
-        mockMvc.perform(get("/api/demo/admin").header("Authorization", "Bearer " + staff)).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/demo/report").header("Authorization", "Bearer " + staff)).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/demo/report").header("Authorization", "Bearer " + manager)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/demo/admin").header("Authorization", "Bearer " + manager)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/demo/report").header("Authorization", "Bearer " + manager))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/demo/admin").header("Authorization", "Bearer " + manager))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void refreshRotationAndReuseDetection() throws Exception {
-        createUser("nv_rot", "STAFF", false);
+        createUser("nv_rot", "MANAGER", false);
         String refresh1 = data(login("nv_rot", "Pass1234")).get("refreshToken").asText();
         MvcResult r2 = mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"refreshToken\":\"" + refresh1 + "\"}")).andExpect(status().isOk()).andReturn();
@@ -139,7 +137,7 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void logoutRevokesRefreshToken() throws Exception {
-        createUser("nv_out", "STAFF", false);
+        createUser("nv_out", "MANAGER", false);
         JsonNode d = data(login("nv_out", "Pass1234"));
         String access = d.get("accessToken").asText();
         String refresh = d.get("refreshToken").asText();
@@ -153,20 +151,16 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void lockedOrLeftUserCannotLogin() throws Exception {
-        User locked = createUser("nv_locked", "STAFF", false);
+    void lockedUserCannotLogin() throws Exception {
+        User locked = createUser("nv_locked", "MANAGER", false);
         locked.setStatus(User.STATUS_LOCKED);
         userRepository.saveAndFlush(locked);
-        User left = createUser("nv_left", "STAFF", false);
-        left.setEmploymentStatus(User.EMPLOYMENT_LEFT);
-        userRepository.saveAndFlush(left);
         org.junit.jupiter.api.Assertions.assertEquals(403, login("nv_locked", "Pass1234").getResponse().getStatus());
-        org.junit.jupiter.api.Assertions.assertEquals(403, login("nv_left", "Pass1234").getResponse().getStatus());
     }
 
     @Test
     void tokenRejectedAfterLock() throws Exception {
-        User u = createUser("nv_later", "STAFF", false);
+        User u = createUser("nv_later", "MANAGER", false);
         String token = accessTokenOf("nv_later");
         mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
         u.setStatus(User.STATUS_LOCKED);

@@ -6,8 +6,6 @@ import { PreviewViewerSwitch } from '../../auth/preview/PreviewViewerSwitch'
 import { useCurrentViewer } from '../../auth/preview/useCurrentViewer'
 import { Card } from '../../../shared/ui'
 import { BorrowedTab } from '../components/BorrowedTab'
-import { DepositsTab } from '../components/DepositsTab'
-import { RefundTab } from '../components/RefundTab'
 import { cylinderPolicy } from '../permissions'
 
 /** WF-11 · Vỏ bình (UC-10, UC-14, UC-15, UC-24; BR-05, BR-05b). */
@@ -18,8 +16,6 @@ export function CylindersPage() {
   const tabs = useMemo<TabItem[]>(() => {
     const list: TabItem[] = []
     if (cylinderPolicy.canViewBorrowed(user)) list.push({ id: 'borrowed', label: 'Vỏ đang mượn' })
-    if (cylinderPolicy.canViewDeposits(user)) list.push({ id: 'deposits', label: 'Cọc vỏ' })
-    if (cylinderPolicy.canRefundDeposit(user)) list.push({ id: 'refund', label: 'Hoàn cọc' })
     return list
   }, [user])
 
@@ -34,11 +30,11 @@ export function CylindersPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Vỏ bình</h1>
         <p className="text-sm text-muted-foreground">
-          Theo dõi vỏ khách đang mượn, và dữ liệu cọc vỏ cũ.
+          Theo dõi số vỏ khách đang mượn và tình trạng thu hồi.
         </p>
       </header>
 
-      <DemoDataNotice>Dữ liệu vỏ và cọc dưới đây là dữ liệu mẫu; thao tác chỉ thay đổi trong phiên này và mất khi tải lại trang.</DemoDataNotice>
+      <DemoDataNotice>Dữ liệu vỏ dưới đây là dữ liệu demo; thao tác chỉ thay đổi trong phiên này và mất khi tải lại trang.</DemoDataNotice>
       {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}
 
       {!viewer || !user ? (
@@ -51,13 +47,7 @@ export function CylindersPage() {
           <TabPanel id="borrowed" value={active}>
             <BorrowedTab viewer={viewer} />
           </TabPanel>
-          <TabPanel id="deposits" value={active}>
-            <DepositsTab viewer={viewer} canRefund={cylinderPolicy.canRefundDeposit(user)} onStartRefund={(depositId) => go('refund', { deposit: depositId })} />
-          </TabPanel>
-          <TabPanel id="refund" value={active}>
-            <RefundTab key={params.get('deposit') ?? ''} viewer={viewer} initialDepositId={params.get('deposit') ?? undefined} />
-          </TabPanel>
-        </>
+            </>
       )}
     </div>
   )

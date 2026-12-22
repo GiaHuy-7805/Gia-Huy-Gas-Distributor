@@ -1,4 +1,4 @@
-package com.GiaHuyGas.auth;
+package com.giahuygas.auth;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

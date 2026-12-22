@@ -1,6 +1,6 @@
-package com.GiaHuyGas.security;
+package com.giahuygas.security;
 
-import com.GiaHuyGas.common.JsonErrorWriter;
+import com.giahuygas.common.JsonErrorWriter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

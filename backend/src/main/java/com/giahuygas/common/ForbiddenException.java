@@ -1,4 +1,4 @@
-package com.GiaHuyGas.common;
+package com.giahuygas.common;
 
 import org.springframework.http.HttpStatus;
 

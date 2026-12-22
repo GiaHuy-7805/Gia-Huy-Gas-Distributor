@@ -1,4 +1,4 @@
-package com.GiaHuyGas.auth.dto;
+package com.giahuygas.auth.dto;
 
 /** expiresIn: số giây còn hiệu lực của accessToken. */
 public record TokenResponse(

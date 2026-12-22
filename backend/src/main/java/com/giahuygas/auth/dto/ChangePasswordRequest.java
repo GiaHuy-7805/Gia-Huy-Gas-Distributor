@@ -1,4 +1,4 @@
-package com.GiaHuyGas.auth.dto;
+package com.giahuygas.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

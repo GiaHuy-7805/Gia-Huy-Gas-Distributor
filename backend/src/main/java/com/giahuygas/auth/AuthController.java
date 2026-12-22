@@ -1,12 +1,12 @@
-package com.GiaHuyGas.auth;
+package com.giahuygas.auth;
 
-import com.GiaHuyGas.auth.dto.ChangePasswordRequest;
-import com.GiaHuyGas.auth.dto.LoginRequest;
-import com.GiaHuyGas.auth.dto.MeResponse;
-import com.GiaHuyGas.auth.dto.RefreshRequest;
-import com.GiaHuyGas.auth.dto.TokenResponse;
-import com.GiaHuyGas.security.AppUserDetails;
-import com.GiaHuyGas.common.ApiResponse;
+import com.giahuygas.auth.dto.ChangePasswordRequest;
+import com.giahuygas.auth.dto.LoginRequest;
+import com.giahuygas.auth.dto.MeResponse;
+import com.giahuygas.auth.dto.RefreshRequest;
+import com.giahuygas.auth.dto.TokenResponse;
+import com.giahuygas.security.AppUserDetails;
+import com.giahuygas.common.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;

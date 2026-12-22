@@ -13,19 +13,22 @@ import type { AuthUser, TokenResponse } from '../types'
  * verifier (PBKDF2 + salt) của mật khẩu đã đổi. Access token chỉ nằm trong bộ nhớ. Không lưu mật khẩu dạng thô.
  */
 
-/** Quyền theo seed V2 của backend (migration V2__seed_roles_permissions_admin.sql). */
+/** Quyền theo seed V2 của backend (migration V2__initial_data.sql). */
 const PERMISSIONS: Record<string, readonly string[]> = {
   ADMIN: [
-    'USER_READ', 'USER_WRITE', 'SETTING_READ', 'SETTING_WRITE', 'PRICE_READ', 'PRICE_WRITE', 'CATALOG_READ', 'CATALOG_WRITE',
-    'CUSTOMER_READ', 'CUSTOMER_WRITE', 'INVENTORY_READ', 'INVENTORY_WRITE', 'SHELL_READ', 'SHELL_WRITE', 'DEPOSIT_REFUND',
-    'ORDER_READ', 'ORDER_WRITE', 'ORDER_CANCEL', 'DELIVERY_ASSIGN', 'MY_DELIVERY_READ', 'PAYMENT_READ', 'PAYMENT_WRITE',
-    'INVOICE_READ', 'INVOICE_PRINT', 'REPORT_READ', 'AUDIT_READ', 'NOTIFICATION_READ',
+    'USER_READ', 'USER_WRITE', 'SETTING_READ', 'SETTING_WRITE', 'STORE_PROFILE_READ', 'STORE_PROFILE_WRITE',
+    'SHELL_PRICE_READ', 'SHELL_PRICE_WRITE', 'PRICE_READ', 'PRICE_WRITE', 'CUSTOMER_PRICE_READ', 'CUSTOMER_PRICE_WRITE',
+    'CATALOG_READ', 'CATEGORY_WRITE', 'BRAND_WRITE', 'BRAND_DELETE', 'PRODUCT_WRITE', 'PRODUCT_DELETE',
+    'CUSTOMER_READ', 'CUSTOMER_WRITE', 'CUSTOMER_DEBT_MODE_WRITE', 'INVENTORY_READ', 'INVENTORY_WRITE', 'SHELL_READ', 'SHELL_WRITE',
+    'DELIVERY_PERSON_READ', 'DELIVERY_PERSON_WRITE', 'DELIVERY_ASSIGN', 'ORDER_READ', 'ORDER_WRITE', 'ORDER_CANCEL',
+    'PAYMENT_READ', 'PAYMENT_WRITE', 'INVOICE_READ', 'INVOICE_PRINT', 'REPORT_READ', 'AUDIT_READ', 'NOTIFICATION_READ',
   ],
   MANAGER: [
-    'USER_READ', 'PRICE_READ', 'CATALOG_READ', 'CATALOG_WRITE', 'CUSTOMER_READ', 'CUSTOMER_WRITE', 'INVENTORY_READ',
-    'INVENTORY_WRITE', 'SHELL_READ', 'SHELL_WRITE', 'DEPOSIT_REFUND', 'ORDER_READ', 'ORDER_WRITE', 'ORDER_CANCEL',
-    'DELIVERY_ASSIGN', 'MY_DELIVERY_READ', 'PAYMENT_READ', 'PAYMENT_WRITE', 'INVOICE_READ', 'INVOICE_PRINT',
-    'REPORT_READ', 'NOTIFICATION_READ',
+    'USER_READ', 'SETTING_READ', 'STORE_PROFILE_READ', 'SHELL_PRICE_READ', 'PRICE_READ',
+    'CUSTOMER_PRICE_READ', 'CUSTOMER_PRICE_WRITE', 'CATALOG_READ', 'BRAND_WRITE', 'PRODUCT_WRITE',
+    'CUSTOMER_READ', 'CUSTOMER_WRITE', 'INVENTORY_READ', 'INVENTORY_WRITE', 'SHELL_READ', 'SHELL_WRITE',
+    'DELIVERY_PERSON_READ', 'DELIVERY_ASSIGN', 'ORDER_READ', 'ORDER_WRITE', 'ORDER_CANCEL',
+    'PAYMENT_READ', 'PAYMENT_WRITE', 'INVOICE_READ', 'INVOICE_PRINT', 'REPORT_READ', 'NOTIFICATION_READ',
   ],
 }
 
@@ -244,7 +247,7 @@ export const authMockAdapter: AuthService = {
     const matchesName = (candidate: DemoAccount) => candidate.username.toLowerCase() === username.trim().toLowerCase()
     const found = findAccount(loadState(), matchesName)
     if (!found || !(await passwordMatches(found, password))) fail(401, 'INVALID_CREDENTIALS', 'Tên đăng nhập hoặc mật khẩu không đúng')
-    if (found.disabled) fail(403, 'ACCOUNT_DISABLED', 'Tài khoản đã bị khóa hoặc nhân viên đã nghỉ việc')
+    if (found.disabled) fail(403, 'ACCOUNT_DISABLED', 'Tài khoản đã bị khóa')
     // Đọc lại sau bước băm (bất đồng bộ) để không ghi đè thay đổi xảy ra trong lúc chờ.
     const state = loadState()
     return issue(state, findAccount(state, matchesName) ?? found)
@@ -261,7 +264,7 @@ export const authMockAdapter: AuthService = {
       fail(401, 'REFRESH_TOKEN_REUSED', 'Phiên đăng nhập không còn hiệu lực, vui lòng đăng nhập lại')
     }
     const account = findAccount(state, (candidate) => candidate.id === stored.userId)
-    if (!account || account.disabled) fail(403, 'ACCOUNT_DISABLED', 'Tài khoản đã bị khóa hoặc nhân viên đã nghỉ việc')
+    if (!account || account.disabled) fail(403, 'ACCOUNT_DISABLED', 'Tài khoản đã bị khóa')
     stored.revoked = true
     return issue(state, account)
   },

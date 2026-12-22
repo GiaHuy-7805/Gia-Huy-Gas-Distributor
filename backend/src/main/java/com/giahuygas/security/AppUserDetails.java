@@ -1,8 +1,8 @@
-package com.GiaHuyGas.security;
+package com.giahuygas.security;
 
-import com.GiaHuyGas.user.Permission;
-import com.GiaHuyGas.user.Role;
-import com.GiaHuyGas.user.User;
+import com.giahuygas.user.Permission;
+import com.giahuygas.user.Role;
+import com.giahuygas.user.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;

@@ -1,4 +1,4 @@
-package com.GiaHuyGas.security;
+package com.giahuygas.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;

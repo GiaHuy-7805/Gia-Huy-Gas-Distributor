@@ -1,4 +1,4 @@
-package com.GiaHuyGas.user;
+package com.giahuygas.user;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,20 +15,17 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** Nhân viên cũng chính là người dùng hệ thống (mỗi nhân viên một tài khoản). */
+/** Chỉ ADMIN và MANAGER có tài khoản đăng nhập. Người giao hàng là danh bạ riêng, không phải User. */
 @Entity
 @Table(name = "users")
 public class User {
 
     public static final String STATUS_ACTIVE = "ACTIVE";
     public static final String STATUS_LOCKED = "LOCKED";
-    public static final String EMPLOYMENT_WORKING = "DANG_LAM";
-    public static final String EMPLOYMENT_LEFT = "DA_NGHI";
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -51,15 +48,6 @@ public class User {
 
     @Column(nullable = false, length = 20)
     private String status = STATUS_ACTIVE;
-
-    @Column(name = "employment_status", nullable = false, length = 20)
-    private String employmentStatus = EMPLOYMENT_WORKING;
-
-    @Column(name = "hired_date")
-    private LocalDate hiredDate;
-
-    @Column(name = "left_date")
-    private LocalDate leftDate;
 
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword;
@@ -91,7 +79,7 @@ public class User {
 
     /** Được phép đăng nhập: tài khoản không bị khóa và nhân viên còn đang làm (BR-26). */
     public boolean isEnabled() {
-        return STATUS_ACTIVE.equals(status) && EMPLOYMENT_WORKING.equals(employmentStatus);
+        return STATUS_ACTIVE.equals(status);
     }
 
     public UUID getId() {
@@ -144,30 +132,6 @@ public class User {
 
     public void setStatus(String status) {
         this.status = status;
-    }
-
-    public String getEmploymentStatus() {
-        return employmentStatus;
-    }
-
-    public void setEmploymentStatus(String employmentStatus) {
-        this.employmentStatus = employmentStatus;
-    }
-
-    public LocalDate getHiredDate() {
-        return hiredDate;
-    }
-
-    public void setHiredDate(LocalDate hiredDate) {
-        this.hiredDate = hiredDate;
-    }
-
-    public LocalDate getLeftDate() {
-        return leftDate;
-    }
-
-    public void setLeftDate(LocalDate leftDate) {
-        this.leftDate = leftDate;
     }
 
     public boolean isMustChangePassword() {
