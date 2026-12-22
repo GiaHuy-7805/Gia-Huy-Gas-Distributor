@@ -70,7 +70,8 @@ export function refreshOrderAmounts<T extends OrderAmountsInput>(order: T, terms
     storePayout: payoutStillValid ? order.storePayout : null,
     storePayoutConfirmedAt: payoutStillValid ? order.storePayout!.confirmedAt : null,
     paymentStatus: paymentStatusOf(order.status, totalAmount, paidAmount),
-    debtDueDate:
+    // Hạn quản lý chọn được giữ nguyên; không có thì dùng quy tắc cũ.
+    debtDueDate: order.debtDueDateChosen ? order.debtDueDate :
       debtAmount > 0 && terms.group === 'QUAN' && Number.isFinite(dueFromConfirm)
         ? new Date(dueFromConfirm + (terms.paymentTermDays ?? 0) * DAY_MS).toISOString()
         : null,
@@ -93,5 +94,6 @@ interface OrderAmountsInput {
   storePayoutConfirmedAt: string | null
   paymentStatus: PaymentStatus | null
   debtDueDate: string | null
+  debtDueDateChosen?: boolean
   debtPeriodDays: number | null
 }

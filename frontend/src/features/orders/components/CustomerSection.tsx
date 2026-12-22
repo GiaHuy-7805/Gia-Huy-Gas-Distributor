@@ -4,6 +4,7 @@ import { SearchPicker } from '../../../shared/components/SearchPicker'
 import { useAsyncSearch } from '../../../shared/hooks/useAsyncSearch'
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
 import { formatVnd } from '../../../shared/utils/format'
+import { QuickCustomerForm } from './QuickCustomerForm'
 import { orderService } from '../services/orderService'
 import type { Customer } from '../types'
 
@@ -31,6 +32,9 @@ function CustomerSearch({ onSelect }: { onSelect: (customer: Customer) => void }
   const [query, setQuery] = useState('')
   const search = useCallback((value: string) => orderService.searchCustomers(value), [])
   const { results, loading, error } = useAsyncSearch(search, query)
+  const [creating, setCreating] = useState(false)
+
+  if (creating) return <QuickCustomerForm initialName={query.trim()} onCreated={onSelect} onCancel={() => setCreating(false)} />
 
   return (
     <SearchPicker<Customer>
@@ -44,6 +48,11 @@ function CustomerSearch({ onSelect }: { onSelect: (customer: Customer) => void }
       getKey={(item) => item.id}
       onSelect={onSelect}
       emptyMessage="Không tìm thấy khách phù hợp."
+      footer={
+        <button type="button" className="font-semibold text-primary" onMouseDown={(event) => event.preventDefault()} onClick={() => setCreating(true)}>
+          + Tạo khách mới
+        </button>
+      }
       helperText={query.trim() === '' ? 'Bấm vào ô để xem khách gần đây.' : undefined}
       renderItem={(item) => (
         <div className="flex items-center gap-3">

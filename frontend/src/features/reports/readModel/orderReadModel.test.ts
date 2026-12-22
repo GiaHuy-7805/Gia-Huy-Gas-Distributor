@@ -15,12 +15,12 @@ describe('doanh thu', () => {
     expect(orders().some((order) => order.status === 'HUY')).toBe(true)
   })
 
-  it('đơn hoàn thành đã hủy sau đó không được tính là hoàn thành dù còn hóa đơn', () => {
-    const cancelledAfterDone = orders().filter((order) => order.status === 'HUY' && order.cancellation?.cancelledFrom === 'HOAN_THANH')
-    expect(cancelledAfterDone.length).toBeGreaterThan(0)
+  it('đơn hủy chỉ phát sinh từ đơn nháp và không được tính là hoàn thành', () => {
+    const cancelled = orders().filter((order) => order.status === 'HUY')
+    expect(cancelled.length).toBeGreaterThan(0)
     const completedIds = new Set(completedOrdersOf(orders()).map((entry) => entry.order.id))
-    for (const order of cancelledAfterDone) {
-      expect(order.invoice).not.toBeNull()
+    for (const order of cancelled) {
+      expect(order.cancellation?.cancelledFrom).toBe('NHAP')
       expect(completedIds.has(order.id)).toBe(false)
       expect(completedAtOf(order)).toBeNull()
       expect(cancelledDayOf(order)).not.toBeNull()

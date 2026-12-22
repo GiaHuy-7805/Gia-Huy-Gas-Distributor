@@ -274,7 +274,8 @@ function checkCreditRules(input: CustomerInput): void {
   const errors: FieldErrors = {}
   const { credit, group } = input
   if (credit.allowCredit) {
-    if (credit.creditLimit <= 0) errors.creditLimit = 'Hạn mức nợ phải lớn hơn 0.'
+    // Hạn mức riêng từng khách sắp bỏ (Task 06-C): chỉ chặn số âm.
+    if (credit.creditLimit < 0) errors.creditLimit = 'Hạn mức nợ không được âm.'
     if (group === 'LE' && (credit.collectionPeriodDays === null || credit.collectionPeriodDays > MAX_COLLECTION_PERIOD_DAYS)) {
       errors.collectionPeriodDays = `Kỳ thu nợ khách LE tối đa ${MAX_COLLECTION_PERIOD_DAYS} ngày (BR-11).`
     }

@@ -1,7 +1,5 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { invoiceDetailPath } from '../../../shared/config/paths'
 import { formatDateTime } from '../../../shared/utils/format'
 import { Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
 import type { OrderDetail } from '../types'
@@ -52,7 +50,6 @@ export function StaffCard({ order }: { order: OrderDetail }) {
 }
 
 export function InvoiceCard({ order, onViewProvisional }: { order: OrderDetail; onViewProvisional?: () => void }) {
-  const invoice = order.invoice
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     if (!order.invoice) return
@@ -82,13 +79,12 @@ export function InvoiceCard({ order, onViewProvisional }: { order: OrderDetail; 
               </Button>
             </div>
             <p className="rounded-md bg-muted px-3 py-2 text-muted-foreground">
-              Hóa đơn đã phát hành không sửa được. Nếu có sai sót, hủy đơn và lập đơn mới.
+              Hóa đơn chính thức được lưu trong hệ thống, không sửa, không hủy và không in.
             </p>
-            {invoice ? <Button asChild variant="outline" size="sm" className="w-full"><Link to={invoiceDetailPath(invoice.id)}>Xem và in hóa đơn</Link></Button> : null}
           </>
         ) : order.status === 'NHAP' ? (
           <>
-            <p className="text-muted-foreground">Đơn nháp chỉ có hóa đơn TẠM TÍNH. Hóa đơn chính thức và số hóa đơn được cấp khi hoàn thành đơn.</p>
+            <p className="text-muted-foreground">Số hóa đơn {order.invoiceNumber}. Đơn nháp mới ở dạng TẠM TÍNH, thành hóa đơn chính thức khi xác nhận.</p>
             {onViewProvisional ? <Button variant="outline" size="sm" className="w-full" onClick={onViewProvisional}>Xem hóa đơn tạm tính</Button> : null}
           </>
         ) : (

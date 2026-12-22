@@ -8,11 +8,12 @@ const manager = { id: 'u-manager', roles: ['MANAGER'] }
 beforeEach(resetOrderStore)
 
 describe('hóa đơn tạm tính', () => {
-  it('đơn nháp có hóa đơn TẠM TÍNH: gas + tiền vỏ, không có số và ngày phát hành; không nằm trong danh sách hóa đơn chính thức', async () => {
+  it('đơn nháp có hóa đơn TẠM TÍNH: gas + tiền vỏ, có số hóa đơn nhưng chưa có ngày phát hành; không nằm trong danh sách hóa đơn chính thức', async () => {
     const order = createDraftOrder(getOrderStore(), { customerId: 'c-le-hoa', lines: [{ productId: 'p-gas12-hp', quantity: 2 }] })
     const provisional = await mockInvoiceService.getProvisionalForOrder(order.id, manager)
     expect(provisional.kind).toBe('TAM_TINH')
-    expect(provisional).not.toHaveProperty('number')
+    // Số hóa đơn sinh ngay khi tạo đơn và giữ nguyên khi thành chính thức.
+    expect(provisional.number).toBe(order.invoiceNumber)
     expect(provisional).not.toHaveProperty('issuedAt')
     expect(provisional.goodsAmount).toBe(870_000)
     expect(provisional.shellChargeAmount).toBe(500_000)
@@ -30,6 +31,7 @@ describe('hóa đơn tạm tính', () => {
     const official = await mockInvoiceService.get(done.invoice!.id, manager)
     expect(official.kind).toBe('CHINH_THUC')
     expect(official.number).toBe(done.invoice?.number)
+    expect(official.number).toBe(order.invoiceNumber)
   })
 
   it('chỉ ADMIN/MANAGER xem hóa đơn', async () => {

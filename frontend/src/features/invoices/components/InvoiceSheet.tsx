@@ -16,7 +16,7 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
   const delivering = invoice.fulfillment === 'GIAO_TAN_NOI'
 
   return (
-    <article className="invoice-sheet" data-paper={paper} aria-label={provisional ? `Hóa đơn tạm tính ${invoice.order.code}` : `Hóa đơn ${invoice.number}`}>
+    <article className="invoice-sheet" data-paper={paper} aria-label={provisional ? `Hóa đơn tạm tính ${invoice.number}` : `Hóa đơn ${invoice.number}`}>
       {cancelled ? <div className="invoice-watermark" aria-hidden="true">ĐƠN ĐÃ HỦY</div> : null}
       {provisional ? <div className="invoice-stamp" role="note">TẠM TÍNH</div> : null}
 
@@ -28,7 +28,7 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
 
       <h1 className="invoice-title">{provisional ? 'HÓA ĐƠN TẠM TÍNH' : 'HÓA ĐƠN BÁN HÀNG'}</h1>
       {provisional ? (
-        <p className="invoice-meta">Chưa có số hóa đơn chính thức (cấp khi hoàn thành đơn) · Lập đơn {formatDateTime(invoice.preparedAt)}</p>
+        <p className="invoice-meta">Số: <strong>{invoice.number}</strong> (chưa phát hành chính thức) · Lập đơn {formatDateTime(invoice.preparedAt)}</p>
       ) : (
         <p className="invoice-meta">Số: <strong>{invoice.number}</strong> · {formatDateTime(invoice.issuedAt)}</p>
       )}

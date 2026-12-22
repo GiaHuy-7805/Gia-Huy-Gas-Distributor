@@ -47,12 +47,13 @@ export const sumAdjustments = (adjustments: readonly Pick<ShellAdjustment, 'amou
   adjustments.reduce((sum, item) => sum + item.amount, 0)
 
 /** Số vỏ đặt và tiền vỏ tính sẵn mỗi vỏ theo từng loại bình có trong đơn (giá chụp lúc tạo đơn). */
-export function shellSizesOfLines(lines: readonly Pick<OrderLine, 'shell' | 'quantity'>[]): { size: ShellSize; ordered: number; chargePerUnit: number }[] {
-  const bySize = new Map<ShellSize, { size: ShellSize; ordered: number; chargePerUnit: number }>()
+export function shellSizesOfLines(lines: readonly Pick<OrderLine, 'shell' | 'quantity'>[]): { size: ShellSize; ordered: number; charged: number; chargePerUnit: number }[] {
+  const bySize = new Map<ShellSize, { size: ShellSize; ordered: number; charged: number; chargePerUnit: number }>()
   for (const line of lines) {
     if (!line.shell) continue
-    const entry = bySize.get(line.shell.size) ?? { size: line.shell.size, ordered: 0, chargePerUnit: line.shell.chargePerUnit }
+    const entry = bySize.get(line.shell.size) ?? { size: line.shell.size, ordered: 0, charged: 0, chargePerUnit: line.shell.chargePerUnit }
     entry.ordered += line.quantity
+    entry.charged += line.shell.soldQuantity ?? line.quantity
     bySize.set(line.shell.size, entry)
   }
   return SHELL_SIZES.flatMap((size) => (bySize.has(size) ? [bySize.get(size)!] : []))
@@ -77,7 +78,7 @@ export type ShellConfirmation =
 interface ConfirmContext {
   orderId: string
   /** Các dòng hàng của đơn: nguồn số bình mỗi loại và giá vỏ đã chụp. */
-  lines: readonly Pick<OrderLine, 'shell' | 'quantity'>[]
+  lines: readonly (Pick<OrderLine, 'shell' | 'quantity'> & { id?: string })[]
   pricing: ShellPricing
   /** Nhóm khách: chỉ QUAN được mượn vỏ. */
   customerGroup: 'LE' | 'QUAN'
@@ -99,16 +100,22 @@ export function buildShellConfirmation(input: ConfirmShellInput, ctx: ConfirmCon
   const sizes = shellSizesOfLines(ctx.lines)
   if (sizes.length === 0) return { ok: false, message: 'Đơn này không có hàng kèm vỏ.' }
 
+  // Chia theo từng dòng (hộp Xác nhận) hoặc gộp theo loại bình.
+  const byLine = input.allocations.some((item) => item.lineId !== undefined)
+  const units = byLine
+    ? ctx.lines.flatMap((line) => (line.shell && line.id ? [{ lineId: line.id as string | undefined, size: line.shell.size, ordered: line.quantity, charged: line.shell.soldQuantity ?? line.quantity, chargePerUnit: line.shell.chargePerUnit }] : []))
+    : sizes.map((info) => ({ lineId: undefined as string | undefined, ...info }))
   const allocations: ShellAllocation[] = []
-  for (const info of sizes) {
-    const given = input.allocations.filter((item) => item.size === info.size)
+  for (const info of units) {
+    const given = input.allocations.filter((item) => item.size === info.size && item.lineId === info.lineId)
     if (given.length !== 1) return { ok: false, message: `Chia số vỏ cho ${SHELL_SIZE_LABELS[info.size]} đúng một lần.` }
     const { buy, exchange, borrow } = given[0]!
     if (![buy, exchange, borrow].every(isCount)) return { ok: false, message: 'Số vỏ phải là số nguyên không âm.' }
-    if (buy + exchange + borrow !== info.ordered) {
+    // Mua nhiều hơn số bình (đơn đã sửa thêm vỏ) thì không còn vỏ nào để đổi hay mượn.
+    if (exchange + borrow !== Math.max(0, info.ordered - buy) || (buy > info.ordered && buy > info.charged)) {
       return { ok: false, message: `${SHELL_SIZE_LABELS[info.size]}: mua + đổi + mượn phải bằng ${info.ordered} bình đã đặt (đang là ${buy + exchange + borrow}).` }
     }
-    allocations.push({ size: info.size, buy, exchange, borrow })
+    allocations.push({ ...(info.lineId ? { lineId: info.lineId } : {}), size: info.size, buy, exchange, borrow })
   }
   if (input.allocations.some((item) => !sizes.some((info) => info.size === item.size))) {
     return { ok: false, message: 'Chỉ chia số vỏ cho loại bình có trong đơn.' }
@@ -129,14 +136,14 @@ export function buildShellConfirmation(input: ConfirmShellInput, ctx: ConfirmCon
 
   const adjustments: ShellAdjustment[] = []
   let baseAdjustmentTotal = 0
-  for (const item of allocations) {
-    const removed = item.exchange + item.borrow
-    if (removed === 0) continue
-    const info = sizes.find((entry) => entry.size === item.size)!
-    const amount = -(removed * info.chargePerUnit)
+  allocations.forEach((item, index) => {
+    const info = units[index]!
+    const delta = item.buy - info.charged
+    if (delta === 0) return
+    const amount = delta * info.chargePerUnit
     baseAdjustmentTotal += amount
-    adjustments.push({ id: `${ctx.orderId}-adj-${adjustments.length + 1}`, kind: 'BO_TIEN_VO', amount, quantity: removed, size: item.size, condition: null, at: ctx.now, by: ctx.by })
-  }
+    adjustments.push({ id: `${ctx.orderId}-adj-${adjustments.length + 1}`, kind: delta < 0 ? 'BO_TIEN_VO' : 'THEM_TIEN_VO', amount, quantity: Math.abs(delta), size: item.size, condition: null, at: ctx.now, by: ctx.by })
+  })
   for (const item of buybacks) {
     adjustments.push({
       id: `${ctx.orderId}-adj-${adjustments.length + 1}`, kind: 'TRU_THU_MUA_VO', amount: -(item.unitPrice * item.quantity),

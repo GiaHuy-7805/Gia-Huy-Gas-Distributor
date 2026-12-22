@@ -60,7 +60,7 @@ export function OrderLinesCard({ order }: { order: OrderDetail }) {
           {order.shellAdjustments.map((item) => (
             <TotalRow
               key={item.id}
-              label={item.kind === 'BO_TIEN_VO' ? 'Bỏ tiền vỏ (khách đã có vỏ)' : `Thu vỏ mới${item.condition ? ` · ${BUYBACK_CONDITION_LABELS[item.condition].toLowerCase()}` : ''}`}
+              label={item.kind === 'BO_TIEN_VO' ? 'Bỏ tiền vỏ (khách đã có vỏ)' : item.kind === 'THEM_TIEN_VO' ? 'Thêm tiền vỏ khách mua' : `Thu vỏ mới${item.condition ? ` · ${BUYBACK_CONDITION_LABELS[item.condition].toLowerCase()}` : ''}`}
               value={`−${formatVnd(-item.amount)}`}
             />
           ))}

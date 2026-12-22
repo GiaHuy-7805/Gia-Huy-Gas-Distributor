@@ -142,11 +142,10 @@ describe('chuỗi nghiệp vụ đi qua đơn thật, đối chiếu Báo cáo v
     expect(debt('QUAN').totalDebt).toBe(baseDebt.totalDebt)
     expect(current(draft.id).debtAmount).toBe(0)
 
-    // 5. Hủy: không còn là đơn hoàn thành, được đếm là đơn hủy.
-    await run(mockOrderService.cancel(draft.id, { reason: 'Nhập nhầm khách, lập lại đơn khác' }, manager))
-    expect(revenue('QUAN').current.revenue).toBe(baseRevenue.current.revenue)
-    expect(revenue('QUAN').current.orderCount).toBe(baseRevenue.current.orderCount)
-    expect(revenue('QUAN').current.cancelledOrders).toBe(baseRevenue.current.cancelledOrders + 1)
+    // 5. 06-A: đơn đã hoàn thành khóa hẳn, không hủy được; doanh thu giữ nguyên, không có đơn hủy mới.
+    await expect(run(mockOrderService.cancel(draft.id, { reason: 'Nhập nhầm khách, lập lại đơn khác' }, manager))).rejects.toMatchObject({ code: 'ORDER_NOT_DRAFT' })
+    expect(revenue('QUAN').current.revenue).toBe(baseRevenue.current.revenue + 810_000)
+    expect(revenue('QUAN').current.cancelledOrders).toBe(baseRevenue.current.cancelledOrders)
   })
 
   it('xác nhận 0đ: toàn bộ số còn phải thu thành nợ, không có thanh toán, không có doanh thu cho đến khi hoàn thành', async () => {

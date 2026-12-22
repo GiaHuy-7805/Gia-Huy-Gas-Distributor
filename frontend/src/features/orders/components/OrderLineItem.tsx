@@ -12,12 +12,16 @@ interface OrderLineItemProps {
   issues: readonly OrderIssue[]
   onQuantity: (quantity: number) => void
   onRemove: () => void
+  onShellCount: (count: number) => void
+  /** Tối đa số "Vỏ kèm theo"; sửa đơn nháp thì được vượt số bình. */
+  maxShell: number
 }
 
 /** Một dòng hàng trong form tạo đơn: giá tự áp, số lượng, thành tiền và (nếu có vỏ) tiền vỏ cộng sẵn. */
-export function OrderLineItem({ line, preview, issues, onQuantity, onRemove }: OrderLineItemProps) {
+export function OrderLineItem({ line, preview, issues, onQuantity, onRemove, onShellCount, maxShell }: OrderLineItemProps) {
   const { product } = line
   const price = preview?.price
+  const shellCount = line.shellCount ?? 0
   const stockIssue = issues.find((issue) => issue.code === 'INSUFFICIENT_STOCK')
   const quantityIssue = issues.find((issue) => issue.code === 'INVALID_QUANTITY')
   return (
@@ -65,6 +69,14 @@ export function OrderLineItem({ line, preview, issues, onQuantity, onRemove }: O
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
+      {product.hasContainer ? (
+        <div role="group" aria-label={`Vỏ kèm theo ${product.name}`} className="mt-3 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm">
+          <span>Vỏ kèm theo</span>
+          <Button type="button" variant="outline" size="icon" className="h-7 w-7" disabled={shellCount <= 0} aria-label={`Bớt vỏ ${product.name}`} onClick={() => onShellCount(shellCount - 1)}>−</Button>
+          <strong className="w-6 text-center tabular-nums">{shellCount}</strong>
+          <Button type="button" variant="outline" size="icon" className="h-7 w-7" disabled={shellCount >= maxShell} aria-label={`Thêm vỏ ${product.name}`} onClick={() => onShellCount(shellCount + 1)}>+</Button>
+        </div>
+      ) : null}
       {stockIssue ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{stockIssue.message}</p> : null}
       {quantityIssue ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{quantityIssue.message}</p> : null}
     </li>

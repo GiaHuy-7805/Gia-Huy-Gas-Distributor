@@ -113,6 +113,8 @@ export interface DraftLine {
   key: string
   product: Product
   quantity: number
+  /** Ô "Vỏ kèm theo": số vỏ bán kèm dòng gas. */
+  shellCount?: number
 }
 
 /* ------------------------------------------------------------------ */
@@ -175,8 +177,11 @@ export interface OrderIssue {
 export interface CreateDraftOrderRequest {
   customerId: string
   deliveryMode: DeliveryMode
-  lines: readonly { productId: string; quantity: number }[]
+  /** `shellCount`: số "Vỏ kèm theo". Bỏ trống = tính vỏ cho mọi bình (hành vi cũ, chỉ dữ liệu mẫu/module khác còn dùng). */
+  lines: readonly { productId: string; quantity: number; shellCount?: number }[]
   note: string
+  /** Bắt buộc khi giao tận nơi. */
+  shipperId?: string | null
 }
 
 /** Vòng đời đơn: nháp → hoàn thành, hoặc hủy. Đơn mới tạo luôn là nháp. */
@@ -218,10 +223,13 @@ export interface ShellPricing {
 export interface OrderLineShell {
   size: ShellSize
   chargePerUnit: number
+  /** Số vỏ bán kèm; bỏ trống = bằng số bình (dữ liệu cũ). */
+  soldQuantity?: number
 }
 
 export interface OrderLine {
   id: string
+  productId?: string
   productName: string
   categoryName: string
   quantity: number
@@ -248,6 +256,8 @@ export interface ShellBuyback {
  * chỉ khách quán) phải bằng đúng số bình loại đó trong đơn.
  */
 export interface ShellAllocation {
+  /** Có khi xác nhận riêng từng dòng. */
+  lineId?: string
   size: ShellSize
   buy: number
   exchange: number
@@ -272,7 +282,7 @@ export interface OrderShellState {
   note?: string
 }
 
-export type ShellAdjustmentKind = 'BO_TIEN_VO' | 'TRU_THU_MUA_VO'
+export type ShellAdjustmentKind = 'BO_TIEN_VO' | 'TRU_THU_MUA_VO' | 'THEM_TIEN_VO'
 
 /**
  * Khoản điều chỉnh tiền vỏ sinh ra khi quản lý xác nhận vỏ. `amount` là số âm (giảm tiền đơn).
@@ -300,7 +310,7 @@ export interface OrderPayment {
   note?: string
 }
 
-export type OrderEventType = 'TAO_DON' | 'PHAN_CONG_GIAO' | 'XAC_NHAN_VO' | 'THANH_TOAN' | 'TRA_TIEN_KHACH' | 'HOAN_THANH' | 'HUY'
+export type OrderEventType = 'TAO_DON' | 'PHAN_CONG_GIAO' | 'XAC_NHAN_VO' | 'SUA_DON' | 'THANH_TOAN' | 'TRA_TIEN_KHACH' | 'HOAN_THANH' | 'HUY'
 
 export interface OrderEvent {
   id: string
@@ -329,7 +339,16 @@ export interface OrderViewer {
   roles: readonly string[]
 }
 
+export interface InvoiceRevision {
+  revision: number
+  at: string
+  by: StaffRef
+  totalAmount: number
+  lines: readonly OrderLine[]
+}
+
 export interface OrderSummary {
+  supplementOf?: { orderId: string; invoiceNumber: string }
   id: string
   code: string
   createdAt: string
@@ -380,6 +399,13 @@ export interface OrderDetail extends OrderSummary {
   payments: readonly OrderPayment[]
   debtDueDate: string | null
   debtPeriodDays: number | null
+  /** `true` khi quản lý tự chọn `debtDueDate` trong hộp Xác nhận. */
+  debtDueDateChosen?: boolean
+  /** Số hóa đơn duy nhất `YYYYMMDD-001`, sinh khi tạo đơn và giữ nguyên. */
+  invoiceNumber: string
+  revisions: readonly InvoiceRevision[]
+  /** Đơn giao bù phần thiếu hàng của đơn gốc. */
+  supplementOf?: { orderId: string; invoiceNumber: string }
   invoice: OrderInvoiceRef | null
   cancellation: OrderCancellation | null
   events: readonly OrderEvent[]
@@ -425,7 +451,7 @@ export interface CancelOrderInput {
  * mua + đổi + mượn = số bình đặt; mặc định tất cả là "mua vỏ". `buybacks` là vỏ dư khách bán lại, không giới hạn số lượng.
  */
 export interface ConfirmShellInput {
-  allocations: readonly { size: ShellSize; buy: number; exchange: number; borrow: number }[]
+  allocations: readonly { lineId?: string; size: ShellSize; buy: number; exchange: number; borrow: number }[]
   buybacks: readonly { size: ShellSize; condition: ShellBuybackCondition; quantity: number }[]
   note?: string
 }
@@ -439,4 +465,17 @@ export interface ConfirmPaymentInput {
 /** Gán người giao cho đơn; `null` = bỏ gán. Người giao không có tài khoản, chỉ là tên trong danh sách. */
 export interface AssignShipperInput {
   shipperId: string | null
+}
+/** Một lần bấm "Xác nhận": vỏ, tiền, hạn nợ và hoàn thành đơn. */
+export interface ConfirmOrderInput {
+  /** `null` khi đơn không có vỏ hoặc vỏ đã xác nhận trước đó. */
+  shell: ConfirmShellInput | null
+  /** Tiền mặt khách trả. `null` khi tiền đã xác nhận trước đó. */
+  amount: number | null
+  /** `yyyy-MM-dd`; bắt buộc khi còn nợ. */
+  debtDueDate: string | null
+  /** Đồng ý giảm số lượng theo tồn, phần thiếu thành đơn bổ sung. */
+  approveShortage: boolean
+  /** Đã trả lại khách tiền thu mua vỏ (khi có). */
+  payoutConfirmed: boolean
 }

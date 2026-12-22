@@ -4,6 +4,7 @@ import { SearchPicker } from '../../../shared/components/SearchPicker'
 import { useAsyncSearch } from '../../../shared/hooks/useAsyncSearch'
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/ui'
 import { formatVnd } from '../../../shared/utils/format'
+import { MAX_LINE_QUANTITY } from '../lib/calculator'
 import { PRODUCT_CATEGORY_LABELS } from '../lib/labels'
 import { orderService } from '../services/orderService'
 import type { Customer, DraftLine, OrderIssue, OrderPreview, Product } from '../types'
@@ -17,10 +18,12 @@ interface ProductSectionProps {
   onAdd: (product: Product) => void
   onQuantity: (key: string, quantity: number) => void
   onRemove: (key: string) => void
+  onShellCount: (key: string, count: number) => void
+  editing: boolean
 }
 
 export function ProductSection({
-  customer, lines, preview, issues, onAdd, onQuantity, onRemove,
+  customer, lines, preview, issues, onAdd, onQuantity, onRemove, onShellCount, editing,
 }: ProductSectionProps) {
   const [query, setQuery] = useState('')
   const search = useCallback((value: string) => orderService.searchProducts(value), [])
@@ -91,6 +94,8 @@ export function ProductSection({
                 issues={issues.filter((issue) => issue.lineKey === line.key)}
                 onQuantity={(quantity) => onQuantity(line.key, quantity)}
                 onRemove={() => onRemove(line.key)}
+                onShellCount={(count) => onShellCount(line.key, count)}
+                maxShell={editing ? MAX_LINE_QUANTITY : line.quantity}
               />
             ))}
           </ul>

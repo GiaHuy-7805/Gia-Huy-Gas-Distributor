@@ -2,18 +2,30 @@ import { toVietnamDateKey } from '../../../shared/utils/format'
 import { MOCK_STAFF } from '../../../shared/mocks/mockDirectory'
 import { refreshOrderAmounts } from '../lib/orderAmounts'
 import { shellQuantityOf } from '../lib/shellPricing'
-import type { DeliveryMode, FulfillmentType, OrderDetail, StaffRef } from '../types'
-import { buildOrderLines, shellChargeOf, summarizeLines } from './mockOrders'
+import type { DeliveryMode, DeliveryPersonRef, FulfillmentType, OrderDetail, OrderLine, StaffRef } from '../types'
+import { buildOrderLines, nextInvoiceNumber, shellChargeOf, summarizeLines } from './mockOrders'
 import type { OrderStore } from './orderStore'
 
 interface DraftOrderInput {
   customerId: string
-  lines: readonly { productId: string; quantity: number }[]
+  lines: readonly { productId: string; quantity: number; shellCount?: number }[]
   /** Mặc định tại quầy. Giao tận nơi: đơn chưa có người giao cho tới khi quản lý gán ở Danh sách đơn. */
   deliveryMode?: DeliveryMode
   note?: string
   creator?: StaffRef
   now?: number
+  shipper?: DeliveryPersonRef | null
+  supplementOf?: OrderDetail['supplementOf']
+  /** Dòng đã chụp giá sẵn (đơn bổ sung). */
+  prebuiltLines?: readonly OrderLine[]
+}
+
+/** Gắn số "Vỏ kèm theo" vào dòng gas; bỏ trống giữ hành vi cũ (tính vỏ cho mọi bình). */
+export function withShellCounts(lines: readonly OrderLine[], specs: readonly { shellCount?: number }[]): OrderLine[] {
+  return lines.map((line, index) => {
+    const count = specs[index]?.shellCount
+    return line.shell && count !== undefined ? { ...line, shell: { ...line.shell, soldQuantity: count } } : line
+  })
 }
 
 /**
@@ -33,7 +45,9 @@ export function createDraftOrder(store: OrderStore, input: DraftOrderInput): Ord
   const id = `ord-${dayKey}-${seq}`
   const creator = input.creator ?? MOCK_STAFF.manager
 
-  const lines = buildOrderLines(customer, store.products, input.lines.map((line) => ({ product: line.productId, qty: line.quantity })), store.config.shellPricing, id, dateKey)
+  const lines = input.prebuiltLines
+    ? input.prebuiltLines.map((line, index) => ({ ...line, id: `${id}-l${index + 1}` }))
+    : withShellCounts(buildOrderLines(customer, store.products, input.lines.map((line) => ({ product: line.productId, qty: line.quantity })), store.config.shellPricing, id, dateKey), input.lines)
   const fulfillment: FulfillmentType = input.deliveryMode === 'DELIVERY' ? 'GIAO_TAN_NOI' : 'TAI_CUA_HANG'
   const shellQuantity = shellQuantityOf(lines)
   const goodsAmount = lines.reduce((sum, line) => sum + line.lineAmount - line.discountAmount, 0)
@@ -46,8 +60,7 @@ export function createDraftOrder(store: OrderStore, input: DraftOrderInput): Ord
     shellQuantity,
     totalAmount: 0, paidAmount: 0, debtAmount: 0, storePayoutAmount: 0, storePayoutConfirmedAt: null,
     seller: creator,
-    // Form tạo đơn không gán người giao: quản lý gán hoặc đổi ở Danh sách đơn.
-    shipper: null,
+    shipper: input.shipper ?? null,
     fulfillment,
     status: 'NHAP',
     paymentStatus: null,
@@ -66,6 +79,9 @@ export function createDraftOrder(store: OrderStore, input: DraftOrderInput): Ord
     payments: [],
     debtDueDate: null,
     debtPeriodDays: null,
+    invoiceNumber: nextInvoiceNumber(store.orders, dateKey),
+    revisions: [{ revision: 1, at: createdAt, by: creator, totalAmount: goodsAmount + shellChargeOf(lines), lines }],
+    supplementOf: input.supplementOf,
     invoice: null,
     cancellation: null,
     events: [

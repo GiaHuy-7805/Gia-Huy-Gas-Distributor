@@ -1,13 +1,13 @@
 import { ArrowLeft, Ban, CircleCheck, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { formatDateTime } from '../../../shared/utils/format'
 import { Button, Card, StatusBadge, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
 import { InvoiceDialog } from '../components/InvoiceDialog'
-import { CancelOrderDialog } from '../components/CancelOrderDialog'
-import { CompleteOrderDialog } from '../components/CompleteOrderDialog'
+import { ConfirmOrderDialog } from '../components/ConfirmOrderDialog'
+import { DeleteDraftDialog } from '../components/DeleteDraftDialog'
 import { OrderLinesCard } from '../components/OrderLinesCard'
 import { OrderPaymentCard } from '../components/OrderPaymentCard'
 import { OrderShellCard } from '../components/OrderShellCard'
@@ -21,7 +21,7 @@ import type { OrderDetail } from '../types'
 
 const BackLink = () => (
   <Button asChild variant="ghost" size="sm" className="-ml-3">
-    <Link to={ROUTE_PATHS.orders}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Danh sách đơn</Link>
+    <Link to={ROUTE_PATHS.orders}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Đơn hàng</Link>
   </Button>
 )
 
@@ -33,7 +33,7 @@ function CancellationBanner({ order }: { order: OrderDetail }) {
       <p className="font-semibold text-destructive">Đơn đã bị hủy</p>
       <p className="mt-1">{info.reason ? <>Lý do: {info.reason}</> : 'Không ghi lý do (đơn hủy khi còn ở trạng thái Mới).'}</p>
       <p className="mt-1 text-xs text-muted-foreground">
-        {info.cancelledBy.fullName} · {formatDateTime(info.cancelledAt)} · hủy khi đơn {info.cancelledFrom === 'HOAN_THANH' ? 'đã hoàn thành' : 'còn mới'}
+        {info.cancelledBy.fullName} · {formatDateTime(info.cancelledAt)} · hủy khi đơn còn mới
       </p>
     </div>
   )
@@ -42,12 +42,14 @@ function CancellationBanner({ order }: { order: OrderDetail }) {
 /** WF-10 · Chi tiết đơn (UC-09, UC-12, UC-13, UC-19). */
 export function OrderDetailPage() {
   const { orderId } = useParams()
+  const navigate = useNavigate()
   const { user, viewer, isPreview, previewKey } = useCurrentViewer()
   const { state, reload, replaceOrder } = useOrderDetail(orderId, viewer)
-  const [dialog, setDialog] = useState<'complete' | 'cancel' | 'invoice' | null>(null)
+  const [dialog, setDialog] = useState<'confirm' | 'delete' | 'invoice' | 'print' | null>(null)
   const [toast, setToast] = useState<{ title: string; description: string } | null>(null)
 
   const handleChanged = (order: OrderDetail, title: string, description: string) => {
+    setDialog(null)
     replaceOrder(order)
     setToast({ title, description })
   }
@@ -80,8 +82,7 @@ export function OrderDetailPage() {
   } else {
     const order = state.order
     const showPayments = orderPolicy.canViewPayments(user)
-    const canComplete = orderPolicy.canComplete(user, order.status)
-    const canCancel = orderPolicy.canCancel(user, order.status)
+    const draft = order.status === 'NHAP' && orderPolicy.canCreate(user)
     content = (
       <>
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -93,15 +94,18 @@ export function OrderDetailPage() {
             </div>
             <p className="text-sm text-muted-foreground">Tạo lúc {formatDateTime(order.createdAt)} bởi {order.seller.fullName}</p>
           </div>
-          {canComplete || canCancel ? (
+          {draft ? (
             <div className="flex flex-wrap gap-2">
-              {canComplete ? <Button onClick={() => setDialog('complete')}><CircleCheck className="h-4 w-4" aria-hidden="true" />Hoàn thành đơn</Button> : null}
-              {canCancel ? <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => setDialog('cancel')}><Ban className="h-4 w-4" aria-hidden="true" />Hủy đơn</Button> : null}
+              <Button onClick={() => setDialog('confirm')}><CircleCheck className="h-4 w-4" aria-hidden="true" />Xác nhận</Button>
+              <Button asChild variant="outline"><Link to={`${ROUTE_PATHS.orders}?edit=${order.id}`}>Sửa</Link></Button>
+              <Button variant="outline" onClick={() => setDialog('print')}>In hóa đơn tạm tính</Button>
+              <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => setDialog('delete')}><Ban className="h-4 w-4" aria-hidden="true" />Xóa</Button>
             </div>
           ) : null}
         </header>
 
         <CancellationBanner order={order} />
+        {order.supplementOf ? <p className="text-sm font-medium">Bổ sung cho #{order.supplementOf.invoiceNumber}</p> : null}
 
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
@@ -117,16 +121,19 @@ export function OrderDetailPage() {
           </div>
         </div>
 
-        {viewer && order.status === 'NHAP' ? (
-          <InvoiceDialog orderId={order.id} viewer={viewer} open={dialog === 'invoice'} autoPrint={false} onOpenChange={(open) => setDialog(open ? 'invoice' : null)} />
+        {viewer && draft && (dialog === 'invoice' || dialog === 'print') ? (
+          <InvoiceDialog orderId={order.id} viewer={viewer} open autoPrint={dialog === 'print'} onOpenChange={(open) => { if (!open) setDialog(null) }} />
         ) : null}
-        {viewer && canComplete ? (
-          <CompleteOrderDialog order={order} viewer={viewer} open={dialog === 'complete'} onOpenChange={(open) => setDialog(open ? 'complete' : null)}
-            onCompleted={(updated) => handleChanged(updated, 'Đã hoàn thành đơn', `Đơn ${updated.code} đã hoàn thành${updated.invoice ? `, hóa đơn ${updated.invoice.number}` : ''}.`)} />
+        {viewer && draft && dialog === 'confirm' ? (
+          <ConfirmOrderDialog orderId={order.id} viewer={viewer} onClose={() => setDialog(null)}
+            onConfirmed={(updated) => handleChanged(updated, 'Đã xác nhận đơn', `Đơn ${updated.code} đã hoàn thành, hóa đơn ${updated.invoiceNumber}.`)} />
         ) : null}
-        {viewer && canCancel ? (
-          <CancelOrderDialog order={order} viewer={viewer} open={dialog === 'cancel'} onOpenChange={(open) => setDialog(open ? 'cancel' : null)}
-            onCancelled={(updated) => handleChanged(updated, 'Đã hủy đơn', `Đơn ${updated.code} đã chuyển sang Đã hủy.`)} />
+        {viewer && draft && dialog === 'delete' ? (
+          <DeleteDraftDialog order={order} viewer={viewer} onClose={() => setDialog(null)}
+            onDeleted={(updated) => {
+              if (viewer.roles.includes('ADMIN')) handleChanged(updated, 'Đã xóa đơn nháp', `Đơn ${updated.code} chuyển sang Đã hủy.`)
+              else navigate(ROUTE_PATHS.orders)
+            }} />
         ) : null}
       </>
     )
@@ -136,7 +143,7 @@ export function OrderDetailPage() {
     <ToastProvider duration={5000}>
       <div className="space-y-4">
         <BackLink />
-        <DemoDataNotice>Chi tiết đơn là dữ liệu mẫu; hoàn thành/hủy chỉ thay đổi trong phiên này và mất khi tải lại trang.</DemoDataNotice>
+        <DemoDataNotice>Chi tiết đơn là dữ liệu mẫu; xác nhận/xóa chỉ thay đổi trong phiên này và mất khi tải lại trang.</DemoDataNotice>
         {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}
         {content}
       </div>

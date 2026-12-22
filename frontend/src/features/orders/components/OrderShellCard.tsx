@@ -6,9 +6,7 @@ import { ShellStatusBadge } from './ShellStatusBadge'
 function stateNote(order: OrderDetail): string {
   if (order.status === 'NHAP') return 'Đơn nháp: quản lý xác nhận vỏ sau khi người giao về báo lại.'
   if (order.status === 'HOAN_THANH') return 'Đã ghi nhận khi hoàn thành đơn.'
-  return order.cancellation?.cancelledFrom === 'HOAN_THANH'
-    ? 'Đã hoàn lại khi hủy đơn.'
-    : 'Chưa từng ghi nhận vì đơn bị hủy trước khi hoàn thành.'
+  return 'Chưa từng ghi nhận vì đơn bị hủy trước khi hoàn thành.'
 }
 
 export function OrderShellCard({ order }: { order: OrderDetail }) {

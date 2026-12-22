@@ -22,8 +22,7 @@ import type {
  * `append`, nên tổng các phát sinh luôn bằng tồn hiện tại. Sổ gắn với đúng kho đơn đang dùng: kho được đưa về dữ liệu mẫu thì sổ
  * cũng dựng lại. Dữ liệu nằm trong bộ nhớ, tải lại trang là về dữ liệu mẫu.
  *
- * KHÔNG bịa lịch sử bán/thu hồi vỏ: mock đơn hàng KHÔNG trừ tồn khi hoàn thành đơn và không thêm vỏ rỗng khi thu vỏ (giữ nguyên
- * hành vi cũ). OPEN QUESTION: thời điểm trừ tồn bình đầy và cộng vỏ rỗng chưa được chủ dự án chốt, xem báo cáo Task 04B.
+ * Tồn chỉ bị trừ khi HOÀN THÀNH đơn (`applyOrderStock`), cùng lúc cộng vỏ rỗng thu về. Đơn mẫu đã hoàn thành sẵn không ghi lùi.
  */
 
 const MOCK_ACTOR = 'Bạn (demo)'
@@ -190,6 +189,29 @@ export function receiveInLedger(ledger: Ledger, input: ReceiveStockInput, now: D
   })
   remember(ledger, input.requestId, fingerprint, created)
   return created
+}
+
+export interface OrderStockChange {
+  productId: string
+  fullDelta: number
+  emptyDelta: number
+}
+
+/** Ghi tồn khi hoàn thành đơn. Kiểm tra đủ mọi dòng trước rồi mới ghi, nên không bao giờ ghi nửa chừng hay âm. */
+export function applyOrderStock(orderCode: string, changes: readonly OrderStockChange[], now: Date = new Date()): void {
+  const ledger = getLedger()
+  for (const change of changes) {
+    const product = ledger.store.products.find((item) => item.id === change.productId)
+    if (!product || product.stockFull + change.fullDelta < 0 || (product.stockEmpty ?? 0) + change.emptyDelta < 0) {
+      throw new ApiError({ status: 409, code: 'INSUFFICIENT_STOCK', message: `${product?.name ?? 'Sản phẩm'}: không đủ tồn kho để hoàn thành đơn.` })
+    }
+  }
+  for (const change of changes) {
+    append(ledger, {
+      occurredAt: nowIso(now), type: 'BAN', productId: change.productId, fullDelta: change.fullDelta, emptyDelta: change.emptyDelta,
+      actorName: MOCK_ACTOR, orderCode, reference: null, documentDate: null, note: null,
+    })
+  }
 }
 
 export function adjustInLedger(ledger: Ledger, input: AdjustStockInput, now: Date = new Date()): StockMovement {

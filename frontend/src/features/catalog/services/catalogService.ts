@@ -12,6 +12,6 @@ export const brandService: CatalogService = selectAdapter<CatalogService>({
 
 /** Ranh giới dữ liệu loại hàng. */
 export const categoryService: CatalogService = selectAdapter<CatalogService>({
-  mock: createMockCatalogService(MOCK_CATEGORIES, 'loại hàng'),
+  mock: createMockCatalogService(MOCK_CATEGORIES, 'loại hàng', { requiresWarehouse: true }),
   live: createUnavailableAdapter<CatalogService>('categoryService', LIVE_REASON),
 })

@@ -37,7 +37,7 @@ export function calculatePreview({ customer, lines, config, dateKey }: PreviewIn
       price,
       goodsTotal: quantity * price.unitPrice,
       shellSize,
-      shellCharge: shellChargeForLine(config.shellPricing, shellSize, quantity),
+      shellCharge: shellChargeForLine(config.shellPricing, shellSize, line.shellCount ?? quantity),
       stockOut: quantity,
     }
   })

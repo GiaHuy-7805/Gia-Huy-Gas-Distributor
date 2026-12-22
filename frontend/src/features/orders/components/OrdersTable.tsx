@@ -1,12 +1,14 @@
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowDown, ArrowUp, ChevronsUpDown, CircleCheck } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { orderDetailPath } from '../../../shared/config/paths'
-import { formatDateTime, formatVnd } from '../../../shared/utils/format'
-import { cn, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
+import { formatVnd } from '../../../shared/utils/format'
+import { Button, cn, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
 import { pendingLabelOf } from '../lib/orderActions'
 import type { OrderListQuery, OrderSortField, OrderSummary } from '../types'
-import { OrderRowActions, type OrderRowAction } from './OrderRowActions'
+import { RowMenu, type RowMenuItem } from './RowMenu'
 import { ShellStatusBadge } from './ShellStatusBadge'
+
+export type OrderRowAction = 'confirm' | 'view' | 'edit' | 'print' | 'delete'
 
 interface ColumnProps {
   field: OrderSortField
@@ -39,40 +41,53 @@ interface OrdersTableProps {
   onSort: (field: OrderSortField) => void
   showPayments: boolean
   refreshing: boolean
-  /** Có truyền thì hiện cột Thao tác (chỉ chủ cửa hàng và quản lý). */
-  onAction?: (action: OrderRowAction, order: OrderSummary) => void
+  onAction: (action: OrderRowAction, order: OrderSummary) => void
 }
 
 export function OrdersTable({ orders, query, onSort, showPayments, refreshing, onAction }: OrdersTableProps) {
+  const navigate = useNavigate()
   const sortProps = { query, onSort }
+  const menuOf = (order: OrderSummary): RowMenuItem[] => {
+    const item = (label: string, action: OrderRowAction, destructive?: boolean) => ({ label, destructive, onSelect: () => onAction(action, order) })
+    const view = item('Xem', 'view')
+    return order.status === 'NHAP'
+      ? [view, item('Sửa', 'edit'), item('In hóa đơn tạm tính', 'print'), item('Xóa', 'delete', true)]
+      : [view]
+  }
   return (
     <div className={cn('transition-opacity duration-normal', refreshing && 'opacity-60')} aria-busy={refreshing}>
-      <Table className={onAction ? 'min-w-[1700px]' : 'min-w-[1400px]'}>
+      <Table className="min-w-[1100px]">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <SortableHead field="code" label="Mã đơn" {...sortProps} />
-            <SortableHead field="createdAt" label="Thời gian" {...sortProps} />
             <SortableHead field="customer" label="Khách hàng" {...sortProps} />
             <TableHead>Hàng hóa</TableHead>
             <SortableHead field="totalAmount" label="Tổng tiền" align="right" {...sortProps} />
             {showPayments ? <SortableHead field="paidAmount" label="Đã thu" align="right" {...sortProps} /> : null}
             {showPayments ? <SortableHead field="debtAmount" label="Còn nợ" align="right" {...sortProps} /> : null}
-            <TableHead>Người bán</TableHead>
             <TableHead>Người giao</TableHead>
             <TableHead>Đơn</TableHead>
-            {showPayments ? <TableHead>Thanh toán</TableHead> : null}
-            {onAction ? <TableHead>Thao tác</TableHead> : null}
+            <TableHead><span className="sr-only">Xác nhận</span></TableHead>
+            <TableHead><span className="sr-only">Menu</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {orders.map((order) => (
-            <TableRow key={order.id} className={cn(order.status === 'HUY' && 'text-muted-foreground')}>
+            <TableRow
+              key={order.id}
+              className={cn('cursor-pointer', order.status === 'HUY' && 'text-muted-foreground')}
+              onClick={(event) => {
+                // Nút, liên kết và menu (vẽ qua portal) tự xử lý; bấm chỗ còn lại của dòng là Xem.
+                const target = event.target as HTMLElement
+                if (event.currentTarget.contains(target) && !target.closest('a,button')) navigate(orderDetailPath(order.id))
+              }}
+            >
               <TableCell>
                 <Link to={orderDetailPath(order.id)} className="whitespace-nowrap font-mono text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm">
                   {order.code}
                 </Link>
+                {order.supplementOf ? <p className="whitespace-nowrap text-xs text-muted-foreground">Bổ sung cho #{order.supplementOf.invoiceNumber}</p> : null}
               </TableCell>
-              <TableCell className="whitespace-nowrap text-muted-foreground">{formatDateTime(order.createdAt)}</TableCell>
               <TableCell className="min-w-48">
                 <div className="flex items-center gap-2">
                   <span className="whitespace-nowrap font-medium text-foreground">{order.customer.name}</span>
@@ -92,26 +107,23 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
               <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{formatVnd(order.totalAmount)}</TableCell>
               {showPayments ? <TableCell className="whitespace-nowrap text-right tabular-nums">{formatVnd(order.paidAmount)}</TableCell> : null}
               {showPayments ? (
-                <TableCell className={cn('whitespace-nowrap text-right tabular-nums', order.debtAmount > 0 && 'font-semibold text-status-credit')}>
-                  {formatVnd(order.debtAmount)}
-                </TableCell>
+                <TableCell className={cn('whitespace-nowrap text-right tabular-nums', order.debtAmount > 0 && 'font-semibold text-status-credit')}>{formatVnd(order.debtAmount)}</TableCell>
               ) : null}
-              <TableCell className="whitespace-nowrap">
-                {order.seller.fullName}
-                {order.seller.employmentEnded ? <span className="ml-1 text-xs text-muted-foreground">(đã nghỉ)</span> : null}
-              </TableCell>
               <TableCell className="whitespace-nowrap">
                 {order.shipper ? order.shipper.fullName : order.fulfillment === 'GIAO_TAN_NOI' ? <span className="text-destructive">Chưa gán người giao</span> : <span className="text-muted-foreground">Tại cửa hàng</span>}
               </TableCell>
               <TableCell>
                 <StatusBadge status={order.status} />
                 {pendingLabelOf(order) ? <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">{pendingLabelOf(order)}</p> : null}
-                {order.storePayoutAmount > 0 ? <p className="mt-0.5 whitespace-nowrap text-xs font-medium text-status-credit">Trả khách {formatVnd(order.storePayoutAmount)}{order.storePayoutConfirmedAt ? ' (đã trả)' : ''}</p> : null}
               </TableCell>
-              {showPayments ? (
-                <TableCell>{order.paymentStatus ? <StatusBadge status={order.paymentStatus} /> : <span className="text-muted-foreground">—</span>}</TableCell>
-              ) : null}
-              {onAction ? <TableCell className="min-w-56"><OrderRowActions order={order} onAction={onAction} /></TableCell> : null}
+              <TableCell className="text-right">
+                {order.status === 'NHAP' ? (
+                  <Button size="sm" aria-label={`Xác nhận đơn ${order.code}`} onClick={() => onAction('confirm', order)}>
+                    <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />Xác nhận
+                  </Button>
+                ) : null}
+              </TableCell>
+              <TableCell className="text-right"><RowMenu items={menuOf(order)} /></TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -128,8 +140,6 @@ export function OrdersTableSkeleton({ rows = 8 }: { rows?: number }) {
           <div className="h-4 w-28 animate-pulse rounded bg-muted" />
           <div className="h-4 w-32 animate-pulse rounded bg-muted" />
           <div className="h-4 flex-1 animate-pulse rounded bg-muted" />
-          <div className="hidden h-4 w-24 animate-pulse rounded bg-muted sm:block" />
-          <div className="hidden h-4 w-20 animate-pulse rounded bg-muted md:block" />
         </div>
       ))}
     </div>
