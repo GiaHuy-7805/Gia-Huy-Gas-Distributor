@@ -77,7 +77,7 @@ public class User {
     public User() {
     }
 
-    /** Được phép đăng nhập: tài khoản không bị khóa và nhân viên còn đang làm (BR-26). */
+    /** Được phép đăng nhập khi tài khoản đang ở trạng thái ACTIVE. */
     public boolean isEnabled() {
         return STATUS_ACTIVE.equals(status);
     }
