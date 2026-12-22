@@ -75,6 +75,8 @@ export interface InvoiceDetail extends InvoiceSummary {
  */
 export interface ProvisionalInvoice {
   kind: 'TAM_TINH'
+  /** Số hóa đơn đã sinh khi tạo đơn, giữ nguyên khi thành chính thức. */
+  number: string
   order: InvoiceOrderRef
   /** Thời điểm lập đơn nháp. Không phải ngày phát hành hóa đơn. */
   preparedAt: string

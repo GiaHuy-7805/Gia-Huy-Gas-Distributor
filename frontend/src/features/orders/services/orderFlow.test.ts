@@ -20,9 +20,9 @@ const current = (id: string) => getMockOrderSnapshot().find((order) => order.id 
 const baseQuery = { q: '', dateFrom: '', dateTo: '', sellerId: '', shipperId: '', status: '' as const, paymentStatus: '' as const, shellStatus: '' as const, sortBy: 'createdAt' as const, sortDir: 'desc' as const, page: 1, pageSize: 50 }
 
 describe('tạo đơn nháp', () => {
-  it('chỉ tạo NHAP: chưa thu tiền, chưa nợ, chưa xác nhận, chưa có hóa đơn chính thức, chưa gán người giao', async () => {
+  it('chỉ tạo NHAP: chưa thu tiền, chưa nợ, chưa xác nhận, chưa có hóa đơn chính thức; giao tận nơi có người giao', async () => {
     const result = await orderService.createDraftOrder(
-      { customerId: 'c-quan-sau', deliveryMode: 'DELIVERY', lines: [{ productId: 'p-gas12-hp', quantity: 2 }], note: 'giao sớm' },
+      { customerId: 'c-quan-sau', deliveryMode: 'DELIVERY', shipperId: 'u-ship-tai', lines: [{ productId: 'p-gas12-hp', quantity: 2 }], note: 'giao sớm' },
       manager,
     )
     const stored = current(result.id)
@@ -35,7 +35,8 @@ describe('tạo đơn nháp', () => {
     expect(stored.invoice).toBeNull()
     expect(stored.shellStatus).toBe('CHUA_XAC_NHAN')
     expect(stored.fulfillment).toBe('GIAO_TAN_NOI')
-    expect(stored.shipper).toBeNull()
+    expect(stored.shipper?.id).toBe('u-ship-tai')
+    expect(stored.invoiceNumber).toMatch(/^\d{8}-\d{3}$/)
     expect(stored.storePayoutAmount).toBe(0)
     // 2 bình × 405.000đ (giá thỏa thuận) + 2 vỏ × 250.000đ
     expect(stored.totalAmount).toBe(2 * 405_000 + 2 * 250_000)
@@ -195,7 +196,8 @@ describe('xác nhận tiền', () => {
     expect(afterPay.debtAmount).toBe(310_000)
     expect(afterPay.debtDueDate).not.toBeNull()
     const done = await mockOrderService.complete(order.id, manager)
-    expect(done.invoice?.number).toMatch(/^HD-/)
+    expect(done.invoice?.number).toBe(order.invoiceNumber)
+    expect(done.invoice?.number).toMatch(/^\d{8}-\d{3}$/)
   })
 
   it('0đ: khách nợ toàn bộ, khách lẻ gộp theo kỳ; đủ: không nợ; vượt tổng bị chặn; chỉ tiền mặt', async () => {
@@ -315,7 +317,7 @@ describe('người giao và phân quyền', () => {
     expect(created).toMatchObject({ fullName: 'Nguyễn Văn Mới', status: 'DANG_LAM' })
     expect(await deliveryPersonService.update(created.id, { fullName: 'Nguyễn Văn Mới B' })).toMatchObject({ fullName: 'Nguyễn Văn Mới B' })
     await expect(deliveryPersonService.create({ fullName: '  ' })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
-    const order = await orderService.createDraftOrder({ customerId: 'c-le-hoa', deliveryMode: 'DELIVERY', lines: [{ productId: 'p-gas12-hp', quantity: 1 }], note: '' }, manager)
+    const order = await orderService.createDraftOrder({ customerId: 'c-le-hoa', deliveryMode: 'DELIVERY', shipperId: created.id, lines: [{ productId: 'p-gas12-hp', quantity: 1 }], note: '' }, manager)
     const assigned = await mockOrderService.assignShipper(order.id, { shipperId: created.id }, manager)
     expect(assigned.shipper?.id).toBe(created.id)
     const unassigned = await mockOrderService.assignShipper(order.id, { shipperId: null }, manager)

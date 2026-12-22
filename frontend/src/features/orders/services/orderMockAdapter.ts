@@ -7,6 +7,7 @@ import { PRODUCT_CATEGORY_LABELS } from '../lib/labels'
 import { createDraftOrder } from '../mocks/draftOrder'
 import { getOrderStore } from '../mocks/orderStore'
 import type { Customer, DraftLine, Product } from '../types'
+import { requireShipper } from './mockOrderService'
 import type { OrderService } from './orderService'
 
 const LATENCY_MS = 220
@@ -74,9 +75,17 @@ export function createMockOrderService(): OrderService {
       }
 
       // Đơn nháp vào kho chung: chưa trừ tồn, chưa ghi nợ, chưa thu tiền, chưa xác nhận vỏ, chưa phát hành hóa đơn chính thức.
+      for (const line of request.lines) {
+        const count = line.shellCount
+        if (count !== undefined && (!Number.isInteger(count) || count < 0 || count > line.quantity)) {
+          throw new ApiError({ status: 422, code: 'VALIDATION_ERROR', message: 'Số vỏ kèm theo phải từ 0 đến số bình.' })
+        }
+      }
+      const shipper = requireShipper(request)
       const saved = createDraftOrder(store, {
+        shipper,
         customerId: customer.id,
-        lines: request.lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
+        lines: request.lines.map((line) => ({ ...line })),
         deliveryMode: request.deliveryMode,
         note: request.note.trim() || undefined,
         creator: findMockStaffById(viewer.id) ?? MOCK_STAFF.admin,

@@ -10,7 +10,12 @@ export function buildCreateRequest(draft: OrderDraftState): CreateDraftOrderRequ
   return {
     customerId: draft.customer.id,
     deliveryMode: draft.deliveryMode,
-    lines: draft.lines.map((line) => ({ productId: line.product.id, quantity: line.quantity })),
+    lines: draft.lines.map((line) => ({
+      productId: line.product.id,
+      quantity: line.quantity,
+      ...(line.product.hasContainer ? { shellCount: line.shellCount ?? 0 } : {}),
+    })),
+    shipperId: draft.deliveryMode === 'DELIVERY' ? draft.shipperId || null : null,
     note: draft.note.trim(),
   }
 }

@@ -32,6 +32,11 @@ export interface DerivedReceivable extends ReceivableDetail {
 
 const dayKey = (iso: string): string => toVietnamDateKey(iso) ?? iso.slice(0, 10)
 
+/** Hạn nợ quản lý chọn khi xác nhận đơn (`yyyy-MM-dd`), ưu tiên hơn quy tắc cũ. */
+export function chosenDueDate(order: OrderDetail): string | null {
+  return order.debtDueDateChosen && order.debtDueDate ? dayKey(order.debtDueDate) : null
+}
+
 export function isReceivableOrder(order: OrderDetail): boolean {
   if (order.status === 'HUY' || !order.paymentConfirmedAt) return false
   return order.debtAmount > 0 || order.payments.some(isDebtPayment)
@@ -114,7 +119,7 @@ export function buildReceivables(source: ReceivableSource, today: string): Deriv
     if (customer.group === 'QUAN') {
       const termDays = customerById.get(customerId)?.paymentTermDays ?? 0
       for (const order of sorted) {
-        const dueDate = addDaysIso(dayKey(order.createdAt), termDays)
+        const dueDate = chosenDueDate(order) ?? addDaysIso(dayKey(order.createdAt), termDays)
         result.push(assemble(
           { id: `no-o:${order.id}`, kind: 'ORDER', label: `Đơn ${order.code}`, periodStart: null, dueDate, termDays },
           customer, [order], today,
@@ -136,13 +141,22 @@ export function buildReceivables(source: ReceivableSource, today: string): Deriv
       ))
       bucket = []
     }
-    for (const order of sorted) {
+    for (const order of sorted.filter((item) => chosenDueDate(item) === null)) {
       const created = dayKey(order.createdAt)
       if (bucket.length > 0 && created >= addDaysIso(periodStart, termDays)) flush()
       if (bucket.length === 0) periodStart = created
       bucket.push(order)
     }
     flush()
+    // Đơn đã có hạn do quản lý chọn là khoản nợ riêng theo đơn.
+    for (const order of sorted) {
+      const dueDate = chosenDueDate(order)
+      if (dueDate === null) continue
+      result.push(assemble(
+        { id: `no-o:${order.id}`, kind: 'ORDER', label: `Đơn ${order.code}`, periodStart: null, dueDate, termDays },
+        customer, [order], today,
+      ))
+    }
   }
   return result
 }

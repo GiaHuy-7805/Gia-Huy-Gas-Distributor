@@ -132,6 +132,7 @@ export function buildOrderLines(customer: Customer, products: readonly Product[]
     const size = product.hasContainer ? categoryToShellSize(product.category) : null
     return {
       id: `${orderId}-l${index + 1}`,
+      productId: product.id,
       productName: product.name,
       categoryName: product.category,
       quantity: spec.qty,
@@ -144,13 +145,20 @@ export function buildOrderLines(customer: Customer, products: readonly Product[]
   })
 }
 
+/** Số hóa đơn `YYYYMMDD-001`: một đơn một số, sinh khi tạo đơn. */
+export function nextInvoiceNumber(orders: readonly Pick<OrderDetail, 'invoiceNumber'>[], dateKey: string): string {
+  const prefix = `${dateKey.replaceAll('-', '')}-`
+  const used = orders.filter((order) => order.invoiceNumber.startsWith(prefix)).map((order) => Number(order.invoiceNumber.slice(prefix.length)))
+  return `${prefix}${String(Math.max(0, ...used) + 1).padStart(3, '0')}`
+}
+
 export function summarizeLines(lines: readonly OrderLine[]): string {
   const head = lines.slice(0, 2).map((line) => `${line.quantity} × ${line.productName}`).join(', ')
   return lines.length > 2 ? `${head} +${lines.length - 2} mặt hàng` : head
 }
 
 export function shellChargeOf(lines: readonly OrderLine[]): number {
-  return lines.reduce((sum, line) => sum + (line.shell ? line.shell.chargePerUnit * line.quantity : 0), 0)
+  return lines.reduce((sum, line) => sum + (line.shell ? line.shell.chargePerUnit * (line.shell.soldQuantity ?? line.quantity) : 0), 0)
 }
 
 export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): OrderDetail[] {
@@ -161,7 +169,6 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
   })).sort((a, b) => a.createdMs - b.createdMs)
 
   const perDaySeq = new Map<string, number>()
-  let invoiceSeq = 1200
   const orders: OrderDetail[] = []
 
   for (const { spec, createdMs } of timed) {
@@ -219,8 +226,9 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
       events.push({ id: `${id}-e-pay`, type: 'THANH_TOAN', at: confirmPaymentAt, actor: creator, description: collected > 0 ? `Xác nhận thu ${formatVnd(collected)} (Tiền mặt)` : 'Xác nhận chưa thu đồng nào, khách nợ toàn bộ' })
     }
 
+    const invoiceNumber = nextInvoiceNumber(orders, dateKey)
     const invoice = wasCompleted
-      ? { id: `inv-${id}`, number: `HD-2026-${String(++invoiceSeq).padStart(6, '0')}`, issuedAt: new Date(createdMs + 120 * MINUTE).toISOString() }
+      ? { id: `inv-${id}`, number: invoiceNumber, issuedAt: new Date(createdMs + 120 * MINUTE).toISOString() }
       : null
     if (invoice) events.push({ id: `${id}-e-done`, type: 'HOAN_THANH', at: invoice.issuedAt, actor: creator, description: `Hoàn thành đơn, phát hành hóa đơn chính thức ${invoice.number}` })
 
@@ -259,6 +267,8 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
       payments,
       debtDueDate: null,
       debtPeriodDays: null,
+      invoiceNumber,
+      revisions: [{ revision: 1, at: createdAt, by: creator, totalAmount: Math.max(0, goodsAmount + shellChargeAmount), lines }],
       invoice,
       cancellation,
       events,

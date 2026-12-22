@@ -1,12 +1,15 @@
 import { ApiError } from '../../../shared/api/ApiError'
-import { formatVnd, toVietnamDateKey } from '../../../shared/utils/format'
+import { formatVnd, toVietnamDateKey, getVietnamDateKey } from '../../../shared/utils/format'
 import { MOCK_SELLER_KEYS, MOCK_STAFF, findMockStaffById } from '../../../shared/mocks/mockDirectory'
 import { refreshOrderAmounts } from '../lib/orderAmounts'
-import { buildShellConfirmation } from '../lib/shellPricing'
-import { describeShellEvent } from '../mocks/mockOrders'
+import { buildShellConfirmation, shellQuantityOf } from '../lib/shellPricing'
+import { applyOrderStock, type OrderStockChange } from '../../inventory/mocks/inventoryMock'
+import { findShortages, planConfirmation, productOfLine, splitByShortage, type ConfirmPlan } from '../lib/confirmPlan'
+import { createDraftOrder, withShellCounts } from '../mocks/draftOrder'
+import { buildOrderLines, describeShellEvent, shellChargeOf, summarizeLines } from '../mocks/mockOrders'
 import { getOrderStore } from '../mocks/orderStore'
 import type {
-  AssignShipperInput, CancelOrderInput, ConfirmPaymentInput, ConfirmShellInput, Customer, DeliveryPersonRef, OrderDetail,
+  AssignShipperInput, CancelOrderInput, ConfirmOrderInput, CreateDraftOrderRequest, OrderLine, ConfirmPaymentInput, ConfirmShellInput, Customer, DeliveryPersonRef, OrderDetail,
   OrderEvent, OrderListQuery, OrderShellState, OrderSummary, OrderViewer, StaffRef,
 } from '../types'
 
@@ -38,7 +41,7 @@ function toSummary(order: OrderDetail): OrderSummary {
     totalAmount: order.totalAmount, paidAmount: order.paidAmount, debtAmount: order.debtAmount,
     storePayoutAmount: order.storePayoutAmount, storePayoutConfirmedAt: order.storePayoutConfirmedAt,
     seller: order.seller, shipper: order.shipper, fulfillment: order.fulfillment, status: order.status,
-    paymentStatus: order.paymentStatus, paymentConfirmedAt: order.paymentConfirmedAt,
+    paymentStatus: order.paymentStatus, paymentConfirmedAt: order.paymentConfirmedAt, supplementOf: order.supplementOf,
   }
 }
 
@@ -82,7 +85,8 @@ function requireViewer(viewer: OrderViewer): void {
 function findVisible(orderId: string, viewer: OrderViewer): OrderDetail {
   requireViewer(viewer)
   const order = getStore().find((item) => item.id === orderId)
-  if (!order) throw new ApiError({ status: 404, code: 'ORDER_NOT_FOUND', message: 'Không tìm thấy đơn hàng.' })
+  // Đơn hủy ẩn khỏi quản lý.
+  if (!order || (order.status === 'HUY' && !hasRole(viewer, 'ADMIN'))) throw new ApiError({ status: 404, code: 'ORDER_NOT_FOUND', message: 'Không tìm thấy đơn hàng.' })
   return order
 }
 
@@ -116,10 +120,32 @@ function requireDraft(order: OrderDetail, action: string): void {
   if (order.status !== 'NHAP') throw conflict('ORDER_NOT_DRAFT', `Chỉ đơn nháp mới ${action} được.`)
 }
 
-/** Số hóa đơn chính thức kế tiếp: lớn hơn mọi số đã cấp, nên không bao giờ trùng dù đơn hủy vẫn giữ hóa đơn. */
-function nextInvoiceNumber(): string {
-  const used = getStore().flatMap((item) => (item.invoice ? [Number.parseInt(item.invoice.number.split('-').pop() ?? '', 10)] : [])).filter(Number.isFinite)
-  return `HD-2026-${String(Math.max(1300, ...used) + 1).padStart(6, '0')}`
+/** Thêm revision khi tổng tiền đổi; lịch sử không bị ghi đè. */
+function withRevision(order: OrderDetail, total: number, actor: StaffRef, at: string): OrderDetail['revisions'] {
+  if (order.revisions.at(-1)?.totalAmount === total) return order.revisions
+  return [...order.revisions, { revision: order.revisions.length + 1, at, by: actor, totalAmount: total, lines: order.lines }]
+}
+
+/** Thay đổi tồn khi hoàn thành: xuất bình đầy, nhập vỏ khách trả/bán lại, xuất vỏ rỗng bán thêm. */
+function stockChangesOf(order: Pick<OrderDetail, 'lines' | 'shell'>): OrderStockChange[] {
+  const { products } = getOrderStore()
+  const changes = new Map<string, OrderStockChange>()
+  const add = (line: OrderLine | undefined, full: number, empty: number) => {
+    const product = line ? productOfLine(line, products) : undefined
+    if (!product) return
+    const change = changes.get(product.id) ?? { productId: product.id, fullDelta: 0, emptyDelta: 0 }
+    change.fullDelta += full
+    if (product.hasContainer) change.emptyDelta += empty
+    changes.set(product.id, change)
+  }
+  for (const line of order.lines) add(line, -line.quantity, 0)
+  for (const item of order.shell?.allocations ?? []) {
+    const line = order.lines.find((entry) => (item.lineId ? entry.id === item.lineId : entry.shell?.size === item.size))
+    const ordered = item.lineId ? (line?.quantity ?? 0) : order.lines.reduce((sum, entry) => sum + (entry.shell?.size === item.size ? entry.quantity : 0), 0)
+    add(line, 0, item.exchange - Math.max(0, item.buy - ordered))
+  }
+  for (const item of order.shell?.buybacks ?? []) add(order.lines.find((line) => line.shell?.size === item.size), 0, item.quantity)
+  return [...changes.values()]
 }
 
 const event = (order: OrderDetail, type: OrderEvent['type'], actor: StaffRef, at: string, description: string): OrderEvent => ({
@@ -133,7 +159,9 @@ export const mockOrderService = {
   async list(query: OrderListQuery, viewer: OrderViewer) {
     await delay()
     requireViewer(viewer)
-    const filtered = getStore().filter((order) => matches(order, query)).sort((a, b) => compare(a, b, query))
+    // Đơn hủy chỉ hiện khi chủ cửa hàng lọc "Đã hủy".
+    const showCancelled = hasRole(viewer, 'ADMIN') && query.status === 'HUY'
+    const filtered = getStore().filter((order) => (order.status !== 'HUY' || showCancelled) && matches(order, query)).sort((a, b) => compare(a, b, query))
     const start = (query.page - 1) * query.pageSize
     return { items: filtered.slice(start, start + query.pageSize).map(toSummary), total: filtered.length, page: query.page, pageSize: query.pageSize }
   },
@@ -209,6 +237,7 @@ export const mockOrderService = {
       ...order,
       shell: result.state,
       shellAdjustments: result.adjustments,
+      revisions: withRevision(order, Math.max(0, baseTotal + result.adjustments.filter((item) => item.kind === 'TRU_THU_MUA_VO').reduce((sum, item) => sum + item.amount, 0)), actor, now),
       events: [...order.events, event(order, 'XAC_NHAN_VO', actor, now, describeShellEvent(result.state.status, result.adjustments.reduce((sum, item) => sum + item.amount, 0)))],
     })
   },
@@ -287,7 +316,8 @@ export const mockOrderService = {
     const now = new Date().toISOString()
     const actor = actorOf(viewer)
     if (order.invoice) throw conflict('INVOICE_ALREADY_ISSUED', 'Đơn này đã có hóa đơn chính thức.')
-    const invoiceNumber = nextInvoiceNumber()
+    const invoiceNumber = order.invoiceNumber
+    applyOrderStock(order.code, stockChangesOf(order))
     return replace({
       ...order,
       status: 'HOAN_THANH',
@@ -296,11 +326,15 @@ export const mockOrderService = {
     })
   },
 
+  /** Chỉ "Xóa nháp". Đơn đã hoàn thành khóa hẳn. */
   async cancel(orderId: string, input: CancelOrderInput, viewer: OrderViewer) {
     await delay(500)
-    if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được hủy đơn.')
-    const order = findVisible(orderId, viewer)
-    requireDraft(order, 'hủy')
+    if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được xóa đơn nháp.')
+    requireViewer(viewer)
+    const order = getStore().find((item) => item.id === orderId)
+    if (!order) throw new ApiError({ status: 404, code: 'ORDER_NOT_FOUND', message: 'Không tìm thấy đơn hàng.' })
+    if (order.status === 'HUY') throw conflict('ORDER_ALREADY_CANCELLED', 'Đơn này đã được hủy.')
+    requireDraft(order, 'xóa')
     const reason = input.reason.trim()
     const now = new Date().toISOString()
     const actor = actorOf(viewer)
@@ -308,10 +342,127 @@ export const mockOrderService = {
       ...order,
       status: 'HUY',
       cancellation: { reason, cancelledAt: now, cancelledBy: actor, cancelledFrom: 'NHAP' },
-      events: [
-        ...order.events,
-        event(order, 'HUY', actor, now, reason ? `Hủy đơn nháp: ${reason}` : 'Hủy đơn nháp'),
-      ],
+      events: [...order.events, event(order, 'HUY', actor, now, reason ? `Xóa đơn nháp: ${reason}` : 'Xóa đơn nháp')],
     })
   },
+
+  /** Sửa đơn nháp. Giữ số hóa đơn; dòng cùng sản phẩm giữ giá đã chụp; vỏ phải xác nhận lại. */
+  async updateDraft(orderId: string, request: CreateDraftOrderRequest, viewer: OrderViewer) {
+    await delay(300)
+    const order = findVisible(orderId, viewer)
+    requireDraft(order, 'sửa')
+    if (order.paymentConfirmedAt) throw conflict('PAYMENT_ALREADY_CONFIRMED', 'Đơn đã xác nhận tiền nên không sửa được.')
+    const store = getOrderStore()
+    const customer = store.customers.find((item) => item.id === request.customerId)
+    if (!customer) throw invalid('Không tìm thấy khách hàng.')
+    if (request.lines.length === 0) throw invalid('Thêm ít nhất một sản phẩm.')
+    for (const line of request.lines) {
+      const product = store.products.find((item) => item.id === line.productId)
+      const count = line.shellCount ?? 0
+      if (!product) throw invalid('Không tìm thấy sản phẩm.')
+      if (!Number.isInteger(line.quantity) || line.quantity < 1 || !Number.isInteger(count) || count < 0) throw invalid('Số lượng không hợp lệ.')
+      if (line.quantity > product.stockFull) throw conflict('INSUFFICIENT_STOCK', `${product.name}: chỉ còn ${product.stockFull} ${product.unit}.`)
+    }
+    const shipper = requireShipper(request)
+    const fresh = buildOrderLines(customer, store.products, request.lines.map((line) => ({ product: line.productId, qty: line.quantity })), store.config.shellPricing, order.id, getVietnamDateKey())
+    const lines = withShellCounts(fresh.map((line) => {
+      const old = order.lines.find((item) => productOfLine(item, store.products)?.id === line.productId)
+      return old && customer.id === order.customer.id
+        ? { ...line, unitPrice: old.unitPrice, priceSource: old.priceSource, lineAmount: old.unitPrice * line.quantity, shell: old.shell ? { size: old.shell.size, chargePerUnit: old.shell.chargePerUnit } : null }
+        : line
+    }), request.lines)
+    const now = new Date().toISOString()
+    const actor = actorOf(viewer)
+    const goodsAmount = lines.reduce((sum, line) => sum + line.lineAmount - line.discountAmount, 0)
+    const shellChargeAmount = shellChargeOf(lines)
+    const shellQuantity = shellQuantityOf(lines)
+    const fulfillment = request.deliveryMode === 'DELIVERY' ? 'GIAO_TAN_NOI' as const : 'TAI_CUA_HANG' as const
+    const next: OrderDetail = {
+      ...order,
+      customer: { id: customer.id, name: customer.name, phone: customer.phone, group: customer.group },
+      customerAddress: customer.address ?? '',
+      lines, goodsAmount, shellChargeAmount, shellQuantity,
+      subtotalAmount: lines.reduce((sum, line) => sum + line.lineAmount, 0),
+      itemsSummary: summarizeLines(lines),
+      shell: shellQuantity > 0 ? { status: 'CHUA_XAC_NHAN', quantity: shellQuantity, confirmedAt: null, confirmedBy: null, allocations: [], borrowedQuantity: 0, buybacks: [] } : null,
+      shellAdjustments: [],
+      fulfillment,
+      shipper,
+      deliveryAddress: fulfillment === 'GIAO_TAN_NOI' ? (customer.address ?? null) : null,
+      note: request.note.trim() || undefined,
+      events: [...order.events, event(order, 'SUA_DON', actor, now, 'Sửa đơn nháp')],
+    }
+    return replace({ ...next, revisions: withRevision(next, goodsAmount + shellChargeAmount, actor, now) })
+  },
+
+  /** Hộp "Xác nhận": kiểm tra hết rồi mới ghi vỏ, tiền, tồn và hóa đơn trong một bước. */
+  async confirmOrder(orderId: string, input: ConfirmOrderInput, viewer: OrderViewer) {
+    await delay(400)
+    if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được xác nhận đơn.')
+    const order = findVisible(orderId, viewer)
+    requireDraft(order, 'xác nhận')
+    const store = getOrderStore()
+    const shortages = findShortages(order.lines, store.products)
+    if (shortages.length > 0 && !input.approveShortage) throw conflict('INSUFFICIENT_STOCK', 'Tồn kho không đủ. Cần duyệt giảm số lượng trước khi xác nhận.')
+    const { kept, rest } = splitByShortage(order.lines, shortages)
+    if (kept.length === 0) throw conflict('INSUFFICIENT_STOCK', 'Kho đã hết toàn bộ hàng của đơn này.')
+    const now = new Date().toISOString()
+    const actor = actorOf(viewer)
+    const result = planConfirmation(order, kept, input.shell, { pricing: store.config.shellPricing, now, by: actor })
+    if (!result.ok) throw invalid(result.message)
+    const plan: ConfirmPlan = result.plan
+    const paid = order.payments.reduce((sum, item) => sum + item.amount, 0)
+    if (paid > plan.total + plan.payout) throw conflict('SHELL_ADJUSTMENT_EXCEEDS_PAID', 'Tổng đơn thấp hơn số tiền đã thu.')
+    const already = order.paymentConfirmedAt !== null
+    const amount = already ? 0 : (input.amount ?? Number.NaN)
+    if (!Number.isInteger(amount) || amount < 0) throw invalid('Số tiền phải là số nguyên không âm.')
+    if (!already && amount > plan.total) throw invalid(`Không được vượt ${formatVnd(plan.total)}.`)
+    const owing = !already && amount < plan.total
+    const today = getVietnamDateKey()
+    if (owing && (!input.debtDueDate || !/^\d{4}-\d{2}-\d{2}$/.test(input.debtDueDate) || input.debtDueDate < today)) {
+      throw invalid('Chọn ngày hẹn thanh toán từ hôm nay trở đi.')
+    }
+    const payoutDue = plan.payout > 0 && order.storePayout?.confirmedAmount !== plan.payout
+    if (payoutDue && !input.payoutConfirmed) throw conflict('PAYOUT_NOT_CONFIRMED', `Xác nhận đã trả khách ${formatVnd(plan.payout)}.`)
+
+    // Từ đây mới ghi. Ghi tồn trước vì là bước duy nhất còn có thể bị từ chối.
+    applyOrderStock(order.code, stockChangesOf({ lines: plan.lines, shell: plan.shell }))
+    const supplement = rest.length > 0
+      ? createDraftOrder(store, {
+          customerId: order.customer.id, lines: [], prebuiltLines: rest, shipper: order.shipper, creator: actor,
+          deliveryMode: order.fulfillment === 'GIAO_TAN_NOI' ? 'DELIVERY' : 'PICKUP',
+          supplementOf: { orderId: order.id, invoiceNumber: order.invoiceNumber },
+        })
+      : null
+    const next: OrderDetail = {
+      ...order,
+      status: 'HOAN_THANH',
+      lines: plan.lines,
+      itemsSummary: summarizeLines(plan.lines),
+      shellQuantity: shellQuantityOf(plan.lines),
+      subtotalAmount: plan.lines.reduce((sum, line) => sum + line.lineAmount, 0),
+      goodsAmount: plan.goodsAmount,
+      shellChargeAmount: plan.shellChargeAmount,
+      shell: plan.shell,
+      shellAdjustments: plan.adjustments,
+      payments: amount > 0
+        ? [...order.payments, { id: `${order.id}-p${order.payments.length + 1}`, paidAt: now, amount, method: 'Tiền mặt', receivedBy: actor }]
+        : order.payments,
+      paymentConfirmedAt: order.paymentConfirmedAt ?? now,
+      storePayout: plan.payout > 0 ? { confirmedAmount: plan.payout, confirmedAt: now, confirmedBy: actor } : null,
+      debtDueDate: owing ? `${input.debtDueDate}T00:00:00+07:00` : order.debtDueDate,
+      debtDueDateChosen: owing || order.debtDueDateChosen,
+      invoice: { id: `inv-${order.id}`, number: order.invoiceNumber, issuedAt: now },
+      events: [...order.events, event(order, 'HOAN_THANH', actor, now, `Xác nhận đơn: thu ${formatVnd(paid + amount)}, hóa đơn chính thức ${order.invoiceNumber}`)],
+    }
+    return { order: replace({ ...next, revisions: withRevision(next, plan.total, actor, now) }), supplement }
+  },
+}
+
+/** Giao tận nơi bắt buộc có người giao đang làm việc; tại quầy không cần. */
+export function requireShipper(request: Pick<CreateDraftOrderRequest, 'deliveryMode' | 'shipperId'>): DeliveryPersonRef | null {
+  if (request.deliveryMode !== 'DELIVERY') return null
+  const person = getOrderStore().deliveryPeople.find((item) => item.id === request.shipperId && item.status === 'DANG_LAM')
+  if (!person) throw invalid('Giao tận nơi phải chọn người giao.', { shipperId: 'Chọn người giao.' })
+  return { id: person.id, fullName: person.fullName }
 }

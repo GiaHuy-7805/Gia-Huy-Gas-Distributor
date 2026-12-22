@@ -67,9 +67,22 @@ describe('kiểm tra form tạo đơn nháp', () => {
 })
 
 describe('payload tạo đơn mới', () => {
-  it('chỉ gồm khách, hàng/số lượng, nhận hàng, ghi chú; không có V1–V4, thanh toán, người giao, giá', () => {
-    const request = buildCreateRequest({ ...initialDraft, customer, lines: [line(gas12, 2)], deliveryMode: 'DELIVERY', note: ' giao sớm ' })
-    expect(request).toEqual({ customerId: 'c1', deliveryMode: 'DELIVERY', lines: [{ productId: 'p-gas12', quantity: 2 }], note: 'giao sớm' })
-    expect(JSON.stringify(request)).not.toMatch(/situation|V[1-4]|payment|shipper|price|total|credit/i)
+  it('gồm khách, hàng/số lượng, vỏ kèm theo, nhận hàng, người giao (chỉ khi giao) và ghi chú; không có V1–V4, thanh toán, giá', () => {
+    const request = buildCreateRequest({ ...initialDraft, customer, lines: [{ ...line(gas12, 2), shellCount: 1 }], deliveryMode: 'DELIVERY', shipperId: 'u-ship-tai', note: ' giao sớm ' })
+    expect(request).toEqual({ customerId: 'c1', deliveryMode: 'DELIVERY', lines: [{ productId: 'p-gas12', quantity: 2, shellCount: 1 }], note: 'giao sớm', shipperId: 'u-ship-tai' })
+    expect(JSON.stringify(request)).not.toMatch(/situation|V[1-4]|payment|price|total|credit/i)
+  })
+
+  it('tại quầy thì không gửi người giao; vỏ kèm theo mặc định 0', () => {
+    const request = buildCreateRequest({ ...initialDraft, customer, lines: [line(gas12, 2)], shipperId: 'u-ship-tai' })
+    expect(request.shipperId).toBeNull()
+    expect(request.lines[0]?.shellCount).toBe(0)
+  })
+
+  it('tiền vỏ trên bản xem trước chỉ tính cho số vỏ kèm theo', () => {
+    const preview = (shellCount?: number) => calculatePreview({ customer, lines: [{ ...line(gas12, 2), shellCount }], config, dateKey: '2026-12-22' })
+    expect(preview(0).shellChargeTotal).toBe(0)
+    expect(preview(1).shellChargeTotal).toBe(250_000)
+    expect(preview(undefined).shellChargeTotal).toBe(500_000)
   })
 })

@@ -8,13 +8,14 @@ interface OrderSummaryPanelProps {
   validation: ValidationResult
   submitting: boolean
   onSubmit: () => void
+  submitLabel: string
 }
 
 /**
  * Tổng tiền dự kiến của đơn nháp: tiền hàng + tiền vỏ cộng sẵn. Không có thanh toán, hạn mức nợ hay tình huống vỏ ở bước này:
  * thu tiền và xác nhận vỏ do quản lý làm ở Danh sách đơn sau khi người giao báo lại.
  */
-export function OrderSummaryPanel({ validation, submitting, onSubmit }: OrderSummaryPanelProps) {
+export function OrderSummaryPanel({ validation, submitting, onSubmit, submitLabel }: OrderSummaryPanelProps) {
   const issuesId = useId()
   const { preview, issues, canSubmit } = validation
   return (
@@ -33,7 +34,7 @@ export function OrderSummaryPanel({ validation, submitting, onSubmit }: OrderSum
           </div>
         </dl>
         <Alert variant="info" title="Đơn mới là đơn nháp">
-          Chưa thu tiền, chưa ghi công nợ, chưa phát hành hóa đơn chính thức. Quản lý xác nhận vỏ và tiền ở Danh sách đơn sau khi người giao báo lại.
+          Chưa thu tiền, chưa ghi công nợ, chưa phát hành hóa đơn chính thức. Bấm Xác nhận ở trang Đơn hàng sau khi người giao báo lại.
         </Alert>
         {!canSubmit && issues.length > 0 ? (
           <Alert variant="warning" title="Cần xử lý trước khi tạo đơn" id={issuesId}>
@@ -44,7 +45,7 @@ export function OrderSummaryPanel({ validation, submitting, onSubmit }: OrderSum
         ) : null}
         <Button type="button" size="lg" className="w-full" disabled={!canSubmit || submitting} aria-describedby={!canSubmit && issues.length > 0 ? issuesId : undefined} onClick={onSubmit}>
           {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <CheckCheck className="h-5 w-5" aria-hidden="true" />}
-          Tạo đơn nháp
+          {submitLabel}
         </Button>
       </CardContent>
     </Card>

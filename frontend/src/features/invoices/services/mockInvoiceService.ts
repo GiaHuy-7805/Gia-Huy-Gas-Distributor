@@ -123,6 +123,7 @@ export const mockInvoiceService: InvoiceService = {
     if (order.status === 'HUY') throw new ApiError({ status: 409, code: 'ORDER_CANCELLED', message: 'Đơn đã hủy nên không có hóa đơn.' })
     const provisional: ProvisionalInvoice = {
       kind: 'TAM_TINH',
+      number: order.invoiceNumber,
       order: { id: order.id, code: order.code, status: order.status },
       preparedAt: order.createdAt,
       store: DEMO_STORE,
