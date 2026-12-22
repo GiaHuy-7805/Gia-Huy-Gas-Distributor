@@ -190,7 +190,7 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
     const goodsAmount = lines.reduce((sum, line) => sum + line.lineAmount - line.discountAmount, 0)
     const shellChargeAmount = shellChargeOf(lines)
     const shellQuantity = shellQuantityOf(lines)
-    const wasCompleted = spec.status === 'HOAN_THANH' || spec.cancel?.from === 'HOAN_THANH'
+    const wasCompleted = spec.status === 'HOAN_THANH'
     const createdAt = new Date(createdMs).toISOString()
 
     const events: OrderEvent[] = [

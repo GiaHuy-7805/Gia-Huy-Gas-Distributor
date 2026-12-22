@@ -106,14 +106,14 @@ describe('chuỗi nghiệp vụ đơn quán: vỏ mượn, thu thiếu, hoàn th
     await expect(run(mockOrderService.confirmPayment(draft.id, { amount: 300_000 }, manager))).rejects.toMatchObject({ code: 'PAYMENT_ALREADY_CONFIRMED' })
     expect(dash().debts.totalAmount).toBe(base.debts.totalAmount + 510_000)
 
-    // Hoàn thành: doanh thu = tiền hàng 810.000đ, KHÔNG trừ phần còn nợ; tồn không đổi (OPEN QUESTION: chưa trừ tồn khi hoàn thành).
+    // Hoàn thành: doanh thu = tiền hàng 810.000đ, KHÔNG trừ phần còn nợ; tồn trừ 2 bình đầy (06-A: trừ tồn khi hoàn thành, vỏ mượn không về kho).
     await run(mockOrderService.complete(draft.id, manager))
     data = dash()
     expect(data.todayRevenue.amount).toBe(base.todayRevenue.amount + 810_000)
     expect(data.todayOrders.completed).toBe(base.todayOrders.completed + 1)
     expect(data.todayOrders.draft).toBe(base.todayOrders.draft)
     expect(data.debts.totalAmount).toBe(base.debts.totalAmount + 510_000)
-    expect(data.stock).toEqual(base.stock)
+    expect(data.stock).toEqual({ ...base.stock, fullCylinders: base.stock.fullCylinders - 2 })
 
     // Thử lại hoàn thành bị từ chối, không cộng doanh thu hai lần.
     await expect(run(mockOrderService.complete(draft.id, manager))).rejects.toMatchObject({ code: 'ORDER_NOT_DRAFT' })
@@ -141,12 +141,11 @@ describe('chuỗi nghiệp vụ đơn quán: vỏ mượn, thu thiếu, hoàn th
     await run(mockOrderService.returnShell(draft.id, 1, manager))
     expect(borrowedOf(dash(), 'c-quan-sau')).toBe(baseBorrowed)
 
-    // Hủy đơn đã hoàn thành: không còn là doanh thu và không còn là đơn hôm nay.
-    await run(mockOrderService.cancel(draft.id, { reason: 'Nhập nhầm khách, lập lại đơn khác' }, manager))
+    // 06-A: đơn đã hoàn thành khóa hẳn, không hủy được; doanh thu và tồn giữ nguyên.
+    await expect(run(mockOrderService.cancel(draft.id, { reason: 'Nhập nhầm khách, lập lại đơn khác' }, manager))).rejects.toMatchObject({ code: 'ORDER_NOT_DRAFT' })
     data = dash()
-    expect(data.todayRevenue.amount).toBe(base.todayRevenue.amount)
-    expect(data.todayOrders).toEqual(base.todayOrders)
-    expect(data.recentOrders.find((item) => item.orderId === draft.id)).toMatchObject({ status: 'HUY' })
+    expect(data.todayRevenue.amount).toBe(base.todayRevenue.amount + 810_000)
+    expect(data.recentOrders.find((item) => item.orderId === draft.id)).toMatchObject({ status: 'HOAN_THANH' })
   })
 
   it('hủy đơn đang nợ làm khoản nợ và vỏ mượn của đơn đó biến mất khỏi Dashboard', async () => {

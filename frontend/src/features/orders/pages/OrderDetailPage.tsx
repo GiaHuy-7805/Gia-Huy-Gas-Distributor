@@ -33,7 +33,7 @@ function CancellationBanner({ order }: { order: OrderDetail }) {
       <p className="font-semibold text-destructive">Đơn đã bị hủy</p>
       <p className="mt-1">{info.reason ? <>Lý do: {info.reason}</> : 'Không ghi lý do (đơn hủy khi còn ở trạng thái Mới).'}</p>
       <p className="mt-1 text-xs text-muted-foreground">
-        {info.cancelledBy.fullName} · {formatDateTime(info.cancelledAt)} · hủy khi đơn {info.cancelledFrom === 'HOAN_THANH' ? 'đã hoàn thành' : 'còn mới'}
+        {info.cancelledBy.fullName} · {formatDateTime(info.cancelledAt)} · hủy khi đơn còn mới
       </p>
     </div>
   )
