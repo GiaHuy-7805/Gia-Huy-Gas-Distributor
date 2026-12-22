@@ -26,7 +26,11 @@ INSERT INTO permissions (code, name, module) VALUES
     ('CUSTOMER_PRICE_READ',   'Xem giá thỏa thuận theo khách',                'price'),
     ('CUSTOMER_PRICE_WRITE',  'Đổi giá thỏa thuận theo khách',                'price'),
     ('CATALOG_READ',          'Xem thương hiệu, loại hàng, sản phẩm',         'catalog'),
-    ('CATALOG_WRITE',         'Sửa thương hiệu, loại hàng, sản phẩm',         'catalog'),
+    ('CATEGORY_WRITE',        'Tạo/sửa/xóa loại hàng và gán kho (ADMIN)',     'catalog'),
+    ('BRAND_WRITE',           'Tạo/sửa thương hiệu',                          'catalog'),
+    ('BRAND_DELETE',          'Xóa thương hiệu (ADMIN)',                      'catalog'),
+    ('PRODUCT_WRITE',         'Tạo/sửa sản phẩm',                             'catalog'),
+    ('PRODUCT_DELETE',        'Xóa sản phẩm (ADMIN)',                         'catalog'),
     ('CUSTOMER_READ',         'Xem khách hàng',                               'customer'),
     ('CUSTOMER_WRITE',        'Thêm, sửa thông tin khách hàng',               'customer'),
     ('CUSTOMER_DEBT_MODE_WRITE','Gán chế độ kỳ nợ THEO_KY (ADMIN)',          'customer'),
@@ -53,13 +57,13 @@ INSERT INTO permissions (code, name, module) VALUES
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.code = 'ADMIN';
 
--- MANAGER: không có USER_WRITE, SETTING_WRITE, STORE_PROFILE_WRITE, SHELL_PRICE_WRITE, PRICE_WRITE, AUDIT_READ
--- (xem open-questions.md #1 về PRICE_WRITE/CUSTOMER_PRICE_WRITE — tạm giữ nguyên như đã seed ở phiên trước)
+-- MANAGER: không có USER_WRITE, SETTING_WRITE, STORE_PROFILE_WRITE, SHELL_PRICE_WRITE, PRICE_WRITE,
+-- CATEGORY_WRITE, BRAND_DELETE, PRODUCT_DELETE, CUSTOMER_DEBT_MODE_WRITE, DELIVERY_PERSON_WRITE, AUDIT_READ
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
     'USER_READ','SETTING_READ','STORE_PROFILE_READ','SHELL_PRICE_READ',
     'PRICE_READ','CUSTOMER_PRICE_READ','CUSTOMER_PRICE_WRITE',
-    'CATALOG_READ','CATALOG_WRITE','CUSTOMER_READ','CUSTOMER_WRITE',
+    'CATALOG_READ','BRAND_WRITE','PRODUCT_WRITE','CUSTOMER_READ','CUSTOMER_WRITE',
     'INVENTORY_READ','INVENTORY_WRITE','SHELL_READ','SHELL_WRITE',
     'DELIVERY_PERSON_READ','DELIVERY_ASSIGN',
     'ORDER_READ','ORDER_WRITE','ORDER_CANCEL',
