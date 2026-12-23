@@ -1,7 +1,6 @@
 import { Banknote, CalendarClock, HandCoins, Search, SearchX, TriangleAlert, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { KpiCard } from '../../../shared/components/KpiCard'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Pagination } from '../../../shared/components/Pagination'
@@ -31,7 +30,7 @@ const STATUS_LABELS: Record<ReceivableStatusFilter, string> = {
   DA_THANH_TOAN: 'Đã thanh toán',
 }
 
-/** UC-12, UC-16, UC-17, UC-18 (WF-12). Bộ lọc và khoản đang xem nằm trong URL. */
+/** UC-12, UC-16, UC-17, UC-18. Bộ lọc và khoản đang xem nằm trong URL. */
 export function DebtsPage() {
   const actor = useActor()
   const capabilities = getDebtCapabilities(actor)
@@ -135,7 +134,6 @@ export function DebtsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Công nợ" description="Khách lẻ thu theo kỳ (gộp đơn), khách quán thu theo từng đơn. Hỗ trợ thanh toán một phần, chỉ tiền mặt." />
-      <DemoDataNotice>Công nợ được tính từ các đơn hàng demo trong bộ nhớ và chỉ phát sinh sau khi quản lý xác nhận tiền còn thiếu trên đơn. Tải lại trang sẽ trở về dữ liệu mẫu ban đầu.</DemoDataNotice>
 
       <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy={summary.status === 'loading'}>

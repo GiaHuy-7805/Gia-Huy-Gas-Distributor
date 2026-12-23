@@ -61,7 +61,7 @@ export function DebtTab({ group }: { group: CustomerGroup | 'ALL' }) {
         <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
           <div className="space-y-1.5">
             <CardTitle>Công nợ theo nhóm khách</CardTitle>
-            <CardDescription>Khách lẻ thu nợ theo kỳ, khách quán thu theo từng đơn (BR-11, BR-12).</CardDescription>
+            <CardDescription>Khách lẻ thu nợ theo kỳ, khách quán thu theo từng đơn.</CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" asChild><Link to={`${ROUTE_PATHS.customers}?${listParams.toString()}`}>Xem khách đang nợ</Link></Button>

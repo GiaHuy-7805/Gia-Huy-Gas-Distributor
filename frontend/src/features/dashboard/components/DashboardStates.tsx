@@ -1,20 +1,7 @@
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { ApiError, CLIENT_ERROR_CODES } from '../../../shared/api/ApiError'
 import { getErrorMessage } from '../../../shared/api/errors'
-import { Badge, Button, Card, CardContent } from '../../../shared/ui'
-
-/** Báo rõ số liệu trên trang là mô phỏng, không phải số liệu cửa hàng. */
-export function SimulatedDataNotice() {
-  return (
-    <div role="note" className="mb-6 flex items-start gap-3 rounded-lg border border-warning/40 bg-warning-soft/40 p-3 text-sm">
-      <Badge variant="warning" className="shrink-0">DEMO</Badge>
-      <p className="text-muted-foreground">
-        Mọi số liệu trên trang này là <strong className="text-foreground">dữ liệu mô phỏng</strong>, không phải số liệu của cửa hàng.
-        Backend chưa có API dashboard.
-      </p>
-    </div>
-  )
-}
+import { Button, Card, CardContent } from '../../../shared/ui'
 
 export function DashboardError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const notImplemented = error instanceof ApiError && error.code === CLIENT_ERROR_CODES.notImplemented

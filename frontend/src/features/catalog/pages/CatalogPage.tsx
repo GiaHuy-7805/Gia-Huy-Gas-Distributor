@@ -2,9 +2,8 @@ import { Plus, ShieldAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Popover } from '../../../shared/components/Popover'
-import { env } from '../../../shared/config/env'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
-import { Badge, buttonVariants, cn } from '../../../shared/ui'
+import { buttonVariants, cn } from '../../../shared/ui'
 import { RolePreviewSelect } from '../../auth/components/RolePreviewSelect'
 import { usePreviewUser } from '../../auth/usePreviewUser'
 import { CatalogFormDialog } from '../components/CatalogFormDialog'
@@ -25,7 +24,7 @@ const CREATE_OPTIONS = {
 type CreateKind = keyof typeof CREATE_OPTIONS
 
 /**
- * Khung của `/catalog/*` (WF-05, UC-03): tiêu đề, tab theo URL, tính quyền một lần rồi truyền xuống tab.
+ * Khung của `/catalog/*`: tiêu đề, tab theo URL, tính quyền một lần rồi truyền xuống tab.
  * Khi chưa có đăng nhập thật (B1) và đang chạy mock, cho chọn vai trò xem thử; đây KHÔNG phải đăng nhập giả.
  */
 export function CatalogPage() {
@@ -48,9 +47,8 @@ export function CatalogPage() {
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">Thương hiệu, loại hàng</h1>
-            {env.useMock ? <Badge variant="warning">Dữ liệu demo</Badge> : null}
           </div>
-          <p className="text-sm text-muted-foreground">UC-03 · Danh mục dùng khi tạo sản phẩm, nhập kho và theo dõi tồn.</p>
+          <p className="text-sm text-muted-foreground">Danh mục dùng khi tạo sản phẩm, nhập kho và theo dõi tồn.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

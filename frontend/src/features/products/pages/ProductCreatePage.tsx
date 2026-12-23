@@ -6,7 +6,6 @@ import { ROUTE_PATHS, productDetailPath } from '../../../shared/config/paths'
 import { Alert, Button } from '../../../shared/ui'
 import { getVietnamDateKey } from '../../../shared/utils/format'
 import { ProductForm } from '../components/ProductForm'
-import { ProductsDemoBanner } from '../components/ProductsDemoBanner'
 import { UnsavedChangesDialog } from '../components/UnsavedChangesDialog'
 import { useProductCapabilities } from '../hooks/useProductCapabilities'
 import { useProductCatalog } from '../hooks/useProductCatalog'
@@ -14,14 +13,14 @@ import { emptyProductForm, formToCreateInput, isFormDirty, validateProductForm }
 import { productService } from '../services/productService'
 import type { ProductFieldErrors, ProductFormValues } from '../types'
 
-/** Mức tồn tối thiểu rỗng + loại không có vỏ: giữ nguyên mặc định. Bật co_vo mặc định theo loại Gas (BR-02). */
+/** Mức tồn tối thiểu rỗng + loại không có vỏ: giữ nguyên mặc định. Bật co_vo mặc định theo loại Gas. */
 const focusFirstInvalid = () => {
   window.requestAnimationFrame(() => {
     document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus()
   })
 }
 
-/** WF-07 · Thêm sản phẩm (UC-04). Route: /products/new. */
+/** WF-07 · Thêm sản phẩm. Route: /products/new. */
 export function ProductCreatePage() {
   const navigate = useNavigate()
   const capabilities = useProductCapabilities()
@@ -90,7 +89,6 @@ export function ProductCreatePage() {
         <p className="text-sm text-muted-foreground">Mỗi sản phẩm là một mặt hàng riêng, không có biến thể hay SKU.</p>
       </header>
 
-      <ProductsDemoBanner />
 
       {!capabilities.canEdit ? (
         <Alert variant="destructive" title="Bạn không có quyền thêm sản phẩm">

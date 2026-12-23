@@ -13,7 +13,7 @@ interface PasswordFieldProps {
   disabled?: boolean
 }
 
-/** Ô mật khẩu có nút hiện/ẩn (WF-01) và lỗi hiện ngay dưới ô nhập (quy ước giao diện). */
+/** Ô mật khẩu có nút hiện/ẩn và lỗi hiện ngay dưới ô nhập (quy ước giao diện). */
 export function PasswordField({ id, label, value, onChange, autoComplete, error, hint, disabled }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false)
   const hintId = `${id}-hint`

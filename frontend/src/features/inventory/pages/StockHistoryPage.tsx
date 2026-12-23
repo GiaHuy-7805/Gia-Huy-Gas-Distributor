@@ -2,11 +2,10 @@ import { ChevronLeft, ChevronRight, History, RefreshCw, TriangleAlert, X } from 
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CLIENT_ERROR_CODES } from '../../../shared/api/ApiError'
-import { env } from '../../../shared/config/env'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
 import { FilterChip } from '../../../shared/components/FilterChip'
-import { Badge, Button, Card, CardContent, cn, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
+import { Button, Card, CardContent, cn, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
 import { formatDateString, isDateString, vietnamToday } from '../../../shared/utils/date'
 import { formatDateTime, formatQuantity } from '../../../shared/utils/format'
 import { useAuth } from '../../auth/useAuth'
@@ -62,7 +61,7 @@ function Reference({ movement }: { movement: StockMovement }) {
   return <span className="text-muted-foreground">—</span>
 }
 
-/** Lịch sử phát sinh kho (BR-03): chỉ đọc, mới nhất trước. Điều chỉnh luôn có lý do ở cột ghi chú. */
+/** Lịch sử phát sinh kho: chỉ đọc, mới nhất trước. Điều chỉnh luôn có lý do ở cột ghi chú. */
 export function StockHistoryPage() {
   const { user } = useAuth()
   const canWrite = canWriteInventory(user)
@@ -109,7 +108,6 @@ export function StockHistoryPage() {
           <h1 className="text-2xl font-bold tracking-tight">Lịch sử phát sinh kho</h1>
           <p className="mt-1 text-sm text-muted-foreground">Mọi thay đổi tồn là một dòng phát sinh: không sửa, không xóa.</p>
         </div>
-        {env.useMock ? <Badge variant="warning">Dữ liệu demo</Badge> : null}
       </header>
       <InventoryTabs canWrite={canWrite} />
 

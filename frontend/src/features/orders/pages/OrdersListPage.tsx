@@ -1,7 +1,6 @@
 import { PackageSearch, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { Pagination } from '../../../shared/components/Pagination'
 import { orderDetailPath } from '../../../shared/config/paths'
 import { Button, Card, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
@@ -116,7 +115,6 @@ export function OrdersListPage() {
         ) : null}
       </header>
 
-      <DemoDataNotice>Danh sách đơn dưới đây là dữ liệu mẫu; tạo, sửa, xác nhận và xóa nháp chỉ thay đổi trong phiên này và mất khi tải lại trang.</DemoDataNotice>
       {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}
 
       {!viewer ? (

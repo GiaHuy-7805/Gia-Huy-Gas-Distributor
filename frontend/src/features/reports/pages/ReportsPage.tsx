@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { ForbiddenPage } from '../../../shared/components/StatusPages'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui'
@@ -32,7 +31,7 @@ function parseFilter(params: URLSearchParams): ReportFilter {
   }
 }
 
-/** UC-20, UC-21, UC-23 (WF-14). Bộ lọc nằm trong URL nên các tab dùng chung và chia sẻ được. */
+/** UC-20, UC-21, UC-23. Bộ lọc nằm trong URL nên các tab dùng chung và chia sẻ được. */
 export function ReportsPage() {
   const capabilities = getReportCapabilities(useActor())
   const [params, setParams] = useSearchParams()
@@ -65,7 +64,6 @@ export function ReportsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Báo cáo" description="Doanh thu so với kỳ trước, tồn kho và công nợ. Chỉ ADMIN, MANAGER xem được." />
-      <DemoDataNotice scope="Báo cáo" />
 
       <ReportFilterBar
         filter={filter}

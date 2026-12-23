@@ -1,3 +1,4 @@
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import { ApiError } from '../../../shared/api/ApiError'
 import { getVietnamDateKey } from '../../../shared/utils/format'
 import { getCurrentPrice, getNextPrice, validateNewPrice } from '../lib/priceHistory'
@@ -17,7 +18,9 @@ const wait = () => new Promise<void>((resolve) => window.setTimeout(resolve, LAT
  * phải làm. Mock KHÔNG kiểm tra quyền vì không có token: quyền thật do backend thực thi.
  */
 export function createMockProductService(): ProductService {
-  const records: ProductRecord[] = buildSeedProducts()
+  const records: ProductRecord[] = SEED_SAMPLE_DATA
+    ? buildSeedProducts()
+    : buildSeedProducts().map((r) => ({ ...r, stock: { full: 0, empty: r.stock.empty === null ? null : 0 } }))
   let sequence = records.length
   let priceSequence = 1000
 

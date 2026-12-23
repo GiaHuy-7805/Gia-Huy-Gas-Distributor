@@ -123,7 +123,7 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
       <Card>
         <CardHeader>
           <CardTitle>Thông tin khách hàng</CardTitle>
-          <CardDescription>Hộ gia đình (LE) hoặc quán ăn (QUAN) quyết định cách tính giá và thu nợ (BR-06).</CardDescription>
+          <CardDescription>Hộ gia đình (LE) hoặc quán ăn (QUAN) quyết định cách tính giá và thu nợ.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {isCreate ? (
@@ -168,7 +168,7 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
       <Card>
         <CardHeader>
           <CardTitle>Công nợ</CardTitle>
-          <CardDescription>Hạn mức do chủ cửa hàng (ADMIN) thiết lập; kỳ thu nợ do ADMIN, MANAGER chỉnh (BR-10, BR-11).</CardDescription>
+          <CardDescription>Hạn mức do chủ cửa hàng (ADMIN) thiết lập; kỳ thu nợ do ADMIN, MANAGER chỉnh.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="flex items-center gap-3">
@@ -189,15 +189,15 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
 
           {values.allowCredit ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id={fieldId('creditLimit')} label="Hạn mức nợ" required error={errors.creditLimit} hint="Đơn làm tổng nợ vượt hạn mức sẽ bị chặn, trừ khi ADMIN/MANAGER duyệt (BR-10).">
+              <FormField id={fieldId('creditLimit')} label="Hạn mức nợ" required error={errors.creditLimit} hint="Đơn làm tổng nợ vượt hạn mức sẽ bị chặn, trừ khi ADMIN/MANAGER duyệt.">
                 {(a11y) => <MoneyInput {...a11y} value={values.creditLimit} onChange={(creditLimit) => patch({ creditLimit })} disabled={creditLocked} />}
               </FormField>
               {values.group === 'LE' ? (
-                <FormField id={fieldId('collectionPeriodDays')} label="Kỳ thu nợ" required error={errors.collectionPeriodDays} hint={`Thu gộp theo kỳ, tối đa ${MAX_COLLECTION_PERIOD_DAYS} ngày (BR-11).`}>
+                <FormField id={fieldId('collectionPeriodDays')} label="Kỳ thu nợ" required error={errors.collectionPeriodDays} hint={`Thu gộp theo kỳ, tối đa ${MAX_COLLECTION_PERIOD_DAYS} ngày.`}>
                   {(a11y) => <NumericInput {...a11y} value={values.collectionPeriodDays} onChange={(collectionPeriodDays) => patch({ collectionPeriodDays })} suffix="ngày" maxDigits={3} disabled={termsLocked} />}
                 </FormField>
               ) : (
-                <FormField id={fieldId('paymentDueDays')} label="Hạn thanh toán mỗi đơn" required error={errors.paymentDueDays} hint="Thu nợ theo từng đơn; số ngày tính từ ngày đơn (BR-12).">
+                <FormField id={fieldId('paymentDueDays')} label="Hạn thanh toán mỗi đơn" required error={errors.paymentDueDays} hint="Thu nợ theo từng đơn; số ngày tính từ ngày đơn.">
                   {(a11y) => <NumericInput {...a11y} value={values.paymentDueDays} onChange={(paymentDueDays) => patch({ paymentDueDays })} suffix="ngày" maxDigits={3} disabled={termsLocked} />}
                 </FormField>
               )}
@@ -281,12 +281,12 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
           <CardHeader>
             <CardTitle>Giá thỏa thuận</CardTitle>
             <CardDescription>
-              Theo từng sản phẩm, kèm hiệu lực. Giá còn hiệu lực được ưu tiên hơn giá mặc định; đơn đã tạo giữ nguyên giá cũ (BR-08, BR-09).
+              Theo từng sản phẩm, kèm hiệu lực. Giá còn hiệu lực được ưu tiên hơn giá mặc định; đơn đã tạo giữ nguyên giá cũ.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {!isCreate ? (
-              <p className="text-sm text-muted-foreground">Giá thỏa thuận được thêm hoặc kết thúc ở tab “Giá thỏa thuận” của trang chi tiết khách, để giữ lịch sử giá (BR-25).</p>
+              <p className="text-sm text-muted-foreground">Giá thỏa thuận được thêm hoặc kết thúc ở tab “Giá thỏa thuận” của trang chi tiết khách, để giữ lịch sử giá.</p>
             ) : !capabilities.canEditAgreedPrices ? (
               <p className="flex items-start gap-2 text-sm text-muted-foreground">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

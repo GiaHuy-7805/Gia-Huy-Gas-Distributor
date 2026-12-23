@@ -1,3 +1,4 @@
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import type { PageResult } from '../../../shared/api/types'
 import type {
   AuditActor,
@@ -95,7 +96,7 @@ const TEMPLATES: Template[] = [
 function buildEntries(): AuditLogEntry[] {
   const now = Date.now()
   const entries: AuditLogEntry[] = []
-  const COUNT = 87
+  const COUNT = SEED_SAMPLE_DATA ? 87 : 0
   for (let n = 0; n < COUNT; n += 1) {
     const template = TEMPLATES[(n * 5 + 3) % TEMPLATES.length]
     if (!template) continue

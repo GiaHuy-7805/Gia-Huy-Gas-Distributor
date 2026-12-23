@@ -1,3 +1,4 @@
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import { ApiError } from '../../../shared/api/ApiError'
 import { isDateString, vietnamMinutesSinceMidnight, vietnamToday } from '../../../shared/utils/date'
 import { getOrderStore, type OrderStore } from '../../orders/mocks/orderStore'
@@ -25,7 +26,7 @@ import type {
  * Tồn chỉ bị trừ khi HOÀN THÀNH đơn (`applyOrderStock`), cùng lúc cộng vỏ rỗng thu về. Đơn mẫu đã hoàn thành sẵn không ghi lùi.
  */
 
-const MOCK_ACTOR = 'Bạn (demo)'
+const MOCK_ACTOR = SEED_SAMPLE_DATA ? 'Bạn (demo)' : 'Bạn'
 const ADMIN = 'Quản trị viên'
 
 type NewMovement = Omit<StockMovement, 'id' | 'fullAfter' | 'emptyAfter' | 'productName' | 'unit' | 'hasShell'>
@@ -84,7 +85,8 @@ function append(ledger: Ledger, input: NewMovement): StockMovement | null {
 export function createLedger(store: OrderStore, now: Date = new Date()): Ledger {
   const ledger: Ledger = { store, movements: [], nextId: 1, processed: new Map() }
   const at = toIso(vietnamToday(now), 0)
-  for (const product of store.products) {
+  // Kho rỗng khi khởi động thật: không tạo dòng số dư đầu kỳ.
+  for (const product of SEED_SAMPLE_DATA ? store.products : []) {
     ledger.movements.push({
       id: `pk-${String(ledger.nextId).padStart(5, '0')}`,
       occurredAt: at,

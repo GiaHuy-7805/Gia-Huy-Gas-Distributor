@@ -38,10 +38,10 @@ export function InventoryTab() {
       <p className="text-sm text-muted-foreground">Tồn kho là số liệu tại thời điểm {formatDateTime(data.asOf)}; không phụ thuộc khoảng ngày và nhóm khách ở bộ lọc phía trên.</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi icon={PackageCheck} label="Bình gas đầy" value={formatQuantity(data.totalFullContainers)}>Tồn bán được của sản phẩm có vỏ</Kpi>
-        <Kpi icon={Container} label="Vỏ rỗng" value={formatQuantity(data.totalEmptyShells)}>Tách riêng khỏi bình đầy (BR-01)</Kpi>
+        <Kpi icon={Container} label="Vỏ rỗng" value={formatQuantity(data.totalEmptyShells)}>Tách riêng khỏi bình đầy</Kpi>
         <Kpi icon={PackageX} label="Hàng khác" value={`${data.otherItemCount} mặt hàng`}>Gạo, nước... không có vỏ</Kpi>
         <Kpi icon={TriangleAlert} label="Dưới mức tối thiểu" value={`${data.belowMinCount} mặt hàng`} tone={data.belowMinCount > 0 ? 'danger' : undefined}>
-          Mức tối thiểu do ADMIN cấu hình (BR-22)
+          Mức tối thiểu do ADMIN cấu hình
         </Kpi>
       </div>
 

@@ -29,7 +29,7 @@ interface PricesTabProps {
   onChanged: () => void
 }
 
-/** Giá thỏa thuận theo sản phẩm (BR-07, BR-25). Thêm mức mới kèm ngày áp dụng; không ghi đè, không xóa lịch sử. */
+/** Giá thỏa thuận theo sản phẩm. Thêm mức mới kèm ngày áp dụng; không ghi đè, không xóa lịch sử. */
 export function PricesTab({ customer, capabilities, onChanged }: PricesTabProps) {
   const today = todayIsoDate()
   const [addOpen, setAddOpen] = useState(false)
@@ -49,7 +49,7 @@ export function PricesTab({ customer, capabilities, onChanged }: PricesTabProps)
         <div className="space-y-1.5">
           <CardTitle>Giá thỏa thuận</CardTitle>
           <CardDescription>
-            Giá còn hiệu lực được ưu tiên hơn giá mặc định khi lập đơn (BR-08). Giá cũ giữ trong lịch sử; đơn đã tạo không bị ảnh hưởng (BR-09, BR-25).
+            Giá còn hiệu lực được ưu tiên hơn giá mặc định khi lập đơn. Giá cũ giữ trong lịch sử; đơn đã tạo không bị ảnh hưởng.
             {!capabilities.canEditAgreedPrices ? ' Chỉ chủ cửa hàng (ADMIN) được thêm hoặc kết thúc giá.' : ''}
           </CardDescription>
         </div>
@@ -215,7 +215,7 @@ function EndPriceDialog({ customerId, price, onClose, onSaved }: { customerId: s
       <div className="mb-3 text-sm">
         <p>
         Sau ngày hết hiệu lực, đơn mới của khách sẽ không dùng mức giá này (quay về giá mặc định nếu không có mức khác còn hiệu lực).
-        Đơn đã tạo giữ nguyên giá đã chụp (BR-09). Dòng giá được giữ lại trong lịch sử, không bị xóa.
+        Đơn đã tạo giữ nguyên giá đã chụp. Dòng giá được giữ lại trong lịch sử, không bị xóa.
       </p>
       </div>
       <FormField id="end-price-date" label="Hết hiệu lực vào ngày" required error={error ?? (invalid && price ? 'Ngày phải từ ngày bắt đầu trở đi.' : undefined)}>

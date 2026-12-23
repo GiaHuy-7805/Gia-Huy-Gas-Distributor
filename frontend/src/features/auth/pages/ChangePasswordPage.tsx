@@ -14,7 +14,7 @@ import { useAuth } from '../useAuth'
 
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' }
 
-/** Đổi mật khẩu (UC-01): bắt buộc khi `mustChangePassword`, hoặc tự nguyện. */
+/** Đổi mật khẩu: bắt buộc khi `mustChangePassword`, hoặc tự nguyện. */
 export function ChangePasswordPage() {
   const { user, changePassword, logout } = useAuth()
   const location = useLocation()

@@ -28,7 +28,7 @@ export function PriceHistoryCard({ product, canEditPrice, onSaved }: PriceHistor
         <div className="flex items-start justify-between gap-2">
           <div>
             <CardTitle className="flex items-center gap-2"><Tag className="h-4 w-4" aria-hidden="true" /> Giá mặc định</CardTitle>
-            <CardDescription>Đổi giá bằng cách đặt mức mới kèm ngày áp dụng (BR-25).</CardDescription>
+            <CardDescription>Đổi giá bằng cách đặt mức mới kèm ngày áp dụng.</CardDescription>
           </div>
         </div>
       </CardHeader>

@@ -11,7 +11,6 @@ import { DeleteProductDialog } from '../components/DeleteProductDialog'
 import { PriceHistoryCard } from '../components/PriceHistoryCard'
 import { ProductForm } from '../components/ProductForm'
 import { ProductStatusDialog } from '../components/ProductStatusDialog'
-import { ProductsDemoBanner } from '../components/ProductsDemoBanner'
 import { StockInfoCard } from '../components/StockInfoCard'
 import { UnsavedChangesDialog } from '../components/UnsavedChangesDialog'
 import { useProductCapabilities } from '../hooks/useProductCapabilities'
@@ -27,7 +26,7 @@ const focusFirstInvalid = () => {
   })
 }
 
-/** WF-07 · Chi tiết / sửa sản phẩm (UC-04). Route: /products/:productId. */
+/** WF-07 · Chi tiết / sửa sản phẩm. Route: /products/:productId. */
 export function ProductDetailPage() {
   const { productId = '' } = useParams()
   const capabilities = useProductCapabilities()
@@ -42,7 +41,6 @@ export function ProductDetailPage() {
           <Link to={ROUTE_PATHS.products}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Danh sách sản phẩm</Link>
         </Button>
       </div>
-      <ProductsDemoBanner />
       {!capabilities.canView ? (
         <Alert variant="destructive" title="Bạn không có quyền xem sản phẩm">
           <p>Vai trò hiện tại không được truy cập danh mục sản phẩm.</p>

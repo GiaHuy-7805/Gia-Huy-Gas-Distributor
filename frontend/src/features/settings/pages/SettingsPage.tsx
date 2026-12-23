@@ -1,9 +1,7 @@
 import { ShieldCheck } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { InlineNotice } from '../../../shared/components/InlineNotice'
 import { UnsavedChangesDialog } from '../../../shared/components/UnsavedChangesDialog'
-import { env } from '../../../shared/config/env'
 import { useUnsavedChangesGuard } from '../../../shared/hooks/useUnsavedChangesGuard'
 import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui'
 import { CatalogsTab } from '../components/CatalogsTab'
@@ -62,12 +60,6 @@ export function SettingsPage() {
         </div>
         <Badge variant="outline"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Chỉ ADMIN</Badge>
       </header>
-
-      {env.useMock ? (
-        <InlineNotice variant="warning" title="Đang xem dữ liệu demo">
-          Số liệu là giả định để xem giao diện. Thay đổi chỉ lưu trong bộ nhớ trình duyệt, không gửi lên máy chủ và không ghi nhật ký thật; tải lại trang sẽ về ban đầu.
-        </InlineNotice>
-      ) : null}
 
       <Tabs value={activeTab} onValueChange={changeTab}>
         <TabsList aria-label="Nhóm cài đặt">

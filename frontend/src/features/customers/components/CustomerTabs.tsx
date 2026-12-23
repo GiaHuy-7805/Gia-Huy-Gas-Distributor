@@ -28,7 +28,7 @@ function Section({ title, description, children }: { title: string; description?
   )
 }
 
-/** Lịch sử mua hàng. Chỉ đọc: đơn giá là snapshot lúc tạo đơn (BR-09), không có thao tác sửa giá. */
+/** Lịch sử mua hàng. Chỉ đọc: đơn giá là snapshot lúc tạo đơn, không có thao tác sửa giá. */
 export function OrdersTab({ customer }: { customer: CustomerDetail }) {
   return (
     <Section
@@ -36,7 +36,7 @@ export function OrdersTab({ customer }: { customer: CustomerDetail }) {
       description={
         <span className="inline-flex items-start gap-1.5">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Đơn giá trên mỗi đơn là giá đã chụp lại lúc tạo đơn (BR-09); đổi bảng giá hay giá thỏa thuận sau này không làm đổi đơn cũ. Danh sách lấy trực tiếp từ đơn hàng.
+          Đơn giá trên mỗi đơn là giá đã chụp lại lúc tạo đơn; đổi bảng giá hay giá thỏa thuận sau này không làm đổi đơn cũ. Danh sách lấy trực tiếp từ đơn hàng.
         </span>
       }
     >
@@ -101,8 +101,8 @@ export function DebtsTab({ customer }: { customer: CustomerDetail }) {
   const today = todayIsoDate()
   const periodNote =
     customer.group === 'LE'
-      ? `Khách LE: thu nợ theo kỳ${customer.credit.collectionPeriodDays ? ` (${customer.credit.collectionPeriodDays} ngày)` : ''}; các đơn nợ trong kỳ được gộp (BR-11).`
-      : `Khách QUAN: thu nợ theo từng đơn${customer.credit.paymentDueDays ? `, hạn ${customer.credit.paymentDueDays} ngày/đơn` : ''} (BR-12).`
+      ? `Khách LE: thu nợ theo kỳ${customer.credit.collectionPeriodDays ? ` (${customer.credit.collectionPeriodDays} ngày)` : ''}; các đơn nợ trong kỳ được gộp.`
+      : `Khách QUAN: thu nợ theo từng đơn${customer.credit.paymentDueDays ? `, hạn ${customer.credit.paymentDueDays} ngày/đơn` : ''}.`
 
   return (
     <Section title="Công nợ" description={periodNote}>

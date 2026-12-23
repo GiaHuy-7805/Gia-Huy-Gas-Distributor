@@ -59,7 +59,7 @@ function StatusPill({ status }: { status: CatalogStatus }) {
   return <Badge variant={status === 'ACTIVE' ? 'success' : 'secondary'}>{CATALOG_STATUS_LABELS[status]}</Badge>
 }
 
-/** Giao diện CRUD dùng chung cho thương hiệu và loại hàng (WF-05, UC-03, BR-01). */
+/** Giao diện CRUD dùng chung cho thương hiệu và loại hàng. */
 export function CatalogResourceView({ service, noun, hint, access, withWarehouse = false }: CatalogResourceViewProps) {
   const notify = useNotify()
   const [searchInput, setSearchInput] = useState('')

@@ -50,8 +50,8 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 }
 
 /**
- * Điều chỉnh kho (UC-08) là hành động nhạy cảm: bắt buộc lý do, xem trước tác động, rồi xác nhận ở bước riêng.
- * Không có ô "đặt tồn thành X": người dùng chỉ nhập lượng tăng/giảm, hệ thống ghi thành một dòng phát sinh (BR-03).
+ * Điều chỉnh kho là hành động nhạy cảm: bắt buộc lý do, xem trước tác động, rồi xác nhận ở bước riêng.
+ * Không có ô "đặt tồn thành X": người dùng chỉ nhập lượng tăng/giảm, hệ thống ghi thành một dòng phát sinh.
  */
 export function AdjustStockDialog({ item, onClose, onAdjusted }: AdjustStockDialogProps) {
   return (
@@ -216,7 +216,7 @@ function AdjustForm({ item, onClose, onAdjusted }: { item: InventoryItem; onClos
           )}
         </div>
         {item.hasShell && bucket === 'EMPTY' ? (
-          <p className="text-xs text-muted-foreground">Vỏ rỗng thường tăng nhờ bán (V1, V4) và thu hồi vỏ. Chỉ điều chỉnh tay khi kiểm kê thực tế lệch sổ.</p>
+          <p className="text-xs text-muted-foreground">Vỏ rỗng thường tăng nhờ bán và thu hồi vỏ. Chỉ điều chỉnh tay khi kiểm kê thực tế lệch sổ.</p>
         ) : null}
 
         <DialogFooter>

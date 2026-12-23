@@ -5,7 +5,7 @@ import { Alert, Card, CardContent, CardDescription, CardHeader, CardTitle } from
 import { formatQuantity } from '../../../shared/utils/format'
 import type { ProductDetail } from '../types'
 
-/** Tồn kho CHỈ ĐỌC. Nhập kho và điều chỉnh làm ở module Kho; tồn không sửa trực tiếp (BR-03). */
+/** Tồn kho CHỈ ĐỌC. Nhập kho và điều chỉnh làm ở module Kho; tồn không sửa trực tiếp. */
 export function StockInfoCard({ product }: { product: ProductDetail }) {
   const low = product.effectiveMinStock !== null && product.stock.full < product.effectiveMinStock
   return (
@@ -29,7 +29,7 @@ export function StockInfoCard({ product }: { product: ProductDetail }) {
         </dl>
         {low ? (
           <Alert variant="warning" title="Dưới mức tồn tối thiểu">
-            {product.hasContainer ? 'Bình đầy' : 'Tồn'} {formatQuantity(product.stock.full)} thấp hơn mức tối thiểu {formatQuantity(product.effectiveMinStock)}. Cân nhắc nhập hàng (BR-22).
+            {product.hasContainer ? 'Bình đầy' : 'Tồn'} {formatQuantity(product.stock.full)} thấp hơn mức tối thiểu {formatQuantity(product.effectiveMinStock)}. Cân nhắc nhập hàng.
           </Alert>
         ) : null}
         <p className="text-xs text-muted-foreground">

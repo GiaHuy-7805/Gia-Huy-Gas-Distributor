@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { TabList, TabPanel, type TabItem } from '../../../shared/ui'
 import { PreviewViewerSwitch } from '../../auth/preview/PreviewViewerSwitch'
 import { useCurrentViewer } from '../../auth/preview/useCurrentViewer'
@@ -34,7 +33,6 @@ export function CylindersPage() {
         </p>
       </header>
 
-      <DemoDataNotice>Dữ liệu vỏ dưới đây là dữ liệu demo; thao tác chỉ thay đổi trong phiên này và mất khi tải lại trang.</DemoDataNotice>
       {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}
 
       {!viewer || !user ? (

@@ -12,14 +12,14 @@ const PERIODS: readonly { id: DashboardPeriod; label: string; title: string }[] 
 ]
 
 interface RevenueChartProps {
-  /** `null`: đang tải. Chỉ các kỳ có trong đối tượng mới chọn được (BR-23). */
+  /** `null`: đang tải. Chỉ các kỳ có trong đối tượng mới chọn được. */
   revenue: Partial<Record<DashboardPeriod, RevenueSeries>> | null
 }
 
 const barHeight = (value: number, max: number) => (value <= 0 || max <= 0 ? '0%' : `${Math.max(2, Math.round((value / max) * 100))}%`)
 
 /**
- * Biểu đồ cột doanh thu theo ngày/tuần/tháng, mỗi mốc có cột "kỳ trước" để so sánh (BR-23).
+ * Biểu đồ cột doanh thu theo ngày/tuần/tháng, mỗi mốc có cột "kỳ trước" để so sánh.
  * Doanh thu ở đây là tiền hàng của đơn hoàn thành, không gồm tiền vỏ. Cột chỉ để nhìn; số liệu đầy đủ nằm trong bảng ẩn cho trình đọc màn hình.
  */
 export function RevenueChart({ revenue }: RevenueChartProps) {

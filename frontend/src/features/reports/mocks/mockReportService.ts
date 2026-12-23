@@ -1,3 +1,4 @@
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import { addDaysIso, todayIsoDate } from '../../../shared/utils/date'
 import { inventoryItemOf } from '../../inventory/stockItems'
 import { getOrderStore } from '../../orders/mocks/orderStore'
@@ -82,7 +83,7 @@ export function buildRevenueReport(orders: readonly OrderDetail[], filter: Param
       }
     }),
     generatedAt: now.toISOString(),
-    isDemo: true,
+    isDemo: SEED_SAMPLE_DATA,
   }
 }
 
@@ -105,7 +106,7 @@ export function buildInventoryReport(now: Date = new Date()): InventoryReport {
     belowMinCount: rows.filter((row) => row.belowMin).length,
     rows,
     asOf: now.toISOString(),
-    isDemo: true,
+    isDemo: SEED_SAMPLE_DATA,
   }
 }
 
@@ -156,7 +157,7 @@ export function buildDebtReport(orders: readonly OrderDetail[], group: CustomerG
     byGroup,
     topCustomers: [...perCustomer.values()].sort((a, b) => b.totalDebt - a.totalDebt || a.name.localeCompare(b.name, 'vi')).slice(0, 10),
     asOf: now.toISOString(),
-    isDemo: true,
+    isDemo: SEED_SAMPLE_DATA,
   }
 }
 

@@ -1,9 +1,8 @@
-import { CheckCircle2, FlaskConical, Info, Plus, RefreshCw, Search, ShieldAlert, TriangleAlert, Users, X } from 'lucide-react'
+import { CheckCircle2, Info, Plus, RefreshCw, Search, ShieldAlert, TriangleAlert, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { env } from '../../../shared/config/env'
 import {
-  Badge,
   Button,
   Card,
   Input,
@@ -140,12 +139,8 @@ export function UsersPage() {
           ) : null}
         </header>
 
-        {env.useMock ? (
-          <div role="note" className="flex flex-wrap items-center gap-3 rounded-lg border bg-warning-soft p-3 text-sm text-warning">
-            <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <p className="min-w-0 flex-1">
-              <strong>Dữ liệu demo (mock)</strong> — backend chưa có API người dùng; thay đổi chỉ nằm trong bộ nhớ và mất khi tải lại trang.
-            </p>
+        {env.useMock && viewer.isPreview ? (
+          <div className="flex flex-wrap items-center justify-end gap-3">
             {viewer.isPreview ? (
               <div className="flex items-center gap-2 text-foreground">
                 <span className="text-xs font-semibold">Xem thử với tư cách</span>
@@ -327,8 +322,8 @@ export function UsersPage() {
         )}
 
         <p className="text-xs text-muted-foreground">
-          Quyền thật do backend kiểm tra; giao diện chỉ ẩn/hiện thao tác cho gọn. Luôn phải còn ít nhất một chủ cửa hàng (ADMIN) đang hoạt động.
-          {' '}<Badge variant="outline" className="align-middle">WF-04a · UC-02, UC-26</Badge>
+          Luôn phải còn ít nhất một chủ cửa hàng (ADMIN) đang hoạt động.
+          
         </p>
       </div>
 

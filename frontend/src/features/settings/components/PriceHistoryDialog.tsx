@@ -13,7 +13,7 @@ const STATUS_BADGE: Record<PriceVersionStatus, { label: string; variant: 'succes
   SUPERSEDED: { label: 'Đã thay thế', variant: 'secondary' },
 }
 
-/** Lịch sử giá của một sản phẩm (BR-25). Chỉ đọc; mount mới cho mỗi lần mở. */
+/** Lịch sử giá của một sản phẩm. Chỉ đọc; mount mới cho mỗi lần mở. */
 export function PriceHistoryDialog({ row, onClose }: { row: ProductPriceRow; onClose: () => void }) {
   const { state, reload } = useLoadState(() => settingsService.getPriceHistory(row.productId))
 

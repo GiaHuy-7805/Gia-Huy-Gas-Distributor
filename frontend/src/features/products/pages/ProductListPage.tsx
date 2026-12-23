@@ -6,7 +6,6 @@ import { getErrorMessage } from '../../../shared/api/errors'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { Alert, Badge, Button, Card, CardContent } from '../../../shared/ui'
 import { ProductFilters } from '../components/ProductFilters'
-import { ProductsDemoBanner } from '../components/ProductsDemoBanner'
 import { ProductTable } from '../components/ProductTable'
 import { useProductCapabilities } from '../hooks/useProductCapabilities'
 import { useProductCatalog } from '../hooks/useProductCatalog'
@@ -19,7 +18,7 @@ type ListState =
   | { status: 'error'; message: string }
   | { status: 'ready'; result: ProductListResult }
 
-/** WF-06 · Danh sách sản phẩm (UC-04). Route: /products. Bộ lọc, sắp xếp, phân trang lưu trên URL. */
+/** WF-06 · Danh sách sản phẩm. Route: /products. Bộ lọc, sắp xếp, phân trang lưu trên URL. */
 export function ProductListPage() {
   const capabilities = useProductCapabilities()
   const catalog = useProductCatalog()
@@ -96,7 +95,6 @@ export function ProductListPage() {
         ) : null}
       </header>
 
-      <ProductsDemoBanner />
 
       {notice && !noticeDismissed ? (
         <Alert variant="success">

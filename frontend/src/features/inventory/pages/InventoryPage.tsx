@@ -1,9 +1,8 @@
 import { Boxes, Flame, PackageOpen, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { env } from '../../../shared/config/env'
 import { CLIENT_ERROR_CODES } from '../../../shared/api/ApiError'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
-import { Badge, Button, Card, CardContent, Input, Switch, Label, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
+import { Button, Card, CardContent, Input, Switch, Label, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
 import { formatQuantity } from '../../../shared/utils/format'
 import { useAuth } from '../../auth/useAuth'
 import { AdjustStockDialog } from '../components/AdjustStockDialog'
@@ -30,7 +29,7 @@ function Kpi({ icon: Icon, label, value, hint, danger = false }: { icon: typeof 
   )
 }
 
-/** UC-08, UC-20: tồn hiện tại (bình đầy / vỏ rỗng tách riêng) và cảnh báo dưới mức tối thiểu (BR-22). Chỉ xem; không sửa trực tiếp số tồn. */
+/** UC-08, UC-20: tồn hiện tại (bình đầy / vỏ rỗng tách riêng) và cảnh báo dưới mức tối thiểu. Chỉ xem; không sửa trực tiếp số tồn. */
 export function InventoryPage() {
   const { user } = useAuth()
   const canWrite = canWriteInventory(user)
@@ -53,7 +52,6 @@ export function InventoryPage() {
             <h1 className="text-2xl font-bold tracking-tight">Kho</h1>
             <p className="mt-1 text-sm text-muted-foreground">Tồn bình đầy, vỏ rỗng và hàng khác. Tồn thay đổi qua nhập kho, bán hàng, thu hồi vỏ và điều chỉnh, không sửa trực tiếp.</p>
           </div>
-          {env.useMock ? <Badge variant="warning">Dữ liệu demo</Badge> : null}
         </header>
         <InventoryTabs canWrite={canWrite} />
 

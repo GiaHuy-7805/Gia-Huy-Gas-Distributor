@@ -28,12 +28,12 @@ function mount(initial = '/settings') {
 const wait = { timeout: 3000 }
 
 describe('Settings QA', () => {
-  it('demo banner + store form load, dirty, validation, save', async () => {
+  it('không có khung nhắc demo + store form load, dirty, validation, save', async () => {
     const user = userEvent.setup()
     mount()
-    expect(await screen.findByText('Đang xem dữ liệu demo')).toBeTruthy()
     const name = (await screen.findByLabelText(/Tên cửa hàng/, undefined, wait)) as HTMLInputElement
     expect(name.value).toContain('Gas Gia Huy')
+    expect(screen.queryByText('Đang xem dữ liệu demo')).toBeNull()
     expect((screen.getByRole('button', { name: 'Lưu thay đổi' }) as HTMLButtonElement).disabled).toBe(true)
     await user.type(name, ' 2')
     expect(screen.getByText('Có thay đổi chưa lưu')).toBeTruthy()

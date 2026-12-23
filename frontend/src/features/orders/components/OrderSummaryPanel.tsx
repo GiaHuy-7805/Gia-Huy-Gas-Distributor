@@ -22,7 +22,6 @@ export function OrderSummaryPanel({ validation, submitting, onSubmit, submitLabe
     <Card className="xl:sticky xl:top-20">
       <CardHeader className="pb-3">
         <CardTitle>Tổng tiền dự kiến</CardTitle>
-        <p className="text-xs text-muted-foreground">Tạm tính để thao tác nhanh. Backend là nơi tính tiền cuối cùng (BR-21).</p>
       </CardHeader>
       <CardContent className="space-y-5">
         <dl className="space-y-2 text-sm" aria-label="Tổng tiền">

@@ -64,7 +64,7 @@ export function RevenueTab({ filter }: { filter: ReportFilter }) {
             <CardTitle>Doanh thu {GRANULARITY_LABELS[data.granularity].toLowerCase()}</CardTitle>
             <CardDescription>
               {formatDate(data.range.from)} – {formatDate(data.range.to)}, so với {formatDate(data.previousRange.from)} – {formatDate(data.previousRange.to)} (kỳ trước, cùng độ dài).
-              Doanh thu là tiền hàng của đơn hoàn thành, không gồm tiền vỏ, không trừ công nợ, không gồm đơn nháp và đơn hủy (BR-17).
+              Doanh thu là tiền hàng của đơn hoàn thành, không gồm tiền vỏ, không trừ công nợ, không gồm đơn nháp và đơn hủy.
             </CardDescription>
           </div>
           <ExportCsvButton

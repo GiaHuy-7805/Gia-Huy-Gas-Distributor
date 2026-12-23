@@ -105,7 +105,7 @@ function ParametersForm({ initial, onDirtyChange }: { initial: SystemParameters;
     <div>
       <div className="space-y-6">
         <InlineNotice variant="info">
-          Thay đổi thông số <strong>không làm đổi dữ liệu đã phát sinh</strong> (đơn, hóa đơn, nợ đã ghi); chỉ áp dụng cho giao dịch từ lúc lưu trở đi (BR-28).
+          Thay đổi thông số <strong>không làm đổi dữ liệu đã phát sinh</strong> (đơn, hóa đơn, nợ đã ghi); chỉ áp dụng cho giao dịch từ lúc lưu trở đi.
           Hạn mức nợ và kỳ thu nợ riêng của từng khách chỉnh ở trang Khách hàng.
         </InlineNotice>
 
@@ -157,7 +157,7 @@ function ParametersForm({ initial, onDirtyChange }: { initial: SystemParameters;
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted-foreground">Mỗi thay đổi được máy chủ ghi nhật ký gồm giá trị cũ, giá trị mới và người đổi (BR-27).</p>
+        <p className="mt-3 text-xs text-muted-foreground">Mỗi thay đổi được máy chủ ghi nhật ký gồm giá trị cũ, giá trị mới và người đổi.</p>
       </ConfirmDialog>
     </div>
   )
