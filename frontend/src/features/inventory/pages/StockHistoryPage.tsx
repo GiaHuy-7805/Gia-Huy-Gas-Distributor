@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight, History, RefreshCw, TriangleAlert, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CLIENT_ERROR_CODES } from '../../../shared/api/ApiError'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
 import { FilterChip } from '../../../shared/components/FilterChip'
@@ -106,7 +105,6 @@ export function StockHistoryPage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Lịch sử phát sinh kho</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Mọi thay đổi tồn là một dòng phát sinh: không sửa, không xóa.</p>
         </div>
       </header>
       <InventoryTabs canWrite={canWrite} />
@@ -148,7 +146,6 @@ export function StockHistoryPage() {
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive"><TriangleAlert className="h-6 w-6" aria-hidden="true" /></span>
             <h2 className="text-base font-semibold">Không tải được lịch sử</h2>
             <p className="max-w-lg text-sm text-muted-foreground">{state.message}</p>
-            {state.code === CLIENT_ERROR_CODES.notImplemented ? <p className="max-w-lg text-xs text-muted-foreground">Backend chưa có API kho. Đặt VITE_USE_MOCK=true trong .env.local để xem dữ liệu demo.</p> : null}
             <Button type="button" variant="outline" onClick={reload}><RefreshCw className="h-4 w-4" aria-hidden="true" /> Thử lại</Button>
           </CardContent>
         </Card>

@@ -1,9 +1,7 @@
-import { Info } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../features/auth/useAuth'
 import { Drawer } from '../../shared/components/Drawer'
-import { env } from '../../shared/config/env'
 import { useTheme } from '../../shared/theme/useTheme'
 import { cn } from '../../shared/ui'
 import { buildBreadcrumbs } from '../navigation'
@@ -93,15 +91,6 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader onOpenMenu={() => setDrawerOpen(true)} />
         <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-screen-2xl flex-1 p-4 focus:outline-none sm:p-6 lg:p-8">
-          {!env.enforceRouteGuard ? (
-            <div role="note" className="mb-4 flex items-start gap-3 rounded-lg border bg-info-soft p-3 text-sm text-info">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <p>
-                Route guard đang tắt (<code className="font-mono text-xs">VITE_ENFORCE_ROUTE_GUARD=false</code>): menu hiện đủ mọi mục
-                và trang mở được mà không cần đăng nhập. Chỉ dùng để xem khung khi phát triển.
-              </p>
-            </div>
-          ) : null}
           <Outlet />
         </main>
       </div>

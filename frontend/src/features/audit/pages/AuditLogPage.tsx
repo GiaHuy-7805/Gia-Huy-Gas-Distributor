@@ -158,9 +158,6 @@ export function AuditLogPage() {
             <h1 className="text-2xl font-bold tracking-tight">Nhật ký thao tác</h1>
             <Badge variant="secondary"><Lock className="h-3 w-3" aria-hidden="true" />Chỉ đọc</Badge>
           </div>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Ghi lại ai, lúc nào, giá trị cũ và mới của các thao tác thêm, sửa, hủy trên giá, kho, đơn, thanh toán, hạn mức nợ.
-          </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {canPreview ? <RolePreviewSelect value={previewRole} onChange={setPreviewRole} /> : null}

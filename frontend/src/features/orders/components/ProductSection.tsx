@@ -1,8 +1,8 @@
 import { PackageSearch, ShoppingBasket } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import { SearchPicker } from '../../../shared/components/SearchPicker'
 import { useAsyncSearch } from '../../../shared/hooks/useAsyncSearch'
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/ui'
+import { Badge, Card, CardContent, CardHeader, CardTitle } from '../../../shared/ui'
 import { formatVnd } from '../../../shared/utils/format'
 import { MAX_LINE_QUANTITY } from '../lib/calculator'
 import { PRODUCT_CATEGORY_LABELS } from '../lib/labels'
@@ -20,11 +20,13 @@ interface ProductSectionProps {
   onRemove: (key: string) => void
   onShellCount: (key: string, count: number) => void
   editing: boolean
+  error?: string
 }
 
 export function ProductSection({
-  customer, lines, preview, issues, onAdd, onQuantity, onRemove, onShellCount, editing,
+  customer, lines, preview, issues, onAdd, onQuantity, onRemove, onShellCount, editing, error: formError,
 }: ProductSectionProps) {
+  const errorId = useId()
   const [query, setQuery] = useState('')
   const search = useCallback((value: string) => orderService.searchProducts(value), [])
   const { results, loading, error } = useAsyncSearch(search, query, { enabled: customer !== null })
@@ -37,12 +39,12 @@ export function ProductSection({
     <Card>
       <CardHeader className="pb-3">
         <CardTitle>2. Hàng hóa</CardTitle>
-        <CardDescription>Tìm theo tên, mã, loại hoặc thương hiệu. Thêm cùng một mặt hàng sẽ tăng số lượng dòng đó.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <SearchPicker<Product>
           label="Tìm sản phẩm"
-          placeholder={customer ? 'Gõ tên, mã, loại, thương hiệu… (Enter để thêm)' : 'Chọn khách hàng trước để áp giá'}
+          errorId={formError ? errorId : undefined}
+          placeholder={customer ? 'Gõ tên, mã, loại, thương hiệu… (Enter để thêm)' : 'Chọn khách hàng trước'}
           query={query}
           onQueryChange={setQuery}
           results={available}
@@ -56,7 +58,6 @@ export function ProductSection({
           }}
           emptyMessage="Không có mặt hàng còn tồn phù hợp."
           footer={hiddenCount > 0 ? `Đã ẩn ${hiddenCount} mặt hàng hết tồn.` : undefined}
-          helperText={customer === null ? 'Giá phụ thuộc khách (giá thỏa thuận hoặc giá mặc định) nên cần chọn khách trước.' : undefined}
           renderItem={(item) => (
             <div className="flex items-center gap-3">
               <span className="min-w-0 flex-1">
@@ -75,6 +76,7 @@ export function ProductSection({
             </div>
           )}
         />
+        {formError ? <p id={errorId} role="alert" className="text-sm font-medium text-destructive">{formError}</p> : null}
 
         {lines.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-10 text-center">

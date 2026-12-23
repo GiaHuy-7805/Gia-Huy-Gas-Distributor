@@ -9,7 +9,6 @@ export function BrandsPage() {
     <CatalogResourceView
       service={brandService}
       noun="thương hiệu"
-      hint="Thương hiệu dùng để quản lý nhập hàng và theo dõi tồn kho. Khi nhận vỏ khách đưa, hệ thống không phân biệt thương hiệu."
       access={access}
     />
   )

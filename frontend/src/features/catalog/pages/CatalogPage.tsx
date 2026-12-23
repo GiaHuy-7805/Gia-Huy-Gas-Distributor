@@ -48,7 +48,6 @@ export function CatalogPage() {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">Thương hiệu, loại hàng</h1>
           </div>
-          <p className="text-sm text-muted-foreground">Danh mục dùng khi tạo sản phẩm, nhập kho và theo dõi tồn.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -105,8 +104,8 @@ export function CatalogPage() {
           <p className="font-semibold">Bạn không có quyền xem thương hiệu và loại hàng</p>
           <p className="max-w-md text-sm text-muted-foreground">
             {user === null
-              ? 'Chưa có phiên đăng nhập. Đăng nhập (bước B1) để xem danh mục theo quyền của tài khoản.'
-              : 'Tài khoản này không có quyền CATALOG_READ. Liên hệ chủ cửa hàng nếu cần cấp quyền.'}
+              ? 'Chưa có phiên đăng nhập.'
+              : 'Liên hệ chủ cửa hàng nếu cần cấp quyền.'}
           </p>
         </div>
       )}

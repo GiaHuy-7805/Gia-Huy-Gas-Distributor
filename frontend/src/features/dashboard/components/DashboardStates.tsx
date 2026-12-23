@@ -1,10 +1,8 @@
 import { RefreshCw, TriangleAlert } from 'lucide-react'
-import { ApiError, CLIENT_ERROR_CODES } from '../../../shared/api/ApiError'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { Button, Card, CardContent } from '../../../shared/ui'
 
 export function DashboardError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  const notImplemented = error instanceof ApiError && error.code === CLIENT_ERROR_CODES.notImplemented
   return (
     <Card role="alert">
       <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
@@ -14,9 +12,6 @@ export function DashboardError({ error, onRetry }: { error: unknown; onRetry: ()
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-semibold">Không tải được số liệu tổng quan</p>
           <p className="text-sm text-muted-foreground">{getErrorMessage(error)}</p>
-          {notImplemented ? (
-            <p className="text-sm text-muted-foreground">Backend chưa có API dashboard. Đặt <code className="font-mono text-xs">VITE_USE_MOCK=true</code> để xem dữ liệu mô phỏng.</p>
-          ) : null}
         </div>
         <Button type="button" variant="outline" onClick={onRetry}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" />

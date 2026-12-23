@@ -8,7 +8,7 @@ import { FormField } from '../../../shared/components/FormField'
 import { MoneyInput } from '../../../shared/components/MoneyInput'
 import { NumericInput } from '../../../shared/components/NumericInput'
 import { useToast } from '../../../shared/hooks/useToast'
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Switch, Textarea } from '../../../shared/ui'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Switch, Textarea } from '../../../shared/ui'
 import { todayIsoDate } from '../../../shared/utils/date'
 import type { CustomerCapabilities } from '../permissions'
 import {
@@ -123,7 +123,6 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
       <Card>
         <CardHeader>
           <CardTitle>Thông tin khách hàng</CardTitle>
-          <CardDescription>Hộ gia đình (LE) hoặc quán ăn (QUAN) quyết định cách tính giá và thu nợ.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {isCreate ? (
@@ -139,7 +138,6 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
             <div className="space-y-1">
               <p className="text-sm font-semibold">Nhóm khách</p>
               <p className="text-sm">{GROUP_LABELS[values.group]}</p>
-              <p className="text-xs text-muted-foreground">Chưa hỗ trợ đổi nhóm khách sau khi tạo: quy tắc nghiệp vụ cho việc này chưa được xác nhận.</p>
             </div>
           )}
 
@@ -168,7 +166,6 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
       <Card>
         <CardHeader>
           <CardTitle>Công nợ</CardTitle>
-          <CardDescription>Hạn mức do chủ cửa hàng (ADMIN) thiết lập; kỳ thu nợ do ADMIN, MANAGER chỉnh.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="flex items-center gap-3">
@@ -189,15 +186,15 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
 
           {values.allowCredit ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id={fieldId('creditLimit')} label="Hạn mức nợ" required error={errors.creditLimit} hint="Đơn làm tổng nợ vượt hạn mức sẽ bị chặn, trừ khi ADMIN/MANAGER duyệt.">
+              <FormField id={fieldId('creditLimit')} label="Hạn mức nợ" required error={errors.creditLimit}>
                 {(a11y) => <MoneyInput {...a11y} value={values.creditLimit} onChange={(creditLimit) => patch({ creditLimit })} disabled={creditLocked} />}
               </FormField>
               {values.group === 'LE' ? (
-                <FormField id={fieldId('collectionPeriodDays')} label="Kỳ thu nợ" required error={errors.collectionPeriodDays} hint={`Thu gộp theo kỳ, tối đa ${MAX_COLLECTION_PERIOD_DAYS} ngày.`}>
+                <FormField id={fieldId('collectionPeriodDays')} label="Kỳ thu nợ" required error={errors.collectionPeriodDays} hint={`Tối đa ${MAX_COLLECTION_PERIOD_DAYS} ngày.`}>
                   {(a11y) => <NumericInput {...a11y} value={values.collectionPeriodDays} onChange={(collectionPeriodDays) => patch({ collectionPeriodDays })} suffix="ngày" maxDigits={3} disabled={termsLocked} />}
                 </FormField>
               ) : (
-                <FormField id={fieldId('paymentDueDays')} label="Hạn thanh toán mỗi đơn" required error={errors.paymentDueDays} hint="Thu nợ theo từng đơn; số ngày tính từ ngày đơn.">
+                <FormField id={fieldId('paymentDueDays')} label="Hạn thanh toán mỗi đơn" required error={errors.paymentDueDays}>
                   {(a11y) => <NumericInput {...a11y} value={values.paymentDueDays} onChange={(paymentDueDays) => patch({ paymentDueDays })} suffix="ngày" maxDigits={3} disabled={termsLocked} />}
                 </FormField>
               )}
@@ -212,7 +209,6 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
         <Card>
           <CardHeader>
             <CardTitle>Vỏ bình của khách</CardTitle>
-            <CardDescription>Chỉ là thông tin khách khai báo khi tạo hồ sơ. Không nhập kho, không tạo nợ vỏ hay tiền cọc; vỏ của đơn chỉ được xác nhận bằng nút “Vỏ” trong Danh sách đơn.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <ChoiceGroup<ShellDeclarationStatus>
@@ -268,7 +264,6 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
               label={shell.condition === 'KHONG_DAT' ? 'Lý do không nhận vỏ' : 'Ghi chú về vỏ'}
               required={shell.condition === 'KHONG_DAT'}
               error={errors['shell.note']}
-              hint="Chủ sở hữu vỏ được ghi nhận là KHÁCH. Thương hiệu không phân biệt khi nhận vỏ."
             >
               {(a11y) => <Textarea {...a11y} rows={2} value={shell.note} maxLength={1000} onChange={(event) => patch({ shell: { ...shell, note: event.target.value } })} />}
             </FormField>
@@ -276,54 +271,40 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
         </Card>
       ) : null}
 
-      {values.group === 'QUAN' ? (
+      {values.group === 'QUAN' && isCreate && capabilities.canEditAgreedPrices ? (
         <Card>
           <CardHeader>
             <CardTitle>Giá thỏa thuận</CardTitle>
-            <CardDescription>
-              Theo từng sản phẩm, kèm hiệu lực. Giá còn hiệu lực được ưu tiên hơn giá mặc định; đơn đã tạo giữ nguyên giá cũ.
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {!isCreate ? (
-              <p className="text-sm text-muted-foreground">Giá thỏa thuận được thêm hoặc kết thúc ở tab “Giá thỏa thuận” của trang chi tiết khách, để giữ lịch sử giá.</p>
-            ) : !capabilities.canEditAgreedPrices ? (
-              <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                Chỉ chủ cửa hàng (ADMIN) đặt giá thỏa thuận. Có thể tạo khách trước, ADMIN bổ sung giá sau.
-              </p>
-            ) : (
-              <>
-                {values.agreedPrices.length === 0 ? <p className="text-sm text-muted-foreground">Chưa có giá thỏa thuận: khách dùng giá mặc định.</p> : null}
-                {values.agreedPrices.map((row, index) => (
-                  <div key={row.key} className="space-y-3 rounded-lg border p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold">Mức giá {index + 1}</p>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => patch({ agreedPrices: values.agreedPrices.filter((item) => item.key !== row.key) })}>
-                        <Trash2 className="h-4 w-4" aria-hidden="true" /> Bỏ dòng này
-                      </Button>
-                    </div>
-                    <AgreedPriceFields
-                      row={row}
-                      prefix={`prices.${index}`}
-                      errors={errors}
-                      products={products}
-                      onChange={(changes) => patch({ agreedPrices: values.agreedPrices.map((item) => (item.key === row.key ? { ...item, ...changes } : item)) })}
-                    />
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    rowCounter.current += 1
-                    patch({ agreedPrices: [...values.agreedPrices, emptyAgreedPriceRow(`row-${rowCounter.current}`, todayIsoDate())] })
-                  }}
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" /> Thêm mức giá
-                </Button>
-              </>
-            )}
+            {values.agreedPrices.length === 0 ? <p className="text-sm text-muted-foreground">Chưa có giá thỏa thuận: khách dùng giá mặc định.</p> : null}
+            {values.agreedPrices.map((row, index) => (
+              <div key={row.key} className="space-y-3 rounded-lg border p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">Mức giá {index + 1}</p>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => patch({ agreedPrices: values.agreedPrices.filter((item) => item.key !== row.key) })}>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" /> Bỏ dòng này
+                  </Button>
+                </div>
+                <AgreedPriceFields
+                  row={row}
+                  prefix={`prices.${index}`}
+                  errors={errors}
+                  products={products}
+                  onChange={(changes) => patch({ agreedPrices: values.agreedPrices.map((item) => (item.key === row.key ? { ...item, ...changes } : item)) })}
+                />
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                rowCounter.current += 1
+                patch({ agreedPrices: [...values.agreedPrices, emptyAgreedPriceRow(`row-${rowCounter.current}`, todayIsoDate())] })
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" /> Thêm mức giá
+            </Button>
           </CardContent>
         </Card>
       ) : null}

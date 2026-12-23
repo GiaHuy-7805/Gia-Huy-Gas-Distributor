@@ -94,7 +94,6 @@ export function RevenueChart({ revenue }: RevenueChartProps) {
             </div>
             <figcaption className="space-y-1 text-sm">
               <p><TrendText trend={series.latest} against={series.comparisonLabel} showAmount /></p>
-              <p className="text-xs text-muted-foreground">Doanh thu là tiền hàng của đơn hoàn thành, không gồm tiền vỏ và không trừ công nợ.</p>
             </figcaption>
             <table className="sr-only">
               <caption>{active.title}</caption>

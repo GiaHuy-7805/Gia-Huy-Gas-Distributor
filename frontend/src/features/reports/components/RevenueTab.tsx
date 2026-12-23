@@ -16,7 +16,6 @@ const GROUP_NAMES = { ALL: 'Tất cả nhóm', LE: 'Khách lẻ (LE)', QUAN: 'Kh
 
 function csvRows(report: RevenueReport) {
   return [
-    ...(report.isDemo ? [['DỮ LIỆU DEMO - không phải số liệu thực của cửa hàng']] : []),
     ['Báo cáo doanh thu'],
     ['Khoảng thời gian', `${formatDate(report.range.from)} - ${formatDate(report.range.to)}`],
     ['Kỳ trước', `${formatDate(report.previousRange.from)} - ${formatDate(report.previousRange.to)}`],
@@ -63,12 +62,11 @@ export function RevenueTab({ filter }: { filter: ReportFilter }) {
           <div className="space-y-1.5">
             <CardTitle>Doanh thu {GRANULARITY_LABELS[data.granularity].toLowerCase()}</CardTitle>
             <CardDescription>
-              {formatDate(data.range.from)} – {formatDate(data.range.to)}, so với {formatDate(data.previousRange.from)} – {formatDate(data.previousRange.to)} (kỳ trước, cùng độ dài).
-              Doanh thu là tiền hàng của đơn hoàn thành, không gồm tiền vỏ, không trừ công nợ, không gồm đơn nháp và đơn hủy.
+              {formatDate(data.range.from)} – {formatDate(data.range.to)}, so với {formatDate(data.previousRange.from)} – {formatDate(data.previousRange.to)}.
             </CardDescription>
           </div>
           <ExportCsvButton
-            fileName={`bao-cao-doanh-thu_${data.range.from}_${data.range.to}${data.isDemo ? '_demo' : ''}.csv`}
+            fileName={`bao-cao-doanh-thu_${data.range.from}_${data.range.to}.csv`}
             buildRows={() => csvRows(data)}
           />
         </CardHeader>

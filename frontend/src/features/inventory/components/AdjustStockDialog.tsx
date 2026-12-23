@@ -215,9 +215,6 @@ function AdjustForm({ item, onClose, onAdjusted }: { item: InventoryItem; onClos
             <p className="text-xs text-muted-foreground">Tối thiểu {MIN_REASON_LENGTH} ký tự. Lý do được lưu vào lịch sử phát sinh.</p>
           )}
         </div>
-        {item.hasShell && bucket === 'EMPTY' ? (
-          <p className="text-xs text-muted-foreground">Vỏ rỗng thường tăng nhờ bán và thu hồi vỏ. Chỉ điều chỉnh tay khi kiểm kê thực tế lệch sổ.</p>
-        ) : null}
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>

@@ -10,7 +10,6 @@ export function PreviewViewerSwitch({ previewKey }: { previewKey: string }) {
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <UserCog className="h-4 w-4 shrink-0" aria-hidden="true" />
         <Label htmlFor="preview-viewer" className="font-semibold text-foreground">Xem trước theo vai trò</Label>
-        <span className="hidden lg:inline">(demo, chưa phải đăng nhập thật)</span>
       </div>
       <Select value={previewKey} onValueChange={setPreviewViewerKey}>
         <SelectTrigger id="preview-viewer" className="h-9 sm:w-72">

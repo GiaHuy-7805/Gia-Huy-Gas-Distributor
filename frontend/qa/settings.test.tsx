@@ -148,8 +148,8 @@ describe('Settings QA', () => {
   it('prices: set new price keeps history, rejects past date and duplicate date', async () => {
     const user = userEvent.setup()
     mount('/settings?tab=prices')
-    await screen.findByText('Gas nhỏ (demo)', undefined, wait)
-    const row = screen.getByText('Gas nhỏ (demo)').closest('tr')!
+    await screen.findByText('Gas bình nhỏ', undefined, wait)
+    const row = screen.getByText('Gas bình nhỏ').closest('tr')!
     await user.click(within(row).getByRole('button', { name: /Đặt giá mới/ }))
     let dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Đặt giá mới' }))
@@ -162,8 +162,8 @@ describe('Settings QA', () => {
     expect(await within(dialog).findByText(/không được ở quá khứ/)).toBeTruthy()
     await user.clear(date); await user.type(date, '2027-02-01')
     await user.click(within(dialog).getByRole('button', { name: 'Đặt giá mới' }))
-    expect(await screen.findByText(/Đã đặt giá mới cho Gas nhỏ/, undefined, wait)).toBeTruthy()
-    const row2 = screen.getByText('Gas nhỏ (demo)').closest('tr')!
+    expect(await screen.findByText(/Đã đặt giá mới cho Gas bình nhỏ/, undefined, wait)).toBeTruthy()
+    const row2 = screen.getByText('Gas bình nhỏ').closest('tr')!
     expect(within(row2).getByText('210.000đ')).toBeTruthy()   // giá hiện tại không bị ghi đè
     expect(within(row2).getByText('230.000đ')).toBeTruthy()
     await user.click(within(row2).getByRole('button', { name: /Lịch sử giá/ }))

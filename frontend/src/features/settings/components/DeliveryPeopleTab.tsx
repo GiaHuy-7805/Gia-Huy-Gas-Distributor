@@ -67,10 +67,6 @@ export function DeliveryPeopleTab() {
 
   return (
     <div className="space-y-4">
-      <InlineNotice variant="info">
-        Người giao hàng chỉ là <strong>danh sách tên</strong> để quản lý phân công ở Danh sách đơn: không có tài khoản, mật khẩu hay quyền đăng nhập.
-        Người ngừng hoạt động không còn được chọn để gán cho đơn mới, nhưng tên vẫn hiện trong lịch sử các đơn đã giao trước đó.
-      </InlineNotice>
       {notice ? <InlineNotice variant="success">{notice}</InlineNotice> : null}
 
       <Card>

@@ -303,7 +303,7 @@ function buildAgreedPrice(input: AgreedPriceInput): AgreedPrice {
     startDate: input.startDate,
     endDate: input.endDate,
     createdAt: new Date().toISOString(),
-    createdBy: 'Người dùng demo',
+    createdBy: 'Người dùng',
   }
 }
 

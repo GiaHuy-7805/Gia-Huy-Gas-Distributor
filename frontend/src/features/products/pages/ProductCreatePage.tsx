@@ -86,7 +86,6 @@ export function ProductCreatePage() {
           <Link to={ROUTE_PATHS.products}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Danh sách sản phẩm</Link>
         </Button>
         <h1 className="text-2xl font-extrabold tracking-tight">Thêm sản phẩm</h1>
-        <p className="text-sm text-muted-foreground">Mỗi sản phẩm là một mặt hàng riêng, không có biến thể hay SKU.</p>
       </header>
 
 

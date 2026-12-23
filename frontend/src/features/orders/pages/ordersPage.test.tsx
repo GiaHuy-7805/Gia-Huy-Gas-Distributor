@@ -120,13 +120,29 @@ describe('Trang Đơn hàng: form tạo đơn', () => {
     const submit = screen.getByRole('button', { name: 'Tạo đơn nháp' }) as HTMLButtonElement
     expect(submit.disabled).toBe(false)
     await user.click(screen.getByLabelText(/Giao tận nơi/))
-    expect(submit.disabled).toBe(true)
-    await user.selectOptions(screen.getByLabelText(/Người giao/), 'u-ship-khoa')
-    expect(submit.disabled).toBe(false)
     const before = getOrderStore().orders.length
+    await user.click(submit)
+    expect(screen.getByText('Chọn người giao.')).toBeTruthy()
+    expect(screen.getByLabelText(/Người giao/).getAttribute('aria-invalid')).toBe('true')
+    expect(getOrderStore().orders.length).toBe(before)
+    await user.selectOptions(screen.getByLabelText(/Người giao/), 'u-ship-khoa')
+    expect(screen.queryByText('Chọn người giao.')).toBeNull()
     await user.click(submit)
     await waitFor(() => expect(getOrderStore().orders.length).toBe(before + 1), WAIT)
     expect(getOrderStore().orders.at(-1)?.shipper?.id).toBe('u-ship-khoa')
+  })
+
+  it('thiếu khách và hàng: bấm tạo đơn thì báo lỗi cạnh ô, không tạo đơn', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /Tạo đơn/ }, WAIT))
+    const submit = await screen.findByRole('button', { name: 'Tạo đơn nháp' }, WAIT)
+    expect(screen.queryByText('Chọn khách hàng.')).toBeNull()
+    const before = getOrderStore().orders.length
+    await user.click(submit)
+    expect(screen.getByText('Chọn khách hàng.')).toBeTruthy()
+    expect(screen.getByText('Thêm ít nhất một sản phẩm.')).toBeTruthy()
+    expect(getOrderStore().orders.length).toBe(before)
   })
 
   it('không thấy khách thì tạo khách mới ngay trong ô tìm và tiếp tục tạo đơn', async () => {

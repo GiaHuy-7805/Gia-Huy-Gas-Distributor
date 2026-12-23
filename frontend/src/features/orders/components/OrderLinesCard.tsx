@@ -1,5 +1,5 @@
 import { formatQuantity, formatVnd } from '../../../shared/utils/format'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
+import { Card, CardContent, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
 import { BUYBACK_CONDITION_LABELS, SHELL_SIZE_LABELS } from '../lib/shellPricing'
 import type { OrderDetail } from '../types'
 
@@ -22,7 +22,6 @@ export function OrderLinesCard({ order }: { order: OrderDetail }) {
     <Card>
       <CardHeader>
         <CardTitle>Hàng hóa</CardTitle>
-        <CardDescription>Đơn giá là giá đã chụp lúc tạo đơn; đổi bảng giá sau này không làm đổi đơn này.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 p-0">
         <Table className="min-w-[640px]">

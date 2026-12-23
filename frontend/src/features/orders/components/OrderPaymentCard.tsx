@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime, formatVnd } from '../../../shared/utils/format'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
+import { Card, CardContent, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
 import type { OrderDetail } from '../types'
 
 function debtPolicy(order: OrderDetail): string | null {
@@ -20,7 +20,6 @@ export function OrderPaymentCard({ order }: { order: OrderDetail }) {
           <CardTitle>Thanh toán và công nợ</CardTitle>
           {order.paymentStatus ? <StatusBadge status={order.paymentStatus} /> : null}
         </div>
-        <CardDescription>Tiền do hệ thống tính; màn hình này chỉ hiển thị.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <dl className="grid grid-cols-3 gap-3 text-sm">

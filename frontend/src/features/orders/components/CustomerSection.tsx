@@ -1,8 +1,8 @@
 import { Phone, Repeat2, UserRound } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { SearchPicker } from '../../../shared/components/SearchPicker'
 import { useAsyncSearch } from '../../../shared/hooks/useAsyncSearch'
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
 import { formatVnd } from '../../../shared/utils/format'
 import { QuickCustomerForm } from './QuickCustomerForm'
 import { orderService } from '../services/orderService'
@@ -12,23 +12,26 @@ interface CustomerSectionProps {
   customer: Customer | null
   onSelect: (customer: Customer) => void
   onClear: () => void
+  error?: string
 }
 
-export function CustomerSection({ customer, onSelect, onClear }: CustomerSectionProps) {
+export function CustomerSection({ customer, onSelect, onClear, error }: CustomerSectionProps) {
+  const id = useId()
+  const errorId = error && !customer ? id : undefined
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle>1. Khách hàng</CardTitle>
-        <CardDescription>Tìm theo mã, tên hoặc số điện thoại. Nhóm khách quyết định cách tính giá và thu nợ.</CardDescription>
       </CardHeader>
       <CardContent>
-        {customer ? <SelectedCustomer customer={customer} onClear={onClear} /> : <CustomerSearch onSelect={onSelect} />}
+        {customer ? <SelectedCustomer customer={customer} onClear={onClear} /> : <CustomerSearch onSelect={onSelect} errorId={errorId} />}
+        {errorId ? <p id={errorId} role="alert" className="mt-2 text-sm font-medium text-destructive">{error}</p> : null}
       </CardContent>
     </Card>
   )
 }
 
-function CustomerSearch({ onSelect }: { onSelect: (customer: Customer) => void }) {
+function CustomerSearch({ onSelect, errorId }: { onSelect: (customer: Customer) => void; errorId?: string }) {
   const [query, setQuery] = useState('')
   const search = useCallback((value: string) => orderService.searchCustomers(value), [])
   const { results, loading, error } = useAsyncSearch(search, query)
@@ -39,6 +42,7 @@ function CustomerSearch({ onSelect }: { onSelect: (customer: Customer) => void }
   return (
     <SearchPicker<Customer>
       label="Tìm khách hàng"
+      errorId={errorId}
       placeholder="Gõ mã KH, tên hoặc số điện thoại…"
       query={query}
       onQueryChange={setQuery}
@@ -53,7 +57,6 @@ function CustomerSearch({ onSelect }: { onSelect: (customer: Customer) => void }
           + Tạo khách mới
         </button>
       }
-      helperText={query.trim() === '' ? 'Bấm vào ô để xem khách gần đây.' : undefined}
       renderItem={(item) => (
         <div className="flex items-center gap-3">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">

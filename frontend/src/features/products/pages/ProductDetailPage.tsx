@@ -5,7 +5,7 @@ import { getErrorMessage, getFieldErrors } from '../../../shared/api/errors'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
 import { useToastHost } from '../../../shared/hooks/useToastHost'
-import { Alert, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
+import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
 import { getVietnamDateKey } from '../../../shared/utils/format'
 import { DeleteProductDialog } from '../components/DeleteProductDialog'
 import { PriceHistoryCard } from '../components/PriceHistoryCard'
@@ -188,13 +188,10 @@ function ProductDetailView({ initial, catalog, capabilities }: { initial: Produc
             <Card className="border-destructive/40">
               <CardHeader className="pb-3">
                 <CardTitle className="text-destructive">Vùng nguy hiểm</CardTitle>
-                <CardDescription>Ưu tiên “Ngừng kinh doanh” để giữ lịch sử. Xóa chỉ dành cho sản phẩm tạo nhầm.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {product.hasTransactions ? (
-                  <Alert variant="info" title="Không thể xóa sản phẩm đã có giao dịch">
-                    Sản phẩm đã xuất hiện trong đơn hàng hoặc kho; xóa sẽ làm mất lịch sử. Hãy dùng “Ngừng kinh doanh”.
-                  </Alert>
+                  <p className="text-sm text-muted-foreground">Đã có giao dịch nên không xóa được.</p>
                 ) : null}
                 <Button type="button" variant="destructive" disabled={!mayDelete} onClick={() => setDeleteOpen(true)}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" /> Xóa sản phẩm

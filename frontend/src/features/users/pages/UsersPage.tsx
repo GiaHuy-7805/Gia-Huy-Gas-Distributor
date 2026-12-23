@@ -1,4 +1,4 @@
-import { CheckCircle2, Info, Plus, RefreshCw, Search, ShieldAlert, TriangleAlert, Users, X } from 'lucide-react'
+import { CheckCircle2, Plus, RefreshCw, Search, ShieldAlert, TriangleAlert, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { env } from '../../../shared/config/env'
@@ -128,9 +128,6 @@ export function UsersPage() {
               <Users className="h-6 w-6 text-primary" aria-hidden="true" />
               Người dùng và nhân viên
             </h1>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              Hồ sơ nhân viên, vai trò và tài khoản đăng nhập. Nhân viên nghỉ việc được giữ lại để không mất lịch sử đơn, giao hàng, hóa đơn.
-            </p>
           </div>
           {viewer.canWrite ? (
             <Button onClick={() => setFormTarget({ staff: null })}>
@@ -159,13 +156,6 @@ export function UsersPage() {
           </div>
         ) : null}
 
-        {viewer.canRead && !viewer.canWrite ? (
-          <div role="note" className="flex items-start gap-3 rounded-lg border bg-info-soft p-3 text-sm text-info">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p>Bạn chỉ có quyền xem danh sách nhân viên. Thêm, sửa, đổi vai trò, khóa và cho nghỉ việc do chủ cửa hàng (ADMIN) thực hiện.</p>
-          </div>
-        ) : null}
-
         {!viewer.canRead ? (
           <Card className="flex flex-col items-center gap-3 p-10 text-center">
             <ShieldAlert className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
@@ -174,7 +164,7 @@ export function UsersPage() {
             </h2>
             <p className="max-w-md text-sm text-muted-foreground">
               {viewer.id === null
-                ? 'Đăng nhập thật sẽ được làm ở bước B1. Với VITE_USE_MOCK=true, chế độ xem thử sẽ hiện ở đây.'
+                ? 'Vui lòng đăng nhập để tiếp tục.'
                 : 'Tài khoản của bạn chưa được cấp quyền xem người dùng. Liên hệ chủ cửa hàng nếu cần.'}
             </p>
           </Card>

@@ -28,9 +28,6 @@ export function CylindersPage() {
     <div className="space-y-4">
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Vỏ bình</h1>
-        <p className="text-sm text-muted-foreground">
-          Theo dõi số vỏ khách đang mượn và tình trạng thu hồi.
-        </p>
       </header>
 
       {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}

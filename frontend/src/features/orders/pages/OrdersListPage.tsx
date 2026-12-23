@@ -106,9 +106,6 @@ export function OrdersListPage() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Đơn hàng</h1>
-          <p className="text-sm text-muted-foreground">
-            Tạo đơn, theo dõi và xác nhận đơn trong ngày.
-          </p>
         </div>
         {orderPolicy.canCreate(user) && !creating && !editId ? (
           <Button type="button" onClick={() => setSearchParams({ create: '1' })}><Plus className="h-4 w-4" aria-hidden="true" />Tạo đơn</Button>

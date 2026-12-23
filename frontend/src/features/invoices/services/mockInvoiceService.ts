@@ -12,7 +12,7 @@ import type { InvoiceService } from './invoiceService'
  */
 const DEMO_STORE: StoreInfo = {
   name: 'Gas Gia Huy',
-  address: '(Địa chỉ demo) Thị trấn Ea Drăng, Đắk Lắk',
+  address: 'Thị trấn Ea Drăng, Đắk Lắk',
   phone: '0900 000 000',
   taxCode: null,
   thankYouMessage: 'Cảm ơn quý khách đã tin dùng Gas Gia Huy. Hẹn gặp lại!',

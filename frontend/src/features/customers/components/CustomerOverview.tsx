@@ -109,7 +109,6 @@ export function CustomerOverview({ customer, capabilities }: { customer: Custome
                   ) : null}
                   {declaration.note ? <Row label="Ghi chú">{declaration.note}</Row> : null}
                 </dl>
-                <p className="text-xs text-muted-foreground">Đây chỉ là thông tin khách khai báo ban đầu; vỏ của đơn được xác nhận bằng nút “Vỏ” trong Danh sách đơn.</p>
               </CardContent>
             </Card>
           ) : null}

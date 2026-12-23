@@ -63,7 +63,7 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Báo cáo" description="Doanh thu so với kỳ trước, tồn kho và công nợ. Chỉ ADMIN, MANAGER xem được." />
+      <PageHeader title="Báo cáo" />
 
       <ReportFilterBar
         filter={filter}

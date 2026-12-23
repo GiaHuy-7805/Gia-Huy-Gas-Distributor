@@ -54,9 +54,6 @@ export function SettingsPage() {
         <div>
           <p className="text-xs text-muted-foreground">Quản trị / Cài đặt</p>
           <h1 className="text-2xl font-bold tracking-tight">Cài đặt</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Thông tin cửa hàng, bảng giá, danh sách người giao hàng và thông số vận hành. Mỗi thay đổi được máy chủ ghi nhật ký (giá trị cũ, mới, người đổi) theo BR-27.
-          </p>
         </div>
         <Badge variant="outline"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Chỉ ADMIN</Badge>
       </header>

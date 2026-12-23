@@ -133,7 +133,7 @@ export function DebtsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Công nợ" description="Khách lẻ thu theo kỳ (gộp đơn), khách quán thu theo từng đơn. Hỗ trợ thanh toán một phần, chỉ tiền mặt." />
+      <PageHeader title="Công nợ" />
 
       <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy={summary.status === 'loading'}>

@@ -8,7 +8,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   cn,
@@ -124,7 +123,6 @@ export function ReceiveStockPage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Nhập kho</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Ghi nhập hàng vào kho. Mỗi dòng tạo một phát sinh trong lịch sử.</p>
         </div>
       </header>
       <InventoryTabs canWrite={canWrite} />
@@ -166,7 +164,6 @@ export function ReceiveStockPage() {
           <Card>
             <CardHeader>
               <CardTitle>Thông tin phiếu nhập</CardTitle>
-              <CardDescription>Người thực hiện lấy từ tài khoản đăng nhập, không nhập tay.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-2">
@@ -192,7 +189,6 @@ export function ReceiveStockPage() {
           <Card>
             <CardHeader>
               <CardTitle>Hàng nhập</CardTitle>
-              <CardDescription>Với gas, số lượng là bình đầy nhập về. Vỏ rỗng không nhập ở đây: vỏ tăng khi bán và thu hồi vỏ.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {validation.formError && touched ? <p className="text-sm font-medium text-destructive">{validation.formError}</p> : null}

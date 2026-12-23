@@ -94,7 +94,7 @@ function CatalogsForm({ payload, onDirtyChange }: { payload: CatalogsPayload; on
   return (
     <div>
       <div className="space-y-6">
-        <SettingsSection title="Hình thức thanh toán" description="Hình thức thu tiền khi quản lý xác nhận tiền ở Danh sách đơn. Hiện chỉ thu tiền mặt; Chuyển khoản để giai đoạn sau. Hình thức đã dùng không xóa được; hãy tắt “Đang dùng” để giữ lịch sử.">
+        <SettingsSection title="Hình thức thanh toán">
           {errors.paymentMethods ? <InlineNotice variant="error" className="mb-4">{errors.paymentMethods}</InlineNotice> : null}
           <ul className="space-y-3">
             {draft.paymentMethods.map((method) => {
@@ -123,7 +123,7 @@ function CatalogsForm({ payload, onDirtyChange }: { payload: CatalogsPayload; on
           </Button>
         </SettingsSection>
 
-        <SettingsSection title="Nhóm khách" description="Hai nhóm cố định vì quy tắc giá và thu nợ phụ thuộc vào mã nhóm; chỉ chỉnh được phần mô tả.">
+        <SettingsSection title="Nhóm khách">
           <div className="space-y-4">
             {draft.customerGroups.map((group) => (
               <div key={group.code} className="space-y-2">
@@ -136,7 +136,7 @@ function CatalogsForm({ payload, onDirtyChange }: { payload: CatalogsPayload; on
           </div>
         </SettingsSection>
 
-        <SettingsSection title="Danh mục do trang khác quản lý" description="Chỉ xem ở đây để đối chiếu, không chỉnh trong Cài đặt.">
+        <SettingsSection title="Danh mục do trang khác quản lý">
           <div className="space-y-5">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">

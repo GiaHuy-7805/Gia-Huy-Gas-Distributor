@@ -86,7 +86,6 @@ export function ProductListPage() {
             Sản phẩm
             {result ? <Badge variant="secondary">{result.total} sản phẩm</Badge> : null}
           </h1>
-          <p className="text-sm text-muted-foreground">Danh mục hàng bán: loại, thương hiệu, cờ có vỏ, giá mặc định và mức tồn tối thiểu.</p>
         </div>
         {capabilities.canEdit ? (
           <Button asChild>
@@ -112,10 +111,6 @@ export function ProductListPage() {
         </Alert>
       ) : (
         <>
-          {!capabilities.canEdit ? (
-            <Alert variant="info">Bạn chỉ có quyền <strong>xem</strong> sản phẩm. Thêm, sửa và đặt giá do ADMIN hoặc MANAGER thực hiện.</Alert>
-          ) : null}
-
           {catalog.state.status === 'success' ? (
             <ProductFilters
               query={query}

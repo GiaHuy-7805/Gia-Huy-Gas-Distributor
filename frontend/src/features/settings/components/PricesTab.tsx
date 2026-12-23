@@ -30,10 +30,6 @@ export function PricesTab() {
 
   return (
     <div className="space-y-4">
-      <InlineNotice variant="info">
-        Đổi giá bằng cách đặt <strong>giá mới kèm ngày áp dụng</strong>; giá cũ được giữ trong lịch sử. Hóa đơn đã phát hành không bị ảnh hưởng.
-        Giá thỏa thuận theo từng khách chỉnh ở trang Khách hàng.
-      </InlineNotice>
       {notice ? <InlineNotice variant="success" onDismiss={() => setNotice(null)}>{notice}</InlineNotice> : null}
 
       <Card>

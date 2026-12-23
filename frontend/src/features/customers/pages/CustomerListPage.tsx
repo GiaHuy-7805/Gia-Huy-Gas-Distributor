@@ -147,7 +147,6 @@ export function CustomerListPage() {
     <div className="space-y-4">
       <PageHeader
         title="Khách hàng"
-        description="Công nợ, vỏ đang mượn và lịch sử đơn của từng khách. Khách mới được tạo khi lập đơn."
       />
 
       <Card>
