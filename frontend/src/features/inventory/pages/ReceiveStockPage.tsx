@@ -2,15 +2,12 @@ import { CheckCircle2, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
-import { env } from '../../../shared/config/env'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
 import {
-  Badge,
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   cn,
@@ -50,7 +47,7 @@ const productLabel = (item: InventoryItem) => `${item.name} · ${item.brand}`
 
 /**
  * UC-07 Nhập kho. Chỉ cộng bình đầy (hàng có vỏ) hoặc số lượng (hàng khác); KHÔNG có ô nhập vỏ rỗng,
- * vì vỏ rỗng tăng nhờ bán/thu hồi vỏ (BR-03, BR-02). Nguồn tài liệu chưa có trường giá nhập nên form không có ô này.
+ * vì vỏ rỗng tăng nhờ bán/thu hồi vỏ. Nguồn tài liệu chưa có trường giá nhập nên form không có ô này.
  */
 export function ReceiveStockPage() {
   const { user } = useAuth()
@@ -126,9 +123,7 @@ export function ReceiveStockPage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Nhập kho</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Ghi nhập hàng vào kho. Mỗi dòng tạo một phát sinh trong lịch sử.</p>
         </div>
-        {env.useMock ? <Badge variant="warning">Dữ liệu demo</Badge> : null}
       </header>
       <InventoryTabs canWrite={canWrite} />
 
@@ -169,7 +164,6 @@ export function ReceiveStockPage() {
           <Card>
             <CardHeader>
               <CardTitle>Thông tin phiếu nhập</CardTitle>
-              <CardDescription>Người thực hiện lấy từ tài khoản đăng nhập, không nhập tay.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-2">
@@ -195,7 +189,6 @@ export function ReceiveStockPage() {
           <Card>
             <CardHeader>
               <CardTitle>Hàng nhập</CardTitle>
-              <CardDescription>Với gas, số lượng là bình đầy nhập về. Vỏ rỗng không nhập ở đây: vỏ tăng khi bán (V1, V4) và thu hồi vỏ.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {validation.formError && touched ? <p className="text-sm font-medium text-destructive">{validation.formError}</p> : null}

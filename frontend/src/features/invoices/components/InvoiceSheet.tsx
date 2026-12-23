@@ -1,5 +1,4 @@
 import { createPortal } from 'react-dom'
-import { env } from '../../../shared/config/env'
 import { formatDateTime, formatQuantity, formatVnd } from '../../../shared/utils/format'
 import { SHELL_SIZE_LABELS } from '../../orders/lib/shellPricing'
 import type { OrderLine } from '../../orders/types'
@@ -8,7 +7,7 @@ import '../invoice-print.css'
 
 const shellLabel = (line: OrderLine) => (line.shell ? SHELL_SIZE_LABELS[line.shell.size] : null)
 
-/** Tờ hóa đơn bán hàng. Chỉ hiển thị số liệu backend trả về, không tự tính tiền (BR-21). */
+/** Tờ hóa đơn bán hàng. Chỉ hiển thị số liệu backend trả về, không tự tính tiền. */
 export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; paper: PaperSize }) {
   const provisional = invoice.kind === 'TAM_TINH'
   const orderCancelledAt = invoice.kind === 'CHINH_THUC' ? invoice.orderCancelledAt : null
@@ -105,7 +104,6 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
         <p className="thanks">{invoice.store.thankYouMessage}</p>
         {provisional ? <p className="legal">Hóa đơn TẠM TÍNH, chưa phải hóa đơn chính thức. Số tiền có thể đổi sau khi xác nhận vỏ và tiền.</p> : null}
         <p className="legal">Hóa đơn bán hàng nội bộ của cửa hàng, không phải hóa đơn điện tử hay chứng từ thuế do cơ quan thuế cấp mã.</p>
-        {env.useMock ? <p className="demo">DỮ LIỆU DEMO, KHÔNG PHẢI HÓA ĐƠN THẬT</p> : null}
       </footer>
     </article>
   )

@@ -62,7 +62,6 @@ export function ReminderPanel({ resource, onOpen, onShowAll }: ReminderPanelProp
         ))}
       </ul>
       {total > PREVIEW_COUNT ? <p className="mt-2 text-xs text-muted-foreground">Còn {total - PREVIEW_COUNT} khoản khác.</p> : null}
-      <p className="mt-2 text-xs text-muted-foreground">Nhắc trong ứng dụng, tạo mỗi ngày cho ADMIN, MANAGER (BR-14). Chưa gửi email hoặc SMS.</p>
     </section>
   )
 }

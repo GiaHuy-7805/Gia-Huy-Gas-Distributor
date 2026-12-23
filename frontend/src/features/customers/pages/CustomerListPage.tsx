@@ -1,7 +1,6 @@
 import { Search, SearchX, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Pagination } from '../../../shared/components/Pagination'
 import { EmptyState, ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
@@ -9,7 +8,6 @@ import { ForbiddenPage } from '../../../shared/components/StatusPages'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
 import {
-  Badge,
   Button,
   Card,
   Checkbox,
@@ -149,9 +147,7 @@ export function CustomerListPage() {
     <div className="space-y-4">
       <PageHeader
         title="Khách hàng"
-        description="Công nợ, vỏ đang mượn và lịch sử đơn của từng khách. Khách mới được tạo khi lập đơn."
       />
-      <DemoDataNotice scope="Danh sách khách hàng" />
 
       <Card>
         <div className="space-y-4 p-4">
@@ -268,7 +264,6 @@ export function CustomerListPage() {
                               {customer.name}
                             </Link>
                             {customer.status === 'NGUNG' ? <StatusBadge status={customer.status} /> : null}
-                            {customer.isDemo ? <Badge variant="warning">Demo</Badge> : null}
                           </div>
                           <p className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{formatPhone(customer.phone)}</p>
                         </TableCell>

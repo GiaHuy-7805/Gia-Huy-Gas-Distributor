@@ -44,7 +44,6 @@ export function DepositsTab({ viewer, canRefund, onStartRefund }: DepositsTabPro
             <p className="text-sm text-muted-foreground">Đang giữ của khách</p>
             <p className="text-2xl font-bold tabular-nums">{formatVnd(result.holdingAmount)} <span className="text-base font-medium text-muted-foreground">· {formatQuantity(result.holdingCount)} khoản</span></p>
           </div>
-          <p className="max-w-md text-sm text-muted-foreground">Tiền cọc là khoản phải hoàn cho khách, không tính vào doanh thu.</p>
         </Card>
       ) : null}
 

@@ -3,7 +3,7 @@ import { cn } from '../../../shared/ui'
 import { formatVnd } from '../../../shared/utils/format'
 import type { Delta } from '../types'
 
-/** Chênh lệch so với kỳ trước (BR-23): số tiền và phần trăm, kèm mũi tên và dấu (không chỉ dựa vào màu). */
+/** Chênh lệch so với kỳ trước: số tiền và phần trăm, kèm mũi tên và dấu (không chỉ dựa vào màu). */
 export function DeltaBadge({ delta, money = true }: { delta: Delta; money?: boolean }) {
   const direction = delta.amount > 0 ? 'up' : delta.amount < 0 ? 'down' : 'flat'
   const Icon = direction === 'up' ? TrendingUp : direction === 'down' ? TrendingDown : Minus

@@ -7,7 +7,7 @@ import { FormField } from '../../../shared/components/FormField'
 import { EmptyState, ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
 import { useToast } from '../../../shared/hooks/useToast'
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
 import { todayIsoDate } from '../../../shared/utils/date'
 import { formatDate, formatVnd } from '../../../shared/utils/format'
 import type { CustomerCapabilities } from '../permissions'
@@ -29,7 +29,7 @@ interface PricesTabProps {
   onChanged: () => void
 }
 
-/** Giá thỏa thuận theo sản phẩm (BR-07, BR-25). Thêm mức mới kèm ngày áp dụng; không ghi đè, không xóa lịch sử. */
+/** Giá thỏa thuận theo sản phẩm. Thêm mức mới kèm ngày áp dụng; không ghi đè, không xóa lịch sử. */
 export function PricesTab({ customer, capabilities, onChanged }: PricesTabProps) {
   const today = todayIsoDate()
   const [addOpen, setAddOpen] = useState(false)
@@ -38,7 +38,7 @@ export function PricesTab({ customer, capabilities, onChanged }: PricesTabProps)
   if (customer.group === 'LE') {
     return (
       <Card>
-        <EmptyState icon={Tag} title="Khách lẻ dùng giá mặc định" description="Giá thỏa thuận chỉ dành cho khách quán (QUAN) theo BR-06." />
+        <EmptyState icon={Tag} title="Khách lẻ dùng giá mặc định" />
       </Card>
     )
   }
@@ -48,10 +48,6 @@ export function PricesTab({ customer, capabilities, onChanged }: PricesTabProps)
       <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
         <div className="space-y-1.5">
           <CardTitle>Giá thỏa thuận</CardTitle>
-          <CardDescription>
-            Giá còn hiệu lực được ưu tiên hơn giá mặc định khi lập đơn (BR-08). Giá cũ giữ trong lịch sử; đơn đã tạo không bị ảnh hưởng (BR-09, BR-25).
-            {!capabilities.canEditAgreedPrices ? ' Chỉ chủ cửa hàng (ADMIN) được thêm hoặc kết thúc giá.' : ''}
-          </CardDescription>
         </div>
         {capabilities.canEditAgreedPrices ? (
           <Button onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" /> Thêm mức giá</Button>
@@ -215,7 +211,7 @@ function EndPriceDialog({ customerId, price, onClose, onSaved }: { customerId: s
       <div className="mb-3 text-sm">
         <p>
         Sau ngày hết hiệu lực, đơn mới của khách sẽ không dùng mức giá này (quay về giá mặc định nếu không có mức khác còn hiệu lực).
-        Đơn đã tạo giữ nguyên giá đã chụp (BR-09). Dòng giá được giữ lại trong lịch sử, không bị xóa.
+        Đơn đã tạo giữ nguyên giá đã chụp. Dòng giá được giữ lại trong lịch sử, không bị xóa.
       </p>
       </div>
       <FormField id="end-price-date" label="Hết hiệu lực vào ngày" required error={error ?? (invalid && price ? 'Ngày phải từ ngày bắt đầu trở đi.' : undefined)}>

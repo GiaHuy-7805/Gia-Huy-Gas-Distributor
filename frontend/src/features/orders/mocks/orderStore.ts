@@ -1,3 +1,4 @@
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import type { Customer, DeliveryPerson, OrderConfig, OrderDetail, Product } from '../types'
 import { buildMockOrders } from './mockOrders'
 import { buildSeedConfig, buildSeedCustomers, buildSeedDeliveryPeople, buildSeedProducts } from './orderMockData'
@@ -7,7 +8,7 @@ import { buildSeedConfig, buildSeedCustomers, buildSeedDeliveryPeople, buildSeed
  * và một cho Danh sách/Chi tiết đơn (khách, sản phẩm, người giao riêng, mã khác nhau). Nay cả hai cùng đọc và ghi
  * vào đây, nên đơn vừa tạo hiện ngay trong Danh sách đơn, và khách/sản phẩm/người giao là cùng một danh sách.
  *
- * Dữ liệu nằm trong bộ nhớ: tải lại trang là về dữ liệu mẫu ban đầu.
+ * Dữ liệu nằm trong bộ nhớ: tải lại trang là mất dữ liệu đã nhập. Danh mục hàng và người giao được giữ để lên đơn được.
  */
 export interface OrderStore {
   config: OrderConfig
@@ -24,10 +25,12 @@ let store: OrderStore | null = null
 
 function build(): OrderStore {
   const config = buildSeedConfig()
-  const products = buildSeedProducts()
-  const customers = buildSeedCustomers()
+  const products = SEED_SAMPLE_DATA
+    ? buildSeedProducts()
+    : buildSeedProducts().map((product) => ({ ...product, stockFull: 0, stockEmpty: 0 }))
+  const customers = SEED_SAMPLE_DATA ? buildSeedCustomers() : []
   const deliveryPeople = buildSeedDeliveryPeople()
-  const orders = buildMockOrders({ customers, products, deliveryPeople, pricing: config.shellPricing })
+  const orders = SEED_SAMPLE_DATA ? buildMockOrders({ customers, products, deliveryPeople, pricing: config.shellPricing }) : []
   return { config, products, customers, deliveryPeople, orders, sequence: 0 }
 }
 

@@ -36,7 +36,7 @@ describe('UsersPage với phiên đăng nhập thật (không dùng ô xem thử
     await screen.findByText('Lê Thị C', {}, WAIT)
     expect(screen.queryByRole('button', { name: /Thêm nhân viên/ })).toBeNull()
     expect(screen.queryByText('Thao tác')).toBeNull()
-    expect(screen.getByText(/chỉ có quyền xem/)).toBeTruthy()
+    expect(screen.queryByText(/chỉ có quyền xem/)).toBeNull()
   })
 
   it('không có USER_READ: không tải dữ liệu, báo không có quyền', async () => {

@@ -48,7 +48,6 @@ export function ReceivableTable({ items, selectedId, canCollect, loading, onSele
                   <StatusBadge status={item.group} />
                   <span>{item.label}</span>
                   {item.kind === 'PERIOD' ? <Badge variant="secondary">{item.orderCount} đơn gộp</Badge> : null}
-                  {item.isDemo ? <Badge variant="warning">Demo</Badge> : null}
                 </p>
               </TableCell>
               <TableCell className="whitespace-nowrap">{formatDate(item.dueDate)}</TableCell>

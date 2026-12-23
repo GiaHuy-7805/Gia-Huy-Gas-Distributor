@@ -12,7 +12,7 @@ import { toDateKey } from '../utils/dates'
 import { viewAllLink } from '../utils/viewAllLink'
 
 /**
- * Dashboard DUY NHẤT, dùng chung cho ADMIN và MANAGER (WF-03): KPI, biểu đồ doanh thu, cảnh báo tồn, nợ, vỏ, đơn gần đây.
+ * Dashboard DUY NHẤT, dùng chung cho ADMIN và MANAGER: KPI, biểu đồ doanh thu, cảnh báo tồn, nợ, vỏ, đơn gần đây.
  * Mọi số liệu dẫn xuất từ đơn thật. Từng khối còn kiểm tra permission riêng.
  */
 export function ManagementView({ data, user }: { data: ManagementDashboard | null; user: AuthUser | null }) {

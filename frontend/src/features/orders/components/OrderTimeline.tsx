@@ -5,7 +5,7 @@ import type { OrderEvent, OrderEventType } from '../types'
 
 /**
  * Chỉ các sự kiện có trong nghiệp vụ: tạo đơn nháp, phân công người giao, xác nhận vỏ, xác nhận tiền, hoàn thành, hủy.
- * Không có mốc "đang giao/đã giao" vì giao hàng không phải trạng thái đơn (BR-15, BR-16).
+ * Không có mốc "đang giao/đã giao" vì giao hàng không phải trạng thái đơn.
  */
 const EVENT_STYLE: Record<OrderEventType, { icon: LucideIcon; tone: string }> = {
   TAO_DON: { icon: FilePlus2, tone: 'bg-status-new/10 text-status-new' },

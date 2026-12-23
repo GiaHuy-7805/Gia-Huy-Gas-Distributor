@@ -1,13 +1,7 @@
 import { describeShellEffect } from '../shellEffects'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/ui'
+import { Card, CardContent, CardHeader, CardTitle } from '../../../shared/ui'
 import type { OrderDetail } from '../types'
 import { ShellStatusBadge } from './ShellStatusBadge'
-
-function stateNote(order: OrderDetail): string {
-  if (order.status === 'NHAP') return 'Đơn nháp: quản lý xác nhận vỏ sau khi người giao về báo lại.'
-  if (order.status === 'HOAN_THANH') return 'Đã ghi nhận khi hoàn thành đơn.'
-  return 'Chưa từng ghi nhận vì đơn bị hủy trước khi hoàn thành.'
-}
 
 export function OrderShellCard({ order }: { order: OrderDetail }) {
   const shell = order.shell
@@ -16,7 +10,6 @@ export function OrderShellCard({ order }: { order: OrderDetail }) {
     <Card>
       <CardHeader>
         <CardTitle>Vỏ bình</CardTitle>
-        <CardDescription>{stateNote(order)}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">

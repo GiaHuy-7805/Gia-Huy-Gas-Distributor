@@ -1,7 +1,6 @@
 import { PackageSearch, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { Pagination } from '../../../shared/components/Pagination'
 import { orderDetailPath } from '../../../shared/config/paths'
 import { Button, Card, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
@@ -107,16 +106,12 @@ export function OrdersListPage() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Đơn hàng</h1>
-          <p className="text-sm text-muted-foreground">
-            Tạo đơn, theo dõi và xác nhận đơn trong ngày.
-          </p>
         </div>
         {orderPolicy.canCreate(user) && !creating && !editId ? (
           <Button type="button" onClick={() => setSearchParams({ create: '1' })}><Plus className="h-4 w-4" aria-hidden="true" />Tạo đơn</Button>
         ) : null}
       </header>
 
-      <DemoDataNotice>Danh sách đơn dưới đây là dữ liệu mẫu; tạo, sửa, xác nhận và xóa nháp chỉ thay đổi trong phiên này và mất khi tải lại trang.</DemoDataNotice>
       {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}
 
       {!viewer ? (

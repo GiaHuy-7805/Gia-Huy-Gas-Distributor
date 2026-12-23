@@ -3,7 +3,7 @@ import { useRef, type FormEvent } from 'react'
 import { FormField } from '../../../shared/components/FormField'
 import { MoneyInput } from '../../../shared/components/MoneyInput'
 import {
-  Alert, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Select, SelectContent, SelectItem,
+  Alert, Button, Card, CardContent, CardHeader, CardTitle, Input, Select, SelectContent, SelectItem,
   SelectTrigger, SelectValue, StatusBadge, Switch, Textarea,
 } from '../../../shared/ui'
 import { getVietnamDateKey } from '../../../shared/utils/format'
@@ -22,7 +22,7 @@ interface ProductFormProps {
   readOnly: boolean
   /** Sản phẩm đã có giao dịch: khóa mã để giữ lịch sử. */
   lockCode: boolean
-  /** Sản phẩm đã có giao dịch: khóa cờ `co_vo` vì sẽ làm sai lịch sử tồn bình đầy/vỏ rỗng (BR-03). */
+  /** Sản phẩm đã có giao dịch: khóa cờ `co_vo` vì sẽ làm sai lịch sử tồn bình đầy/vỏ rỗng. */
   lockContainer: boolean
   saving: boolean
   dirty: boolean
@@ -50,13 +50,11 @@ export function ProductForm({
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} aria-label={mode === 'create' ? 'Thêm sản phẩm' : 'Thông tin sản phẩm'} className="space-y-4">
       {formError ? <Alert variant="destructive" title="Chưa lưu được sản phẩm">{formError}</Alert> : null}
-      {readOnly ? <Alert variant="info">Bạn chỉ có quyền <strong>xem</strong> thông tin sản phẩm.</Alert> : null}
 
       <fieldset disabled={readOnly || saving} className="min-w-0 space-y-4 border-0 p-0">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle>Thông tin chung</CardTitle>
-            <CardDescription>Mỗi sản phẩm thuộc đúng một loại hàng và một thương hiệu (BR-01). Không có biến thể hay SKU riêng.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <FormField label="Mã sản phẩm" required error={errors.code} hint={lockCode ? <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Đã có giao dịch nên không đổi được mã.</span> : 'Chữ, số, dấu chấm, gạch dưới hoặc gạch ngang. Mã phải duy nhất.'}>
@@ -123,33 +121,16 @@ export function ProductForm({
         <Card>
           <CardHeader className="pb-3">
             <CardTitle>Vỏ bình và tồn kho</CardTitle>
-            <CardDescription>Cờ <code className="font-mono text-xs">co_vo</code> quyết định cách theo dõi tồn (BR-02, BR-03).</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-start gap-3">
-              <Switch id="product-has-container" checked={values.hasContainer} disabled={lockContainer} onCheckedChange={(checked) => onChange({ hasContainer: checked })} aria-describedby="product-container-help" />
+              <Switch id="product-has-container" checked={values.hasContainer} disabled={lockContainer} onCheckedChange={(checked) => onChange({ hasContainer: checked })} aria-describedby={lockContainer ? 'product-container-help' : undefined} />
               <div className="min-w-0 space-y-1">
                 <label htmlFor="product-has-container" className="text-sm font-semibold">Có vỏ thu hồi (đổi vỏ, mượn vỏ, cọc vỏ)</label>
-                <p id="product-container-help" className="text-xs text-muted-foreground">
-                  {lockContainer ? <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Đã có giao dịch nên không đổi được cờ này.</span> : 'Mặc định chỉ Gas có vỏ (BR-02).'}
-                </p>
+                {lockContainer ? <p id="product-container-help" className="text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Đã có giao dịch nên không đổi được cờ này.</span></p> : null}
                 {errors.hasContainer ? <p role="alert" className="text-sm font-medium text-destructive">{errors.hasContainer}</p> : null}
               </div>
             </div>
-
-            {values.hasContainer ? (
-              <Alert variant="info" title="Tồn bình đầy và vỏ rỗng quản lý riêng ở Kho">
-                <p>
-                  Sản phẩm có vỏ có <strong>hai số tồn tách biệt</strong>: bình đầy và vỏ rỗng. Mỗi thay đổi là một dòng phát sinh
-                  (nhập, bán, thu vỏ, điều chỉnh) tại module Kho, nên trang này <strong>không có ô nhập tồn</strong> (BR-03).
-                  Tồn không được âm: bán vượt tồn bị chặn (BR-04). Khi bán, nhân viên chọn tình huống vỏ V1–V4.
-                </p>
-              </Alert>
-            ) : (
-              <Alert variant="info" title="Hàng không có vỏ chỉ theo dõi một số tồn">
-                <p>Tồn của hàng này cũng được ghi nhận qua phát sinh ở Kho (nhập kho, bán, điều chỉnh), không sửa trực tiếp ở trang sản phẩm.</p>
-              </Alert>
-            )}
 
             {looksLikeGas && !values.hasContainer ? (
               <Alert variant="warning" title="Kiểm tra cờ có vỏ">Loại “{category?.name}” thường có vỏ thu hồi. Nếu đây là bình gas, hãy bật “Có vỏ thu hồi”.</Alert>
@@ -160,8 +141,8 @@ export function ProductForm({
               error={errors.minStock}
               hint={
                 capabilities.canEditMinStock
-                  ? `Để trống để dùng mặc định theo loại${defaultMin !== undefined ? ` (${defaultMin})` : ''}. Dùng để gợi ý nhập hàng (BR-22).`
-                  : <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Chỉ ADMIN cấu hình mức tồn tối thiểu (BR-22).{defaultMin !== undefined ? ` Mặc định theo loại: ${defaultMin}.` : ''}</span>
+                  ? `Để trống để dùng mặc định theo loại${defaultMin !== undefined ? ` (${defaultMin})` : ''}.`
+                  : <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Chỉ ADMIN cấu hình mức tồn tối thiểu.{defaultMin !== undefined ? ` Mặc định theo loại: ${defaultMin}.` : ''}</span>
               }
             >
               {(field) => (
@@ -171,27 +152,20 @@ export function ProductForm({
           </CardContent>
         </Card>
 
-        {mode === 'create' ? (
+        {mode === 'create' && showPrice ? (
           <Card>
             <CardHeader className="pb-3">
               <CardTitle>Giá mặc định</CardTitle>
-              <CardDescription>Giá có ngày bắt đầu áp dụng và được giữ lịch sử, không ghi đè (BR-25).</CardDescription>
             </CardHeader>
             <CardContent>
-              {showPrice ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField label="Giá mặc định" error={errors.initialPrice} hint="Để trống nếu chưa muốn đặt giá; có thể đặt sau ở trang chi tiết.">
-                    {(field) => <MoneyInput id={field.id} value={Number(values.initialPrice || 0)} invalid={Boolean(errors.initialPrice)} describedBy={field['aria-describedby']} onChange={(n) => onChange({ initialPrice: n === 0 ? '' : String(n) })} />}
-                  </FormField>
-                  <FormField label="Áp dụng từ ngày" error={errors.priceStartDate}>
-                    {(field) => <Input {...field} type="date" min={getVietnamDateKey()} value={values.priceStartDate} onChange={(e) => onChange({ priceStartDate: e.target.value })} />}
-                  </FormField>
-                </div>
-              ) : (
-                <Alert variant="info" title="Giá do ADMIN đặt">
-                  Chỉ ADMIN được đặt giá mặc định. Sản phẩm sẽ hiển thị “Chưa có giá” cho tới khi ADMIN đặt giá ở trang chi tiết.
-                </Alert>
-              )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label="Giá mặc định" error={errors.initialPrice} hint="Để trống nếu chưa muốn đặt giá; có thể đặt sau ở trang chi tiết.">
+                  {(field) => <MoneyInput id={field.id} value={Number(values.initialPrice || 0)} invalid={Boolean(errors.initialPrice)} describedBy={field['aria-describedby']} onChange={(n) => onChange({ initialPrice: n === 0 ? '' : String(n) })} />}
+                </FormField>
+                <FormField label="Áp dụng từ ngày" error={errors.priceStartDate}>
+                  {(field) => <Input {...field} type="date" min={getVietnamDateKey()} value={values.priceStartDate} onChange={(e) => onChange({ priceStartDate: e.target.value })} />}
+                </FormField>
+              </div>
             </CardContent>
           </Card>
         ) : null}

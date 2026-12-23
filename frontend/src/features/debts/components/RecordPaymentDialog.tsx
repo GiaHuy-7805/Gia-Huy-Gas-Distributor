@@ -27,7 +27,7 @@ function newPaymentKey(): string {
   return `thu-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-/** UC-12, UC-16, UC-17: ghi nhận thanh toán gắn với một kỳ/đơn cụ thể; được thu một phần, không thu quá số còn nợ (BR-13). */
+/** UC-12, UC-16, UC-17: ghi nhận thanh toán gắn với một kỳ/đơn cụ thể; được thu một phần, không thu quá số còn nợ. */
 export function RecordPaymentDialog({ receivable, actorId, onClose, onPaid }: RecordPaymentDialogProps) {
   const notify = useToast()
   // Một khóa cho mỗi lần mở hộp thoại: bấm đúp hay thử lại sau lỗi mạng gửi cùng khóa nên không bao giờ ghi trùng khoản thu.
@@ -75,7 +75,7 @@ export function RecordPaymentDialog({ receivable, actorId, onClose, onPaid }: Re
         <DialogHeader>
           <DialogTitle>Ghi nhận thanh toán</DialogTitle>
           <DialogDescription>
-            Khoản thu được gắn với đúng {receivable.kind === 'PERIOD' ? 'kỳ thu nợ' : 'đơn'} bên dưới (BR-13).
+            Khoản thu được gắn với đúng {receivable.kind === 'PERIOD' ? 'kỳ thu nợ' : 'đơn'} bên dưới.
             {receivable.kind === 'PERIOD' ? ' Số tiền thu được phân bổ vào các đơn trong kỳ, đơn tạo sớm nhất trước.' : ''}
           </DialogDescription>
         </DialogHeader>
@@ -140,7 +140,7 @@ export function RecordPaymentDialog({ receivable, actorId, onClose, onPaid }: Re
               {(a11y) => <Textarea {...a11y} rows={2} value={values.note} maxLength={500} onChange={(event) => patch({ note: event.target.value })} disabled={saving} placeholder="Ví dụ: thu khi giao lần sau" />}
             </FormField>
 
-            <p className="text-xs text-muted-foreground">Thanh toán đã ghi nhận chưa có chức năng sửa hoặc xóa trong ứng dụng (tài liệu chưa quy định); hãy kiểm tra số tiền trước khi lưu.</p>
+            <p className="text-xs text-muted-foreground">Khoản thu đã lưu không sửa hoặc xóa được.</p>
           </div>
         )}
 

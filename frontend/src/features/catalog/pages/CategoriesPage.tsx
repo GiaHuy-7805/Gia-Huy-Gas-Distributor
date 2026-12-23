@@ -9,7 +9,6 @@ export function CategoriesPage() {
     <CatalogResourceView
       service={categoryService}
       noun="loại hàng"
-      hint="Mỗi sản phẩm thuộc một loại hàng và một thương hiệu (BR-01). Mỗi loại hàng gắn cố định một kho. Chỉ ADMIN được tạo/sửa/xóa loại hàng và gán kho."
       access={access}
       withWarehouse
     />

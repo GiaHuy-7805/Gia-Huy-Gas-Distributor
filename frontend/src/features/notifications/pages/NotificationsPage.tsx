@@ -1,8 +1,7 @@
-import { AlarmClock, BellOff, CheckCheck, FlaskConical, PackageMinus, RefreshCw, TimerOff, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { AlarmClock, BellOff, CheckCheck, PackageMinus, RefreshCw, TimerOff, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
-import { env } from '../../../shared/config/env'
 import {
   Badge, Button, Card, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn,
 } from '../../../shared/ui'
@@ -28,7 +27,7 @@ function safeInternalLink(link: string | null): string | null {
   return link !== null && link.startsWith('/') && !link.startsWith('//') ? link : null
 }
 
-/** UC-18, UC-20 · Trung tâm thông báo: nợ đến hạn/quá hạn (BR-14) và tồn kho thấp (BR-22). */
+/** UC-18, UC-20 · Trung tâm thông báo: nợ đến hạn/quá hạn và tồn kho thấp. */
 export function NotificationsPage() {
   const { status, error, items, unreadCount, actionError, reload, markRead, markAllRead } = useNotifications()
   const readState = NOTIFICATION_CAPABILITIES.readState
@@ -44,7 +43,6 @@ export function NotificationsPage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">Trung tâm thông báo</h1>
-          <p className="text-sm text-muted-foreground">Nợ đến hạn, nợ quá hạn và mặt hàng dưới mức tồn tối thiểu.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={reload} disabled={status === 'loading'}>
@@ -57,13 +55,6 @@ export function NotificationsPage() {
           ) : null}
         </div>
       </header>
-
-      {env.useMock ? (
-        <div role="note" className="flex items-start gap-3 rounded-lg border bg-warning-soft p-3 text-sm text-warning">
-          <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p><strong>Thông báo demo (mock)</strong> — backend chưa có API thông báo. Trạng thái đã đọc chỉ nằm trong bộ nhớ và mất khi tải lại trang.</p>
-        </div>
-      ) : null}
 
       {actionError ? (
         <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">

@@ -139,18 +139,11 @@ export function CatalogFormDialog({ item, noun, service, withWarehouse = false, 
         <DialogHeader>
           <DialogTitle>{isEdit ? `Sửa ${noun}` : `Thêm ${noun}`}</DialogTitle>
           <DialogDescription>
-            {isEdit ? `Cập nhật thông tin ${noun}.` : `Nhập thông tin ${noun} mới. Mã và tên không được trùng với mục đã có.`}
+            {isEdit ? `Cập nhật thông tin ${noun}.` : `Nhập thông tin ${noun} mới.`}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
-          {inUse ? (
-            <p role="note" className="rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning">
-              Đang có {item?.productCount} sản phẩm sử dụng {noun} này. Mã được khóa để không làm mất liên kết; đổi tên sẽ hiển thị tên mới ở các sản phẩm đó.
-              {status === 'INACTIVE' ? ' Chuyển sang “Ngừng dùng” không xóa liên kết của sản phẩm hiện có.' : ''}
-            </p>
-          ) : null}
-
           {formError ? (
             <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
               {formError}
@@ -212,7 +205,6 @@ export function CatalogFormDialog({ item, noun, service, withWarehouse = false, 
                 </SelectContent>
               </Select>
               {errors.warehouse ? <p id="warehouse-error" className="text-sm text-destructive">{errors.warehouse}</p> : null}
-              <p className="text-xs text-muted-foreground">Kho gắn cố định với loại hàng, không đổi được sau khi tạo.</p>
             </div>
           ) : null}
 

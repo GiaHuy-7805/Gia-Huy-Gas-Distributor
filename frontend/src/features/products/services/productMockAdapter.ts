@@ -1,3 +1,4 @@
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import { ApiError } from '../../../shared/api/ApiError'
 import { getVietnamDateKey } from '../../../shared/utils/format'
 import { getCurrentPrice, getNextPrice, validateNewPrice } from '../lib/priceHistory'
@@ -17,7 +18,9 @@ const wait = () => new Promise<void>((resolve) => window.setTimeout(resolve, LAT
  * phải làm. Mock KHÔNG kiểm tra quyền vì không có token: quyền thật do backend thực thi.
  */
 export function createMockProductService(): ProductService {
-  const records: ProductRecord[] = buildSeedProducts()
+  const records: ProductRecord[] = SEED_SAMPLE_DATA
+    ? buildSeedProducts()
+    : buildSeedProducts().map((r) => ({ ...r, stock: { full: 0, empty: r.stock.empty === null ? null : 0 } }))
   let sequence = records.length
   let priceSequence = 1000
 
@@ -102,7 +105,7 @@ export function createMockProductService(): ProductService {
         description: input.description, unit: input.unit, hasContainer: input.hasContainer, status: input.status,
         minStock: input.minStock ?? null,
         priceHistory: input.initialPrice
-          ? [{ id: `pr-${(priceSequence += 1)}`, price: input.initialPrice.price, validFrom: input.initialPrice.validFrom, createdAt: now, createdBy: 'Người dùng demo', note: 'Giá khởi tạo' }]
+          ? [{ id: `pr-${(priceSequence += 1)}`, price: input.initialPrice.price, validFrom: input.initialPrice.validFrom, createdAt: now, createdBy: 'Người dùng', note: 'Giá khởi tạo' }]
           : [],
         // Tồn bắt đầu bằng 0: tồn chỉ thay đổi qua nhập kho/bán/thu vỏ/điều chỉnh (BR-03), không nhập ở đây.
         stock: { full: 0, empty: input.hasContainer ? 0 : null },
@@ -162,7 +165,7 @@ export function createMockProductService(): ProductService {
       // Chỉ THÊM mức mới; mức cũ giữ nguyên trong lịch sử (BR-25).
       record.priceHistory.push({
         id: `pr-${(priceSequence += 1)}`, price: input.price, validFrom: input.validFrom,
-        createdAt: new Date().toISOString(), createdBy: 'Chủ cửa hàng (demo)', note: input.note.trim(),
+        createdAt: new Date().toISOString(), createdBy: 'Chủ cửa hàng', note: input.note.trim(),
       })
       record.updatedAt = new Date().toISOString()
       return toDetail(record)

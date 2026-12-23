@@ -21,11 +21,11 @@ import type { SettingsService } from '../services/settingsService'
  * KHÔNG phải số liệu thật của Gas Gia Huy. Trạng thái nằm trong bộ nhớ: tải lại trang là về ban đầu,
  * và không có nhật ký nào được ghi.
  */
-const ADMIN_NAME = 'Gia Huy (demo)'
+const ADMIN_NAME = 'Gia Huy'
 
 let store: StoreProfile = {
   name: 'Đại lý Gas Gia Huy',
-  address: '123 Đường Số 1, Phường Demo, Thành phố Demo',
+  address: 'Thị trấn Ea Drăng, Đắk Lắk',
   phone: '0901 234 567',
   taxCode: '',
   invoiceFooter: 'Cảm ơn quý khách. Hẹn gặp lại!',
@@ -52,19 +52,19 @@ const version = (id: string, price: number, effectiveFrom: string, note?: string
 
 let products: MockProduct[] = [
   {
-    productId: 'p-gas-lon-a', productName: 'Gas lớn (demo)', categoryName: 'Gas lớn', brandName: 'Hãng A', hasContainer: true,
+    productId: 'p-gas-lon-a', productName: 'Gas bình lớn', categoryName: 'Gas lớn', brandName: 'Hãng A', hasContainer: true,
     versions: [version('v1', 430000, '2026-01-01'), version('v2', 450000, '2026-07-01', 'Giá nhập tăng'), version('v3', 465000, '2026-11-01'), version('v4', 480000, '2027-01-01', 'Dự kiến theo đợt tăng đầu năm')],
   },
   {
-    productId: 'p-gas-nho-b', productName: 'Gas nhỏ (demo)', categoryName: 'Gas nhỏ', brandName: 'Hãng B', hasContainer: true,
+    productId: 'p-gas-nho-b', productName: 'Gas bình nhỏ', categoryName: 'Gas nhỏ', brandName: 'Hãng B', hasContainer: true,
     versions: [version('v1', 195000, '2026-01-01'), version('v2', 210000, '2026-07-01')],
   },
   {
-    productId: 'p-gao', productName: 'Gạo thơm 10 kg (demo)', categoryName: 'Gạo', brandName: 'Hãng C', hasContainer: false,
+    productId: 'p-gao', productName: 'Gạo thơm 10 kg', categoryName: 'Gạo', brandName: 'Hãng C', hasContainer: false,
     versions: [version('v1', 185000, '2026-03-01')],
   },
   {
-    productId: 'p-nuoc', productName: 'Nước đóng bình 20 L (demo)', categoryName: 'Nước', brandName: 'Hãng D', hasContainer: false,
+    productId: 'p-nuoc', productName: 'Nước đóng bình 20 L', categoryName: 'Nước', brandName: 'Hãng D', hasContainer: false,
     versions: [version('v1', 30000, '2026-01-01')],
   },
 ]

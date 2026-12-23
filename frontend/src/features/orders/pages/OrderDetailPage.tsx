@@ -1,7 +1,6 @@
 import { ArrowLeft, Ban, CircleCheck, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { formatDateTime } from '../../../shared/utils/format'
 import { Button, Card, StatusBadge, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
@@ -39,7 +38,7 @@ function CancellationBanner({ order }: { order: OrderDetail }) {
   )
 }
 
-/** WF-10 · Chi tiết đơn (UC-09, UC-12, UC-13, UC-19). */
+/** WF-10 · Chi tiết đơn. */
 export function OrderDetailPage() {
   const { orderId } = useParams()
   const navigate = useNavigate()
@@ -143,7 +142,6 @@ export function OrderDetailPage() {
     <ToastProvider duration={5000}>
       <div className="space-y-4">
         <BackLink />
-        <DemoDataNotice>Chi tiết đơn là dữ liệu mẫu; xác nhận/xóa chỉ thay đổi trong phiên này và mất khi tải lại trang.</DemoDataNotice>
         {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}
         {content}
       </div>

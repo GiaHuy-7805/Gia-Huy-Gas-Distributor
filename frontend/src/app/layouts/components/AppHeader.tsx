@@ -4,7 +4,7 @@ import { can } from '../../../features/auth/permissions'
 import { useAuth } from '../../../features/auth/useAuth'
 import { env } from '../../../shared/config/env'
 import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
-import { Badge, Button } from '../../../shared/ui'
+import { Button } from '../../../shared/ui'
 import { buildBreadcrumbs, getHeaderItems, NOTIFICATION_ACCESS } from '../../navigation'
 import { MODULE_ROUTES, canAccessRoute } from '../../routes'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
@@ -49,9 +49,6 @@ export function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
       </div>
 
       <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
-        {env.useMock ? (
-          <Badge variant="info" className="mr-1 hidden sm:inline-flex" title="Đăng nhập giả lập, dữ liệu demo">Demo</Badge>
-        ) : null}
         <ThemeToggle />
         {showNotifications ? <NotificationPopover /> : null}
         {headerItems.map((item) => {

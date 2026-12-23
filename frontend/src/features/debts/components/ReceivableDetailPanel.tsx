@@ -16,7 +16,7 @@ interface ReceivableDetailPanelProps {
 
 const DELIVERY_LABELS = { TAI_CUA_HANG: 'Tại cửa hàng', GIAO_TAN_NOI: 'Giao tận nơi' } as const
 
-/** Chi tiết một khoản nợ: LE hiện các đơn gộp trong kỳ (BR-11), QUAN hiện đơn và hạn riêng (BR-12), kèm lịch sử thu. */
+/** Chi tiết một khoản nợ: LE hiện các đơn gộp trong kỳ, QUAN hiện đơn và hạn riêng, kèm lịch sử thu. */
 export function ReceivableDetailPanel({ resource, canCollect, onCollect, onClose }: ReceivableDetailPanelProps) {
   const detail = resource.data
   if (!detail) {
@@ -65,8 +65,8 @@ export function ReceivableDetailPanel({ resource, canCollect, onCollect, onClose
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {detail.kind === 'PERIOD'
-            ? `Khách lẻ thu nợ theo kỳ${detail.termDays ? ` ${detail.termDays} ngày` : ''}${detail.periodStart ? `, bắt đầu ${formatDate(detail.periodStart)}` : ''}; các đơn nợ trong kỳ được gộp lại (BR-11).`
-            : `Khách quán thu nợ theo từng đơn${detail.termDays ? `, hạn ${detail.termDays} ngày kể từ ngày tạo đơn` : ''} (BR-12).`}
+            ? `Khách lẻ thu nợ theo kỳ${detail.termDays ? ` ${detail.termDays} ngày` : ''}${detail.periodStart ? `, bắt đầu ${formatDate(detail.periodStart)}` : ''}; các đơn nợ trong kỳ được gộp lại.`
+            : `Khách quán thu nợ theo từng đơn${detail.termDays ? `, hạn ${detail.termDays} ngày kể từ ngày tạo đơn` : ''}.`}
         </p>
 
         {canCollect && detail.remaining > 0 ? (

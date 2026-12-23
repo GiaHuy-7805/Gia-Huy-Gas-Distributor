@@ -65,7 +65,7 @@ function StoreForm({ initial, onDirtyChange }: { initial: StoreProfile; onDirtyC
     <div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="space-y-6">
-          <SettingsSection title="Thông tin cửa hàng" description="Hiển thị trên hóa đơn và các màn hình in.">
+          <SettingsSection title="Thông tin cửa hàng">
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField id="store-name" label="Tên cửa hàng" required error={errors.name} className="sm:col-span-2">
                 {(control) => <Input {...control} value={draft.name} maxLength={120} onChange={(event) => edit({ name: event.target.value })} />}
@@ -82,7 +82,7 @@ function StoreForm({ initial, onDirtyChange }: { initial: StoreProfile; onDirtyC
             </div>
           </SettingsSection>
 
-          <SettingsSection title="Mẫu hóa đơn" description="Lời cảm ơn và khổ giấy khi in hóa đơn.">
+          <SettingsSection title="Mẫu hóa đơn">
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 id="store-footer"

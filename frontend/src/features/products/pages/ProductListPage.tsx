@@ -6,7 +6,6 @@ import { getErrorMessage } from '../../../shared/api/errors'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { Alert, Badge, Button, Card, CardContent } from '../../../shared/ui'
 import { ProductFilters } from '../components/ProductFilters'
-import { ProductsDemoBanner } from '../components/ProductsDemoBanner'
 import { ProductTable } from '../components/ProductTable'
 import { useProductCapabilities } from '../hooks/useProductCapabilities'
 import { useProductCatalog } from '../hooks/useProductCatalog'
@@ -19,7 +18,7 @@ type ListState =
   | { status: 'error'; message: string }
   | { status: 'ready'; result: ProductListResult }
 
-/** WF-06 · Danh sách sản phẩm (UC-04). Route: /products. Bộ lọc, sắp xếp, phân trang lưu trên URL. */
+/** WF-06 · Danh sách sản phẩm. Route: /products. Bộ lọc, sắp xếp, phân trang lưu trên URL. */
 export function ProductListPage() {
   const capabilities = useProductCapabilities()
   const catalog = useProductCatalog()
@@ -87,7 +86,6 @@ export function ProductListPage() {
             Sản phẩm
             {result ? <Badge variant="secondary">{result.total} sản phẩm</Badge> : null}
           </h1>
-          <p className="text-sm text-muted-foreground">Danh mục hàng bán: loại, thương hiệu, cờ có vỏ, giá mặc định và mức tồn tối thiểu.</p>
         </div>
         {capabilities.canEdit ? (
           <Button asChild>
@@ -96,7 +94,6 @@ export function ProductListPage() {
         ) : null}
       </header>
 
-      <ProductsDemoBanner />
 
       {notice && !noticeDismissed ? (
         <Alert variant="success">
@@ -114,10 +111,6 @@ export function ProductListPage() {
         </Alert>
       ) : (
         <>
-          {!capabilities.canEdit ? (
-            <Alert variant="info">Bạn chỉ có quyền <strong>xem</strong> sản phẩm. Thêm, sửa và đặt giá do ADMIN hoặc MANAGER thực hiện.</Alert>
-          ) : null}
-
           {catalog.state.status === 'success' ? (
             <ProductFilters
               query={query}

@@ -42,8 +42,6 @@ interface CatalogResourceViewProps {
   service: CatalogService
   /** `thương hiệu` hoặc `loại hàng`; dùng trong mọi câu chữ để hai tab dùng chung một giao diện. */
   noun: string
-  /** Câu giải thích vai trò của danh mục này trong nghiệp vụ. */
-  hint: string
   access: CatalogAccess
   /** Loại hàng: hiện cột Kho và khóa kho trong form sửa. */
   withWarehouse?: boolean
@@ -59,8 +57,8 @@ function StatusPill({ status }: { status: CatalogStatus }) {
   return <Badge variant={status === 'ACTIVE' ? 'success' : 'secondary'}>{CATALOG_STATUS_LABELS[status]}</Badge>
 }
 
-/** Giao diện CRUD dùng chung cho thương hiệu và loại hàng (WF-05, UC-03, BR-01). */
-export function CatalogResourceView({ service, noun, hint, access, withWarehouse = false }: CatalogResourceViewProps) {
+/** Giao diện CRUD dùng chung cho thương hiệu và loại hàng. */
+export function CatalogResourceView({ service, noun, access, withWarehouse = false }: CatalogResourceViewProps) {
   const notify = useNotify()
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
@@ -155,14 +153,6 @@ export function CatalogResourceView({ service, noun, hint, access, withWarehouse
 
   return (
     <div className="space-y-4">
-      <p className="max-w-2xl text-sm text-muted-foreground">{hint}</p>
-
-      {!access.canCreate && !access.canUpdate && !access.canDelete ? (
-        <p role="note" className="rounded-md border bg-muted/60 p-3 text-sm text-muted-foreground">
-          Bạn chỉ có quyền xem {noun}. Liên hệ chủ cửa hàng để thêm, sửa.
-        </p>
-      ) : null}
-
       <Card>
         <div className="flex flex-col gap-3 border-b p-4 md:flex-row md:items-center">
           <div className="relative flex-1 md:max-w-sm">

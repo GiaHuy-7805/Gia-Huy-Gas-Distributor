@@ -68,12 +68,12 @@ describe('thông báo', () => {
     expect(screen.getByTestId('probe').textContent).toBe('false|idle|0')
   })
 
-  it('tải, đếm chưa đọc, đánh dấu đã đọc từng thông báo và tất cả; có ghi chú demo', async () => {
+  it('tải, đếm chưa đọc, đánh dấu đã đọc từng thông báo và tất cả, không có ghi chú demo', async () => {
     await overdueOrder(30) // dữ liệu mẫu chỉ có ít thông báo; thêm một khoản nợ quá hạn để có nhiều hơn một
     const total = await expectedCount()
     expect(total).toBeGreaterThan(1)
     setup()
-    expect(screen.getByText(/Thông báo demo \(mock\)/)).toBeTruthy()
+    expect(screen.queryByText(/Thông báo demo/)).toBeNull()
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe(`true|ready|${total}`), WAIT)
     expect(screen.getByRole('button', { name: `Chưa đọc (${total})` })).toBeTruthy()
 

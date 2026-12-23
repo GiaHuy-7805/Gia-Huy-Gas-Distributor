@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { Pagination } from '../../../shared/components/Pagination'
 import { useNotify } from '../../../shared/components/useNotify'
-import { env } from '../../../shared/config/env'
 import { formatDateTime } from '../../../shared/utils/format'
 import { Badge, Button, Card } from '../../../shared/ui'
 import { RolePreviewSelect } from '../../auth/components/RolePreviewSelect'
@@ -40,7 +39,7 @@ function csvFilename(): string {
   return `nhat-ky-thao-tac-${stamp.slice(4, 8)}${stamp.slice(2, 4)}${stamp.slice(0, 2)}-${stamp.slice(8, 12)}.csv`
 }
 
-/** Nhật ký thao tác (WF-15, UC-22, BR-24). Chỉ đọc; chỉ ADMIN (quyền AUDIT_READ). */
+/** Nhật ký thao tác. Chỉ đọc; chỉ ADMIN (quyền AUDIT_READ). */
 export function AuditLogPage() {
   const notify = useNotify()
   const { user, canPreview, previewRole, setPreviewRole } = usePreviewUser()
@@ -157,12 +156,8 @@ export function AuditLogPage() {
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">Nhật ký thao tác</h1>
-            {env.useMock ? <Badge variant="warning">Dữ liệu demo</Badge> : null}
             <Badge variant="secondary"><Lock className="h-3 w-3" aria-hidden="true" />Chỉ đọc</Badge>
           </div>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            UC-22 · Ghi lại ai, lúc nào, giá trị cũ và mới của các thao tác thêm, sửa, hủy trên giá, kho, đơn, thanh toán, hạn mức nợ (BR-24).
-          </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {canPreview ? <RolePreviewSelect value={previewRole} onChange={setPreviewRole} /> : null}

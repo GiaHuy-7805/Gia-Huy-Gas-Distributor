@@ -1,3 +1,4 @@
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import { addDaysIso } from '../../../shared/utils/date'
 import { toVietnamDateKey } from '../../../shared/utils/format'
 import { MAX_COLLECTION_PERIOD_DAYS } from '../../customers/rules'
@@ -91,7 +92,7 @@ function assemble(
     paidAmount: totalAmount - remaining,
     remaining,
     status: deriveStatus(remaining, base.dueDate, today),
-    isDemo: true,
+    isDemo: SEED_SAMPLE_DATA,
     orders: orders.map(toReceivableOrder),
     payments: orders.flatMap(toReceivablePayments),
     allocationOrderIds: orders.map((order) => order.id),

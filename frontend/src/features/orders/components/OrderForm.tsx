@@ -30,6 +30,7 @@ export function OrderForm({ viewer, orderId, onClose, onSaved }: OrderFormProps)
   const [shippers, setShippers] = useState<DeliveryPerson[]>([])
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [attempted, setAttempted] = useState(false)
   const keyCounter = useRef(0)
   const nextKey = () => `line-${(keyCounter.current += 1)}`
 
@@ -72,7 +73,9 @@ export function OrderForm({ viewer, orderId, onClose, onSaved }: OrderFormProps)
   const missingShipper = draft.deliveryMode === 'DELIVERY' && !shippers.some((person) => person.id === draft.shipperId)
 
   const submit = async () => {
-    if (!draft.customer || !validation?.canSubmit || missingShipper || submitting) return
+    if (submitting) return
+    setAttempted(true)
+    if (!draft.customer || !validation?.canSubmit || missingShipper) return
     setSubmitting(true)
     setError(null)
     try {
@@ -83,6 +86,8 @@ export function OrderForm({ viewer, orderId, onClose, onSaved }: OrderFormProps)
       setSubmitting(false)
     }
   }
+
+  const issueMessage = (code: 'NO_CUSTOMER' | 'NO_LINES') => (attempted ? validation?.issues.find((issue) => issue.code === code)?.message : undefined)
 
   return (
     <div className="space-y-4">
@@ -96,10 +101,11 @@ export function OrderForm({ viewer, orderId, onClose, onSaved }: OrderFormProps)
       ) : (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="min-w-0 space-y-4">
-            <CustomerSection customer={draft.customer} onSelect={(customer) => dispatch({ type: 'SET_CUSTOMER', customer })} onClear={() => dispatch({ type: 'CLEAR_CUSTOMER' })} />
+            <CustomerSection customer={draft.customer} error={issueMessage('NO_CUSTOMER')} onSelect={(customer) => dispatch({ type: 'SET_CUSTOMER', customer })} onClear={() => dispatch({ type: 'CLEAR_CUSTOMER' })} />
             <ProductSection
               customer={draft.customer}
               lines={draft.lines}
+              error={issueMessage('NO_LINES')}
               preview={validation.preview}
               issues={validation.issues}
               editing={orderId !== null}
@@ -118,13 +124,14 @@ export function OrderForm({ viewer, orderId, onClose, onSaved }: OrderFormProps)
               note={draft.note}
               shipperId={draft.shipperId}
               shippers={shippers}
+              shipperError={attempted && missingShipper ? 'Chọn người giao.' : undefined}
               onShipper={(shipperId) => dispatch({ type: 'SET_SHIPPER', shipperId })}
               onMode={(mode) => dispatch({ type: 'SET_DELIVERY_MODE', mode })}
               onNote={(note) => dispatch({ type: 'SET_NOTE', note })}
             />
           </div>
           <OrderSummaryPanel
-            validation={{ ...validation, canSubmit: validation.canSubmit && !missingShipper }}
+            preview={validation.preview}
             submitting={submitting}
             submitLabel={orderId ? 'Lưu đơn nháp' : 'Tạo đơn nháp'}
             onSubmit={() => void submit()}

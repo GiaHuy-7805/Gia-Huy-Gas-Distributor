@@ -19,6 +19,8 @@ interface SearchPickerProps<T> {
   /** Dòng ghi chú cuối danh sách, ví dụ "Đã ẩn 1 mặt hàng hết tồn". */
   footer?: ReactNode
   helperText?: string
+  /** `id` của dòng lỗi nhập liệu đặt cạnh ô. */
+  errorId?: string
 }
 
 /**
@@ -27,7 +29,7 @@ interface SearchPickerProps<T> {
  */
 export function SearchPicker<T>({
   label, placeholder, query, onQueryChange, results, loading = false, error = null, disabled = false,
-  getKey, renderItem, onSelect, isItemDisabled, emptyMessage, footer, helperText,
+  getKey, renderItem, onSelect, isItemDisabled, emptyMessage, footer, helperText, errorId,
 }: SearchPickerProps<T>) {
   const baseId = useId()
   const listId = `${baseId}-list`
@@ -88,7 +90,8 @@ export function SearchPicker<T>({
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={activeId}
-          aria-describedby={helperText ? `${baseId}-help` : undefined}
+          aria-describedby={[helperText ? `${baseId}-help` : null, errorId].filter(Boolean).join(' ') || undefined}
+          aria-invalid={errorId ? true : undefined}
           autoComplete="off"
           className="pl-9 pr-9"
           placeholder={placeholder}

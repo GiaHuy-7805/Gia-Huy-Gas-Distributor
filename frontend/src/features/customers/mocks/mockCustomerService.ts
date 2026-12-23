@@ -1,3 +1,4 @@
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import { ApiError } from '../../../shared/api/ApiError'
 import type { FieldErrors, Page } from '../../../shared/api/types'
 import { addDaysIso, todayIsoDate } from '../../../shared/utils/date'
@@ -170,7 +171,7 @@ function toSummary(customer: Customer, metrics: Metrics): CustomerSummary {
     shellBorrowedCount: metrics.shellBorrowedCount,
     // Cọc vỏ chỉ còn là dữ liệu cũ: lấy đúng trường của khách trong kho chuẩn, đơn mới không tạo cọc.
     depositHeld: customer.depositHeld,
-    isDemo: true,
+    isDemo: SEED_SAMPLE_DATA,
   }
 }
 
@@ -302,7 +303,7 @@ function buildAgreedPrice(input: AgreedPriceInput): AgreedPrice {
     startDate: input.startDate,
     endDate: input.endDate,
     createdAt: new Date().toISOString(),
-    createdBy: 'Người dùng demo',
+    createdBy: 'Người dùng',
   }
 }
 
