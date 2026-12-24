@@ -110,13 +110,13 @@ describe('Settings QA', () => {
     await screen.findByLabelText('Giá vỏ bán cho khách · bình nhỏ 12kg', undefined, wait)
     const expected: [string, string][] = [
       ['Giá vỏ bán cho khách · bình nhỏ 12kg', '250.000'],
-      ['Giá vỏ bán cho khách · bình lớn 45kg', '250.000'],
+      ['Giá vỏ bán cho khách · bình lớn 45kg', '1.500.000'],
       ['Thu mua vỏ: cùng hãng, còn mới · bình nhỏ 12kg', '150.000'],
-      ['Thu mua vỏ: cùng hãng, còn mới · bình lớn 45kg', '1.500.000'],
+      ['Thu mua vỏ: cùng hãng, còn mới · bình lớn 45kg', '1.200.000'],
       ['Thu mua vỏ: cùng hãng, đã cũ · bình nhỏ 12kg', '120.000'],
-      ['Thu mua vỏ: cùng hãng, đã cũ · bình lớn 45kg', '1.200.000'],
+      ['Thu mua vỏ: cùng hãng, đã cũ · bình lớn 45kg', '1.000.000'],
       ['Thu mua vỏ: khác hãng · bình nhỏ 12kg', '100.000'],
-      ['Thu mua vỏ: khác hãng · bình lớn 45kg', '1.000.000'],
+      ['Thu mua vỏ: khác hãng · bình lớn 45kg', '800.000'],
     ]
     for (const [label, value] of expected) expect(input(label).value).toBe(value)
     expect(screen.queryByLabelText(/Tiền cọc vỏ/)).toBeNull()
@@ -142,7 +142,7 @@ describe('Settings QA', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Lưu thông số' }))
     await screen.findByText(/Đã lưu thông số hệ thống lúc/, undefined, wait)
     expect(getOrderStore().config.shellPricing.salePrice.NHO).toBe(280_000)
-    expect(getOrderStore().config.shellPricing.salePrice.LON).toBe(250_000)
+    expect(getOrderStore().config.shellPricing.salePrice.LON).toBe(1_500_000)
   })
 
   it('prices: set new price keeps history, rejects past date and duplicate date', async () => {

@@ -5,8 +5,8 @@ import { buildShellConfirmation, categoryToShellSize, DEFAULT_SHELL_PRICING, she
 const by = { id: 'u-manager', fullName: 'Quản lý' }
 
 describe('bảng giá vỏ mặc định', () => {
-  it('giá vỏ bán 250.000đ cho cả hai loại bình; 12kg là bình nhỏ, 45kg là bình lớn', () => {
-    expect(DEFAULT_SHELL_PRICING.salePrice).toEqual({ NHO: 250_000, LON: 250_000 })
+  it('giá vỏ bán 250.000đ (12kg), 1.500.000đ (45kg); 12kg là bình nhỏ, 45kg là bình lớn', () => {
+    expect(DEFAULT_SHELL_PRICING.salePrice).toEqual({ NHO: 250_000, LON: 1_500_000 })
     expect(categoryToShellSize('GAS_NHO')).toBe('NHO')
     expect(categoryToShellSize('GAS_LON')).toBe('LON')
     expect(categoryToShellSize('GAO')).toBeNull()
@@ -14,9 +14,9 @@ describe('bảng giá vỏ mặc định', () => {
 
   it('giá thu mua theo tình trạng vỏ khớp bảng đã chốt', () => {
     const { buyback } = DEFAULT_SHELL_PRICING
-    expect(buyback.CUNG_HANG_MOI).toEqual({ NHO: 150_000, LON: 1_500_000 })
-    expect(buyback.CUNG_HANG_CU).toEqual({ NHO: 120_000, LON: 1_200_000 })
-    expect(buyback.KHAC_HANG).toEqual({ NHO: 100_000, LON: 1_000_000 })
+    expect(buyback.CUNG_HANG_MOI).toEqual({ NHO: 150_000, LON: 1_200_000 })
+    expect(buyback.CUNG_HANG_CU).toEqual({ NHO: 120_000, LON: 1_000_000 })
+    expect(buyback.KHAC_HANG).toEqual({ NHO: 100_000, LON: 800_000 })
   })
 
   it('tiền vỏ tính sẵn = số bình × giá vỏ; hàng không vỏ hoặc số lượng sai thì bằng 0', () => {

@@ -44,9 +44,9 @@ describe('tạo đơn nháp', () => {
     expect(list.total).toBe(1)
   })
 
-  it('giá vỏ bán 250.000đ cho từng cỡ, nhân đúng số lượng; hàng không vỏ không có tiền vỏ', () => {
+  it('giá vỏ bán đúng theo từng cỡ, nhân đúng số lượng; hàng không vỏ không có tiền vỏ', () => {
     expect(draftFor('c-le-hoa', 'p-gas12-hp', 3).shellChargeAmount).toBe(750_000)
-    expect(draftFor('c-le-hoa', 'p-gas45-hp', 2).shellChargeAmount).toBe(500_000)
+    expect(draftFor('c-le-hoa', 'p-gas45-hp', 2).shellChargeAmount).toBe(3_000_000)
     const noShell = draftFor('c-le-hoa', 'p-gao-st25', 2)
     expect(noShell.shell).toBeNull()
     expect(noShell.shellStatus).toBeNull()

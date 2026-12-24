@@ -14,13 +14,13 @@ export const BUYBACK_CONDITION_LABELS: Record<ShellBuybackCondition, string> = {
 }
 export const BUYBACK_CONDITIONS: readonly ShellBuybackCondition[] = ['CUNG_HANG_MOI', 'CUNG_HANG_CU', 'KHAC_HANG']
 
-/** Giá mặc định theo thống nhất: vỏ bán 250.000đ; thu mua theo bảng 3 mức. Admin chỉnh ở Cài đặt. */
+/** Giá mặc định theo chủ cửa hàng: vỏ bán 12kg 250.000đ, 45kg 1.500.000đ; thu mua theo bảng 3 mức. Admin chỉnh ở Cài đặt. */
 export const DEFAULT_SHELL_PRICING: ShellPricing = {
-  salePrice: { NHO: 250_000, LON: 250_000 },
+  salePrice: { NHO: 250_000, LON: 1_500_000 },
   buyback: {
-    CUNG_HANG_MOI: { NHO: 150_000, LON: 1_500_000 },
-    CUNG_HANG_CU: { NHO: 120_000, LON: 1_200_000 },
-    KHAC_HANG: { NHO: 100_000, LON: 1_000_000 },
+    CUNG_HANG_MOI: { NHO: 150_000, LON: 1_200_000 },
+    CUNG_HANG_CU: { NHO: 120_000, LON: 1_000_000 },
+    KHAC_HANG: { NHO: 100_000, LON: 800_000 },
   },
 }
 
