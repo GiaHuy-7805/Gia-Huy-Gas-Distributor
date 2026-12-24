@@ -18,13 +18,13 @@ const line = (product: Product, quantity = 1, key = product.id): DraftLine => ({
 const input = (lines: DraftLine[], extra: Partial<Customer> = {}) => ({ customer: { ...customer, ...extra }, lines, config, dateKey: '2026-12-09' })
 
 describe('tiền đơn nháp = gas + giá vỏ bán × số lượng', () => {
-  it('bình nhỏ 12kg và bình lớn 45kg đều cộng 250.000đ mỗi vỏ, nhân đúng số lượng', () => {
+  it('bình nhỏ 12kg và bình lớn 45kg cộng 250.000đ / 1.500.000đ mỗi vỏ, nhân đúng số lượng', () => {
     const small = calculatePreview(input([line(gas12, 3)]))
     expect(small.shellChargeTotal).toBe(750_000)
     expect(small.goodsTotal).toBe(1_350_000)
     expect(small.grandTotal).toBe(2_100_000)
     const large = calculatePreview(input([line(gas45, 2)]))
-    expect(large.shellChargeTotal).toBe(500_000)
+    expect(large.shellChargeTotal).toBe(3_000_000)
     expect(large.lines[0]?.shellSize).toBe('LON')
   })
   it('giá vỏ lấy từ cấu hình, sửa độc lập từng cỡ', () => {

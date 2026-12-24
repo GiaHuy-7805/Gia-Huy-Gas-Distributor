@@ -33,13 +33,13 @@ function mount(initial: string) {
 /** Nhãn ô nhập trong bảng 8 giá: [nhãn, giá mặc định hiển thị, khóa trong kho đơn hàng]. */
 const CELLS = [
   { label: 'Giá vỏ bán cho khách · bình nhỏ 12kg', shown: '250.000', read: () => getOrderStore().config.shellPricing.salePrice.NHO, next: '260000', saved: 260_000 },
-  { label: 'Giá vỏ bán cho khách · bình lớn 45kg', shown: '250.000', read: () => getOrderStore().config.shellPricing.salePrice.LON, next: '270000', saved: 270_000 },
+  { label: 'Giá vỏ bán cho khách · bình lớn 45kg', shown: '1.500.000', read: () => getOrderStore().config.shellPricing.salePrice.LON, next: '270000', saved: 270_000 },
   { label: 'Thu mua vỏ: cùng hãng, còn mới · bình nhỏ 12kg', shown: '150.000', read: () => getOrderStore().config.shellPricing.buyback.CUNG_HANG_MOI.NHO, next: '155000', saved: 155_000 },
-  { label: 'Thu mua vỏ: cùng hãng, còn mới · bình lớn 45kg', shown: '1.500.000', read: () => getOrderStore().config.shellPricing.buyback.CUNG_HANG_MOI.LON, next: '1550000', saved: 1_550_000 },
+  { label: 'Thu mua vỏ: cùng hãng, còn mới · bình lớn 45kg', shown: '1.200.000', read: () => getOrderStore().config.shellPricing.buyback.CUNG_HANG_MOI.LON, next: '1550000', saved: 1_550_000 },
   { label: 'Thu mua vỏ: cùng hãng, đã cũ · bình nhỏ 12kg', shown: '120.000', read: () => getOrderStore().config.shellPricing.buyback.CUNG_HANG_CU.NHO, next: '125000', saved: 125_000 },
-  { label: 'Thu mua vỏ: cùng hãng, đã cũ · bình lớn 45kg', shown: '1.200.000', read: () => getOrderStore().config.shellPricing.buyback.CUNG_HANG_CU.LON, next: '1250000', saved: 1_250_000 },
+  { label: 'Thu mua vỏ: cùng hãng, đã cũ · bình lớn 45kg', shown: '1.000.000', read: () => getOrderStore().config.shellPricing.buyback.CUNG_HANG_CU.LON, next: '1250000', saved: 1_250_000 },
   { label: 'Thu mua vỏ: khác hãng · bình nhỏ 12kg', shown: '100.000', read: () => getOrderStore().config.shellPricing.buyback.KHAC_HANG.NHO, next: '105000', saved: 105_000 },
-  { label: 'Thu mua vỏ: khác hãng · bình lớn 45kg', shown: '1.000.000', read: () => getOrderStore().config.shellPricing.buyback.KHAC_HANG.LON, next: '1050000', saved: 1_050_000 },
+  { label: 'Thu mua vỏ: khác hãng · bình lớn 45kg', shown: '800.000', read: () => getOrderStore().config.shellPricing.buyback.KHAC_HANG.LON, next: '1050000', saved: 1_050_000 },
 ]
 
 describe('Cài đặt · bảng giá vỏ 8 ô', () => {
@@ -113,7 +113,7 @@ describe('Cài đặt · bảng giá vỏ 8 ô', () => {
     const current = await settingsService.getSystemParameters()
     const bad: SystemParameters = { ...current, shellPricing: { ...current.shellPricing, salePrice: { NHO: -5, LON: 250_000.5 } } }
     await expect(settingsService.saveSystemParameters(bad)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
-    expect(getOrderStore().config.shellPricing.salePrice).toEqual({ NHO: 250_000, LON: 250_000 })
+    expect(getOrderStore().config.shellPricing.salePrice).toEqual({ NHO: 250_000, LON: 1_500_000 })
   })
 
   it('không còn trường tiền cọc vỏ cho đơn mới', async () => {
