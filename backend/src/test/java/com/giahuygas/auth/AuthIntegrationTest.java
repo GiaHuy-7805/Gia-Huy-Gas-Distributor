@@ -40,7 +40,6 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
         u.setPasswordHash(passwordEncoder.encode("Pass1234"));
         u.setFullName("Test " + username);
         u.setStatus(User.STATUS_ACTIVE);
-        u.setEmploymentStatus(User.EMPLOYMENT_WORKING);
         u.setMustChangePassword(mustChange);
         Role role = roleRepository.findByCode(roleCode).orElseThrow();
         u.getRoles().add(role);

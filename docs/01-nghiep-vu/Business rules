@@ -21,6 +21,7 @@ Tài liệu này là bản quy tắc nghiệp vụ hiện hành. Nếu wireframe
 ## 3. Khách hàng và công nợ
 
 - Nhóm khách: `LE`, `QUAN`, `VANG_LAI`. Tên, số điện thoại và địa chỉ là thông tin bắt buộc.
+- Số điện thoại khách không bắt buộc duy nhất. Khi tra theo số, trả về tất cả khách trùng số.
 - Khách LE/QUAN mặc định được phép mua nợ; VANG_LAI mặc định không được phép mua nợ. ADMIN/MANAGER có thể bật/tắt quyền nợ riêng theo khách LE/QUAN; VANG_LAI không được nợ.
 - Hạn mức tiền nợ chung khởi tạo là 1.000.000đ, áp dụng chung. Vượt hạn mức chỉ cảnh báo; không chặn tạo đơn hoặc xác nhận nợ.
 - Mỗi khách có chế độ nợ: `TUNG_DON` hoặc `THEO_KY`. ADMIN có thể gán chế độ THEO_KY cho khách LE hoặc QUAN.
@@ -29,15 +30,24 @@ Tài liệu này là bản quy tắc nghiệp vụ hiện hành. Nếu wireframe
 - Với THEO_KY, các đơn nợ trong cùng tháng được gom vào một kỳ có hạn thanh toán là ngày cuối tháng. Sang tháng mới vẫn mở kỳ mới dù kỳ trước chưa thanh toán hết, nhưng phải cảnh báo kỳ cũ còn nợ.
 - LE và QUAN đều có thể được ADMIN chuyển sang THEO_KY. Mỗi kỳ cũ được giữ riêng để truy vết và phân bổ thanh toán.
 - Cho phép thanh toán một phần. Một lần nhận tiền có thể được phân bổ cho nhiều khoản phải thu qua `payment_allocations`.
-- Thông báo nhắc nợ/tồn kho lưu chung; ADMIN và MANAGER đánh dấu đã đọc riêng qua `notification_reads`. Không tự đặt số ngày nhắc trước hạn nếu chưa cấu hình.
+- Thông báo nhắc nợ/tồn kho lưu chung; ADMIN và MANAGER đánh dấu đã đọc riêng qua `notification_reads`. Số ngày nhắc trước hạn lấy từ cấu hình `debt_reminder_days` (khởi tạo 3 ngày); chỉ ADMIN được sửa (`SETTING_WRITE`).
 
 ## 4. Vỏ bình
 
 - Xác nhận tình trạng vỏ là bước thủ công sau khi người giao hàng báo về; phải xác nhận vỏ trước khi chốt số tiền cần thu.
 - Các kết quả nghiệp vụ được lưu theo từng dòng đơn: `COLLECTED`, `BORROWED`, `BUYBACK`. BORROWED chỉ áp dụng khách QUAN.
-- Giá bán vỏ và ba mức giá thu mua theo kích cỡ 12kg/45kg tạo thành 8 ô cấu hình. Các ô được tạo sẵn nhưng chưa điền số tiền; ADMIN phải cấu hình giá thật trước khi bật nghiệp vụ tính vỏ.
+- Giá bán vỏ và ba mức giá thu mua theo kích cỡ 12kg/45kg tạo thành 8 ô cấu hình. Giá khởi tạo đã chốt (VND), ADMIN được sửa:
+
+| Loại giá | 12kg | 45kg |
+|---|---|---|
+| Bán cho khách | 250.000 | 250.000 |
+| Thu mua: cùng hãng, còn mới | 150.000 | 1.500.000 |
+| Thu mua: cùng hãng, đã cũ | 120.000 | 1.200.000 |
+| Thu mua: khác hãng | 100.000 | 1.000.000 |
 - Phiếu tạm tính không phải là khoản tiền đã thu. Sau khi xác nhận vỏ, backend tính lại tổng cuối cùng; chỉ sau đó mới ghi nhận tiền thực nhận.
-- Không tự tạo số dư có của khách hoặc khoản “khách dư tiền”. Nếu thao tác tạo chênh lệch/thu vượt số tiền cuối, phải chặn và để quản lý xử lý thủ công.
+- Không tự tạo số dư có của khách hoặc khoản “khách dư tiền”. Thu vượt số tiền cuối phải bị chặn và để quản lý xử lý thủ công.
+- Chỉ khi tiền thu mua vỏ lớn hơn tiền hàng + tiền bán vỏ, cửa hàng trả lại khách phần chênh lệch: tổng khách phải trả bằng 0, số tiền chi = tiền thu mua vỏ − tiền hàng − tiền bán vỏ.
+- Đơn có tiền trả lại phải được xác nhận đã chi (người chi, thời điểm) trước khi COMPLETED. Không ghi payment âm, không ghi công nợ.
 - Cơ chế cọc vỏ cũ và các bảng cylinder_deposits/cylinder_deposit_refunds không thuộc baseline hiện tại.
 
 ## 5. Đơn hàng và giao hàng
@@ -56,6 +66,8 @@ Tài liệu này là bản quy tắc nghiệp vụ hiện hành. Nếu wireframe
 - Snapshot mỗi dòng hóa đơn độc lập với dữ liệu sản phẩm/giá hiện hành. Thay đổi giá hoặc tên sản phẩm sau này không được làm thay đổi hóa đơn cũ.
 - Các lần điều chỉnh phiếu tạm tính trước khi OFFICIAL được lưu trong invoice_revisions. Không hỗ trợ sửa/hủy hóa đơn OFFICIAL vì đơn COMPLETED không được hủy.
 - Một lần xác nhận tiền bị sửa phải tạo bản ghi lịch sử mới và có lý do; không ghi đè lịch sử cũ.
+
+- Doanh thu chỉ gồm tiền hàng. Tiền bán vỏ và tiền chi thu mua vỏ được lưu riêng để đối soát tiền mặt.
 
 ## 7. Cấu hình, phân quyền và audit
 
