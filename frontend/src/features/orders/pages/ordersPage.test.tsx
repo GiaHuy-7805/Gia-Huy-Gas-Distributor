@@ -45,10 +45,12 @@ describe('Trang Đơn hàng: danh sách', () => {
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent ?? '')
     for (const removed of ['Thời gian', 'Người bán', 'Thanh toán', 'Thao tác']) expect(headers.join('|')).not.toContain(removed)
     expect(within(row).getByRole('button', { name: `Xác nhận đơn ${draft.code}` })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: `In hóa đơn tạm tính ${draft.code}` })).toBeTruthy()
+    expect(within(row).queryByText(/Khách (lẻ|quán)/)).toBeNull()
 
     await user.click(within(row).getByRole('button', { name: 'Thao tác' }))
     const menu = await screen.findByRole('menu')
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Xem', 'Sửa', 'In hóa đơn tạm tính', 'Xóa'])
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Xem', 'Sửa', 'Xóa'])
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 
@@ -184,6 +186,17 @@ describe('Hộp Xác nhận', () => {
     await waitFor(() => expect(within(region).getByText(/Tổng khách phải trả/).closest('p')?.textContent).toContain('810.000đ'))
 
     const confirm = within(dialog).getByRole('button', { name: 'Xác nhận' }) as HTMLButtonElement
+    // Không còn mua vỏ thì ẩn gợi ý trả trước; mua lại 1 vỏ thì hiện.
+    expect(within(dialog).queryByRole('group', { name: 'Gợi ý tiền khách trả trước' })).toBeNull()
+    await user.clear(within(dialog).getByLabelText(/Mua vỏ Gas/))
+    await user.type(within(dialog).getByLabelText(/Mua vỏ Gas/), '1')
+    const suggestions = await within(dialog).findByRole('group', { name: 'Gợi ý tiền khách trả trước' })
+    await user.click(within(suggestions).getByRole('button', { name: '500.000đ' }))
+    expect((within(dialog).getByLabelText('Khách trả (tiền mặt)') as HTMLInputElement).value).toBe('500000')
+    await user.click(within(suggestions).getByRole('button', { name: /^Trả đủ/ }))
+    expect((within(dialog).getByLabelText('Khách trả (tiền mặt)') as HTMLInputElement).value).toBe('1060000')
+    await user.clear(within(dialog).getByLabelText(/Mua vỏ Gas/))
+    await user.type(within(dialog).getByLabelText(/Mua vỏ Gas/), '0')
     await user.clear(within(dialog).getByLabelText('Khách trả (tiền mặt)'))
     await user.type(within(dialog).getByLabelText('Khách trả (tiền mặt)'), '999999999')
     expect(await within(dialog).findByText(/Không được vượt/)).toBeTruthy()

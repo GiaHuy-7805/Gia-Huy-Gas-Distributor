@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronsUpDown, CircleCheck } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronsUpDown, CircleCheck, Printer } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { orderDetailPath } from '../../../shared/config/paths'
 import { formatVnd } from '../../../shared/utils/format'
@@ -51,7 +51,7 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
     const item = (label: string, action: OrderRowAction, destructive?: boolean) => ({ label, destructive, onSelect: () => onAction(action, order) })
     const view = item('Xem', 'view')
     return order.status === 'NHAP'
-      ? [view, item('Sửa', 'edit'), item('In hóa đơn tạm tính', 'print'), item('Xóa', 'delete', true)]
+      ? [view, item('Sửa', 'edit'), item('Xóa', 'delete', true)]
       : [view]
   }
   return (
@@ -89,10 +89,7 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
                 {order.supplementOf ? <p className="whitespace-nowrap text-xs text-muted-foreground">Bổ sung cho #{order.supplementOf.invoiceNumber}</p> : null}
               </TableCell>
               <TableCell className="min-w-48">
-                <div className="flex items-center gap-2">
-                  <span className="whitespace-nowrap font-medium text-foreground">{order.customer.name}</span>
-                  <StatusBadge status={order.customer.group} />
-                </div>
+                <p className="whitespace-nowrap font-medium text-foreground">{order.customer.name}</p>
                 <span className="text-xs text-muted-foreground">{order.customer.phone}</span>
               </TableCell>
               <TableCell className="min-w-56 max-w-72">
@@ -118,9 +115,14 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
               </TableCell>
               <TableCell className="text-right">
                 {order.status === 'NHAP' ? (
-                  <Button size="sm" aria-label={`Xác nhận đơn ${order.code}`} onClick={() => onAction('confirm', order)}>
-                    <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />Xác nhận
-                  </Button>
+                  <div className="flex justify-end gap-2">
+                    <Button variant="outline" size="sm" className="whitespace-nowrap" aria-label={`In hóa đơn tạm tính ${order.code}`} onClick={() => onAction('print', order)}>
+                      <Printer className="h-3.5 w-3.5" aria-hidden="true" />In hóa đơn tạm tính
+                    </Button>
+                    <Button size="sm" className="whitespace-nowrap" aria-label={`Xác nhận đơn ${order.code}`} onClick={() => onAction('confirm', order)}>
+                      <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />Xác nhận
+                    </Button>
+                  </div>
                 ) : null}
               </TableCell>
               <TableCell className="text-right"><RowMenu items={menuOf(order)} /></TableCell>

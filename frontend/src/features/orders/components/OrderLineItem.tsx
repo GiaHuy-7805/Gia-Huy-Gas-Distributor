@@ -17,7 +17,7 @@ interface OrderLineItemProps {
   maxShell: number
 }
 
-/** Một dòng hàng trong form tạo đơn: giá tự áp, số lượng, thành tiền và (nếu có vỏ) tiền vỏ cộng sẵn. */
+/** Một dòng hàng trong form tạo đơn: giá tự áp, số lượng, thành tiền và (nếu khách lấy thêm vỏ) tiền vỏ. */
 export function OrderLineItem({ line, preview, issues, onQuantity, onRemove, onShellCount, maxShell }: OrderLineItemProps) {
   const { product } = line
   const price = preview?.price

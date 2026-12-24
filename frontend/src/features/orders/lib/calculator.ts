@@ -8,7 +8,7 @@ import { categoryToShellSize, shellChargeForLine } from './shellPricing'
  * backend tính tiền cuối cùng, áp giá và chụp lại vào dòng đơn (BR-08, BR-09, BR-21).
  * Mọi số tiền là VND số nguyên.
  *
- * Đơn nháp = tiền hàng + (giá vỏ bán theo cỡ × số lượng) cho mỗi sản phẩm có vỏ.
+ * Đơn nháp = tiền hàng + (giá vỏ bán theo cỡ × số "Vỏ kèm theo", mặc định 0).
  * Không có tình huống vỏ V1–V4, không thanh toán, không hạn mức nợ ở bước này.
  */
 export const MAX_LINE_QUANTITY = 999
@@ -37,7 +37,7 @@ export function calculatePreview({ customer, lines, config, dateKey }: PreviewIn
       price,
       goodsTotal: quantity * price.unitPrice,
       shellSize,
-      shellCharge: shellChargeForLine(config.shellPricing, shellSize, line.shellCount ?? quantity),
+      shellCharge: shellChargeForLine(config.shellPricing, shellSize, line.shellCount ?? 0),
       stockOut: quantity,
     }
   })

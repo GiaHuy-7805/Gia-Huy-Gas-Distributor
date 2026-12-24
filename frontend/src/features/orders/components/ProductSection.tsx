@@ -72,7 +72,7 @@ export function ProductSection({
                   Đầy {item.stockFull}{item.stockEmpty !== null ? ` · vỏ rỗng ${item.stockEmpty}` : ''}
                 </span>
               </span>
-              {item.hasContainer ? <Badge variant="warning">Có vỏ (cộng tiền vỏ)</Badge> : null}
+              {item.hasContainer ? <Badge variant="warning">Có vỏ</Badge> : null}
             </div>
           )}
         />

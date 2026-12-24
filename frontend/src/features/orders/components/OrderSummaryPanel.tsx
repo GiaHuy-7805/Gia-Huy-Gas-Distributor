@@ -11,7 +11,7 @@ interface OrderSummaryPanelProps {
 }
 
 /**
- * Tổng tiền dự kiến của đơn nháp: tiền hàng + tiền vỏ cộng sẵn. Không có thanh toán, hạn mức nợ hay tình huống vỏ ở bước này:
+ * Tổng tiền dự kiến của đơn nháp: tiền hàng + tiền vỏ kèm theo (nếu có). Không có thanh toán, hạn mức nợ hay tình huống vỏ ở bước này:
  * thu tiền và xác nhận vỏ do quản lý làm ở Danh sách đơn sau khi người giao báo lại.
  */
 export function OrderSummaryPanel({ preview, submitting, onSubmit, submitLabel }: OrderSummaryPanelProps) {

@@ -32,6 +32,8 @@ interface Buyback {
 }
 
 const count = (text: string) => Math.max(0, Number.parseInt(text.replace(/\D/g, ''), 10) || 0)
+/** Mức trả trước gợi ý; chỉ hiện mức nhỏ hơn tổng đơn, cộng thêm nút trả đủ. */
+const PREPAY_SUGGESTIONS = [0, 500_000, 1_000_000, 2_000_000]
 const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm'
 
 /** MỘT hộp xác nhận: vỏ từng dòng, tiền khách trả, hạn nợ, thiếu hàng. Bấm một lần thì đơn hoàn thành. */
@@ -200,6 +202,16 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
                 <Input id={`${ids}-amount`} className="h-9 w-40 text-right tabular-nums" inputMode="numeric" value={amount ?? String(total)} aria-invalid={tooMuch || undefined} onChange={(event) => setAmount(event.target.value.replace(/\D/g, ''))} />
               </div>
             )}
+            {!paymentLocked && plan.total > plan.goodsAmount ? (
+              <div role="group" aria-label="Gợi ý tiền khách trả trước" className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">Trả trước:</span>
+                {[...PREPAY_SUGGESTIONS.filter((value) => value < total), total].map((value) => (
+                  <Button key={value} type="button" size="sm" variant={paying === value ? 'default' : 'outline'} aria-pressed={paying === value} onClick={() => setAmount(value === total ? null : String(value))}>
+                    {value === total ? `Trả đủ ${formatVnd(value)}` : formatVnd(value)}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
             {tooMuch ? <p role="alert" className="text-destructive">Không được vượt {formatVnd(total)}.</p> : null}
             {debt > 0 ? (
               <div className="space-y-2">

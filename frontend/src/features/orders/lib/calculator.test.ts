@@ -15,21 +15,22 @@ const customer: Customer = {
   allowCredit: false, creditLimit: 0, currentDebt: 5_000_000, borrowedContainers: 0, depositHeld: 0, negotiatedPrices: [],
 }
 const line = (product: Product, quantity = 1, key = product.id): DraftLine => ({ key, product, quantity })
+const withShell = (product: Product, quantity = 1): DraftLine => ({ ...line(product, quantity), shellCount: quantity })
 const input = (lines: DraftLine[], extra: Partial<Customer> = {}) => ({ customer: { ...customer, ...extra }, lines, config, dateKey: '2026-12-09' })
 
 describe('tiền đơn nháp = gas + giá vỏ bán × số lượng', () => {
   it('bình nhỏ 12kg và bình lớn 45kg cộng 250.000đ / 1.500.000đ mỗi vỏ, nhân đúng số lượng', () => {
-    const small = calculatePreview(input([line(gas12, 3)]))
+    const small = calculatePreview(input([withShell(gas12, 3)]))
     expect(small.shellChargeTotal).toBe(750_000)
     expect(small.goodsTotal).toBe(1_350_000)
     expect(small.grandTotal).toBe(2_100_000)
-    const large = calculatePreview(input([line(gas45, 2)]))
+    const large = calculatePreview(input([withShell(gas45, 2)]))
     expect(large.shellChargeTotal).toBe(3_000_000)
     expect(large.lines[0]?.shellSize).toBe('LON')
   })
   it('giá vỏ lấy từ cấu hình, sửa độc lập từng cỡ', () => {
     const custom: OrderConfig = { shellPricing: { ...DEFAULT_SHELL_PRICING, salePrice: { NHO: 200_000, LON: 300_000 } } }
-    const preview = calculatePreview({ ...input([line(gas12), line(gas45)]), config: custom })
+    const preview = calculatePreview({ ...input([withShell(gas12), withShell(gas45)]), config: custom })
     expect(preview.shellChargeTotal).toBe(500_000)
   })
   it('hàng không có vỏ không cộng tiền vỏ', () => {
@@ -83,6 +84,6 @@ describe('payload tạo đơn mới', () => {
     const preview = (shellCount?: number) => calculatePreview({ customer, lines: [{ ...line(gas12, 2), shellCount }], config, dateKey: '2026-12-22' })
     expect(preview(0).shellChargeTotal).toBe(0)
     expect(preview(1).shellChargeTotal).toBe(250_000)
-    expect(preview(undefined).shellChargeTotal).toBe(500_000)
+    expect(preview(undefined).shellChargeTotal).toBe(0)
   })
 })
