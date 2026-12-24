@@ -40,10 +40,10 @@ Tài liệu này là bản quy tắc nghiệp vụ hiện hành. Nếu wireframe
 
 | Loại giá | 12kg | 45kg |
 |---|---|---|
-| Bán cho khách | 250.000 | 250.000 |
-| Thu mua: cùng hãng, còn mới | 150.000 | 1.500.000 |
-| Thu mua: cùng hãng, đã cũ | 120.000 | 1.200.000 |
-| Thu mua: khác hãng | 100.000 | 1.000.000 |
+| Bán cho khách | 250.000 | 1.500.000 |
+| Thu mua: cùng hãng, còn mới | 150.000 | 1.200.000 |
+| Thu mua: cùng hãng, đã cũ | 120.000 | 1.000.000 |
+| Thu mua: khác hãng | 100.000 | 800.000 |
 - Phiếu tạm tính không phải là khoản tiền đã thu. Sau khi xác nhận vỏ, backend tính lại tổng cuối cùng; chỉ sau đó mới ghi nhận tiền thực nhận.
 - Không tự tạo số dư có của khách hoặc khoản “khách dư tiền”. Thu vượt số tiền cuối phải bị chặn và để quản lý xử lý thủ công.
 - Chỉ khi tiền thu mua vỏ lớn hơn tiền hàng + tiền bán vỏ, cửa hàng trả lại khách phần chênh lệch: tổng khách phải trả bằng 0, số tiền chi = tiền thu mua vỏ − tiền hàng − tiền bán vỏ.
