@@ -97,7 +97,7 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
                 {order.shellStatus ? (
                   <div className="mt-1 flex gap-1">
                     <ShellStatusBadge status={order.shellStatus} />
-                    {order.shellOutstanding ? <span className="text-xs text-muted-foreground">còn nợ {order.shellOutstanding} vỏ</span> : null}
+                    {order.shellOutstanding ? <span className="whitespace-nowrap text-xs font-semibold text-status-credit">còn nợ {order.shellOutstanding} vỏ</span> : null}
                   </div>
                 ) : null}
               </TableCell>
@@ -117,7 +117,7 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
                 {order.status === 'NHAP' ? (
                   <div className="flex justify-end gap-2">
                     <Button variant="outline" size="sm" className="whitespace-nowrap" aria-label={`In hóa đơn tạm tính ${order.code}`} onClick={() => onAction('print', order)}>
-                      <Printer className="h-3.5 w-3.5" aria-hidden="true" />In hóa đơn tạm tính
+                      <Printer className="h-3.5 w-3.5" aria-hidden="true" />In
                     </Button>
                     <Button size="sm" className="whitespace-nowrap" aria-label={`Xác nhận đơn ${order.code}`} onClick={() => onAction('confirm', order)}>
                       <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />Xác nhận

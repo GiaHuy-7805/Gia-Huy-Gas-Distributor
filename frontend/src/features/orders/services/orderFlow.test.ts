@@ -117,10 +117,10 @@ describe('xác nhận vỏ', () => {
     expect(returned.shell?.returnedQuantity).toBe(1)
   })
 
-  it('khách lẻ không được mượn vỏ', async () => {
+  it('khách lẻ trả thiếu vỏ thì ghi nợ vỏ trên đơn', async () => {
     const order = draftFor('c-le-hoa')
-    await expect(mockOrderService.confirmShell(order.id, shellInput(order, 'borrow'), manager)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
-    expect(current(order.id).shellStatus).toBe('CHUA_XAC_NHAN')
+    const updated = await mockOrderService.confirmShell(order.id, shellInput(order, 'borrow'), manager)
+    expect(updated.shell?.borrowedQuantity).toBeGreaterThan(0)
   })
 
   it('mua + đổi + mượn phải bằng số bình đặt', async () => {

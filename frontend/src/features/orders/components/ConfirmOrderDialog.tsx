@@ -43,7 +43,7 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [openedAt] = useState(() => new Date())
-  const [shells, setShells] = useState<Record<string, { buy?: number; borrow: number }>>({})
+  const [shells, setShells] = useState<Record<string, number>>({})
   const [buybacks, setBuybacks] = useState<Buyback[]>([])
   const [amount, setAmount] = useState<string | null>(null)
   const [dueDate, setDueDate] = useState<string | null>(null)
@@ -74,10 +74,11 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
     const shellConfirmed = order.shell !== null && order.shell.status !== 'CHUA_XAC_NHAN'
     const gasLines = shellConfirmed ? [] : kept.filter((line) => line.shell)
     const rows = gasLines.map((line) => {
-      const state = shells[line.id]
-      const buy = state?.buy ?? line.shell!.soldQuantity ?? line.quantity
-      const borrow = Math.min(state?.borrow ?? 0, Math.max(0, line.quantity - buy))
-      return { line, buy, borrow, exchange: Math.max(0, line.quantity - buy - borrow) }
+      // Vỏ mua thêm đã chốt trên đơn; ở đây chỉ nhập số vỏ khách trả, phần thiếu là nợ vỏ.
+      const buy = line.shell!.soldQuantity ?? line.quantity
+      const expected = Math.max(0, line.quantity - buy)
+      const exchange = Math.min(shells[line.id] ?? expected, expected)
+      return { line, buy, expected, exchange, borrow: expected - exchange }
     })
     const input: ConfirmShellInput | null = shellConfirmed || rows.length === 0 ? null : {
       allocations: rows.map(({ line, buy, borrow, exchange }) => ({ lineId: line.id, size: line.shell!.size, buy, borrow, exchange })),
@@ -125,8 +126,6 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
     }
   }
 
-  const setRow = (lineId: string, patch: { buy?: number; borrow?: number }) =>
-    setShells((previous) => ({ ...previous, [lineId]: { ...previous[lineId], borrow: previous[lineId]?.borrow ?? 0, ...patch } }))
   const setBuyback = (index: number, patch: Partial<Buyback>) =>
     setBuybacks((previous) => previous.map((item, i) => (i === index ? { ...item, ...patch } : item)))
   const sizes = [...new Set(view?.rows.map((row) => row.line.shell!.size) ?? [])]
@@ -154,21 +153,16 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
           </Alert>
         ) : null}
 
-        {view?.rows.map(({ line, buy, borrow, exchange }) => (
+        {view?.rows.map(({ line, buy, expected, exchange, borrow }) => (
           <fieldset key={line.id} className="rounded-lg border p-3">
             <legend className="px-1 text-sm font-semibold">{line.productName} × {line.quantity}</legend>
             <div className="flex flex-wrap items-end gap-4 text-sm">
               <label className="space-y-1">
-                <span className="block text-xs text-muted-foreground">Mua vỏ</span>
-                <Input className="h-9 w-20" inputMode="numeric" aria-label={`Mua vỏ ${line.productName}`} value={String(buy)} onChange={(event) => setRow(line.id, { buy: Math.min(count(event.target.value), Math.max(line.quantity, line.shell!.soldQuantity ?? line.quantity)) })} />
+                <span className="block text-xs text-muted-foreground">Trả vỏ</span>
+                <Input className="h-9 w-20" inputMode="numeric" aria-label={`Trả vỏ ${line.productName}`} value={String(exchange)} disabled={expected === 0} onFocus={(event) => event.target.select()} onChange={(event) => setShells((previous) => ({ ...previous, [line.id]: Math.min(count(event.target.value), expected) }))} />
               </label>
-              {order?.customer.group === 'QUAN' ? (
-                <label className="space-y-1">
-                  <span className="block text-xs text-muted-foreground">Mượn vỏ</span>
-                  <Input className="h-9 w-20" inputMode="numeric" aria-label={`Mượn vỏ ${line.productName}`} value={String(borrow)} onChange={(event) => setRow(line.id, { borrow: count(event.target.value) })} />
-                </label>
-              ) : null}
-              <p className="pb-2">Khách đổi (trả lại) <strong>{exchange}</strong> vỏ</p>
+              <p className="pb-2">Cần trả {expected} vỏ{buy > 0 ? ` (đã mua thêm ${buy})` : ''}</p>
+              {borrow > 0 ? <p className="pb-2 font-semibold text-status-credit">Khách nợ {borrow} vỏ</p> : null}
             </div>
           </fieldset>
         ))}

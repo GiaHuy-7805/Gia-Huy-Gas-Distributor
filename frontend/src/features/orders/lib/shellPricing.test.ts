@@ -47,11 +47,11 @@ describe('xác nhận vỏ: chia mua + đổi + mượn = số bình đặt', ()
     expect(buildShellConfirmation({ allocations: [alloc('NHO', 1, 0, 0)], buybacks: [] }, ctx([line('NHO', 2)])).ok).toBe(false)
     expect(buildShellConfirmation({ allocations: [alloc('NHO', 2, 1, 0)], buybacks: [] }, ctx([line('NHO', 2)])).ok).toBe(false)
   })
-  it('mượn vỏ chỉ khách quán: bỏ tiền vỏ, ghi nợ số vỏ', () => {
+  it('khách nợ vỏ (mọi nhóm): bỏ tiền vỏ, ghi nợ số vỏ', () => {
     const r = buildShellConfirmation({ allocations: [alloc('NHO', 0, 0, 2)], buybacks: [] }, ctx([line('NHO', 2)]))
     expect(r.ok && r.state.borrowedQuantity).toBe(2)
     expect(r.ok && sumAdjustments(r.adjustments)).toBe(-500_000)
-    expect(buildShellConfirmation({ allocations: [alloc('NHO', 0, 0, 2)], buybacks: [] }, ctx([line('NHO', 2)], 'LE')).ok).toBe(false)
+    expect(buildShellConfirmation({ allocations: [alloc('NHO', 0, 0, 2)], buybacks: [] }, ctx([line('NHO', 2)], 'LE')).ok).toBe(true)
   })
   it('1 bình: đổi 1 vỏ, bán thêm 1 vỏ 12kg khác hãng (-100.000đ)', () => {
     const r = buildShellConfirmation({ allocations: [alloc('NHO', 0, 1, 0)], buybacks: [{ size: 'NHO', condition: 'KHAC_HANG', quantity: 1 }] }, ctx([line('NHO', 1)]))

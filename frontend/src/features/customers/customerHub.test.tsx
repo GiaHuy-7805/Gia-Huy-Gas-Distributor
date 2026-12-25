@@ -137,10 +137,10 @@ describe('Trang Khách hàng gộp', () => {
     await waitFor(() => expect(getOrderStore().orders.find((item) => item.id === order.id)!.shell!.returnedQuantity).toBe(1), wait)
   }, 15_000)
 
-  it('khách LE: tab Vỏ giải thích chỉ khách quán được mượn', async () => {
+  it('khách LE: tab Vỏ báo đã trả đủ vỏ khi không nợ', async () => {
     const retail = (await allCustomers()).find((item) => item.group === 'LE')!
     renderPage(`/customers?customer=${retail.id}&tab=containers`)
-    expect(await screen.findByText('Chỉ khách quán (QUAN) được mượn vỏ.', {}, wait)).toBeTruthy()
+    expect(await screen.findByText('Khách đã trả đủ vỏ.', {}, wait)).toBeTruthy()
   })
 
   it.each([

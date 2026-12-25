@@ -87,9 +87,10 @@ describe('Vỏ kèm theo và tiền vỏ', () => {
     expect(done.shell?.allocations[0]).toMatchObject({ buy: 1, exchange: 1, borrow: 0 })
   })
 
-  it('chỉ khách quán được mượn vỏ; vỏ khách bán lại trừ theo giá thu mua', async () => {
+  it('khách lẻ cũng ghi được nợ vỏ; vỏ khách bán lại trừ theo giá thu mua', async () => {
     const retail = draft('c-le-hoa', 'p-gas12-hp', 1, 0)
-    await expect(mockOrderService.confirmOrder(retail.id, confirmInput({ shell: shellByLine(retail, 0, 1), amount: 0, debtDueDate: addDaysIso(today, 5) }), manager)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+    const { order: owing } = await mockOrderService.confirmOrder(retail.id, confirmInput({ shell: shellByLine(retail, 0, 1), amount: 0, debtDueDate: addDaysIso(today, 5) }), manager)
+    expect(owing.shell?.borrowedQuantity).toBe(1)
     const shop = draft('c-quan-sau', 'p-gas12-hp', 1, 0)
     const { order } = await mockOrderService.confirmOrder(shop.id, confirmInput({ shell: shellByLine(shop, 0, 1, [{ size: 'NHO', condition: 'KHAC_HANG', quantity: 1 }]), amount: 305_000 }), manager)
     // 405.000 (giá thỏa thuận) − 100.000 (thu mua khác hãng)

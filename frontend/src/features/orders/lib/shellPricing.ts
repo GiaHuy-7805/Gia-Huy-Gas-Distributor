@@ -92,7 +92,7 @@ const isCount = (value: number) => Number.isInteger(value) && value >= 0
  * Quy đổi lựa chọn ở nút "Vỏ" thành trạng thái vỏ và các khoản điều chỉnh tiền đơn:
  * - Mua vỏ: giữ tiền vỏ đã tính sẵn.
  * - Đổi vỏ: bỏ tiền vỏ của số bình đổi (khách đã có vỏ; vỏ khác hãng vẫn tính là đã thu).
- * - Mượn vỏ (chỉ khách quán): bỏ tiền vỏ của số bình mượn, ghi nợ số vỏ, KHÔNG ghi nợ tiền vỏ.
+ * - Mượn / nợ vỏ (mọi nhóm khách): bỏ tiền vỏ của số bình mượn, ghi nợ số vỏ, KHÔNG ghi nợ tiền vỏ.
  * - Vỏ dư bán lại: trừ theo giá thu mua cấu hình; cùng loại bình với đơn; không giới hạn theo số bình đặt.
  * `baseAdjustmentTotal` là tổng điều chỉnh chưa tính vỏ dư (luôn ≤ 0, không bao giờ đưa tổng đơn xuống dưới 0).
  */
@@ -121,9 +121,6 @@ export function buildShellConfirmation(input: ConfirmShellInput, ctx: ConfirmCon
     return { ok: false, message: 'Chỉ chia số vỏ cho loại bình có trong đơn.' }
   }
   const borrowedQuantity = allocations.reduce((sum, item) => sum + item.borrow, 0)
-  if (borrowedQuantity > 0 && ctx.customerGroup !== 'QUAN') {
-    return { ok: false, message: 'Chỉ khách quán được mượn vỏ, khách lẻ thì không.' }
-  }
 
   const buybacks: ShellBuyback[] = []
   for (const item of input.buybacks) {

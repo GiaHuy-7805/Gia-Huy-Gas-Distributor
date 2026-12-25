@@ -168,7 +168,7 @@ describe('Trang Đơn hàng: form tạo đơn', () => {
 })
 
 describe('Hộp Xác nhận', () => {
-  it('một hộp duy nhất; đổi vỏ thì tổng tính lại; trả thiếu bắt buộc ngày hẹn hợp lệ rồi mới sáng nút', async () => {
+  it('một hộp duy nhất; trả thiếu vỏ thì ghi nợ vỏ; trả thiếu bắt buộc ngày hẹn hợp lệ rồi mới sáng nút', async () => {
     const user = userEvent.setup()
     const draft = newDraft('c-quan-sau', 1)
     renderPage()
@@ -178,25 +178,20 @@ describe('Hộp Xác nhận', () => {
     // 2 bình × 405.000 + 1 vỏ kèm theo × 250.000
     expect(within(region).getByText(/Tổng khách phải trả/).closest('p')?.textContent).toContain('1.060.000đ')
     expect((within(dialog).getByLabelText('Khách trả (tiền mặt)') as HTMLInputElement).value).toBe('1060000')
-    // Mặc định vỏ khách trả lại = số bình − vỏ mua.
-    expect(within(dialog).getByText(/Khách đổi \(trả lại\)/).textContent).toContain('1')
+    // Mặc định vỏ khách trả = số bình − vỏ mua; trả thiếu thì ghi nợ vỏ, tiền không đổi.
+    expect((within(dialog).getByLabelText(/Trả vỏ Gas/) as HTMLInputElement).value).toBe('1')
 
-    await user.clear(within(dialog).getByLabelText(/Mua vỏ Gas/))
-    await user.type(within(dialog).getByLabelText(/Mua vỏ Gas/), '0')
-    await waitFor(() => expect(within(region).getByText(/Tổng khách phải trả/).closest('p')?.textContent).toContain('810.000đ'))
+    expect(within(dialog).queryByLabelText(/Mua vỏ/)).toBeNull()
+    await user.clear(within(dialog).getByLabelText(/Trả vỏ Gas/))
+    expect(await within(dialog).findByText('Khách nợ 1 vỏ')).toBeTruthy()
+    expect(within(region).getByText(/Tổng khách phải trả/).closest('p')?.textContent).toContain('1.060.000đ')
 
     const confirm = within(dialog).getByRole('button', { name: 'Xác nhận' }) as HTMLButtonElement
-    // Không còn mua vỏ thì ẩn gợi ý trả trước; mua lại 1 vỏ thì hiện.
-    expect(within(dialog).queryByRole('group', { name: 'Gợi ý tiền khách trả trước' })).toBeNull()
-    await user.clear(within(dialog).getByLabelText(/Mua vỏ Gas/))
-    await user.type(within(dialog).getByLabelText(/Mua vỏ Gas/), '1')
-    const suggestions = await within(dialog).findByRole('group', { name: 'Gợi ý tiền khách trả trước' })
+    const suggestions = within(dialog).getByRole('group', { name: 'Gợi ý tiền khách trả trước' })
     await user.click(within(suggestions).getByRole('button', { name: '500.000đ' }))
     expect((within(dialog).getByLabelText('Khách trả (tiền mặt)') as HTMLInputElement).value).toBe('500000')
     await user.click(within(suggestions).getByRole('button', { name: /^Trả đủ/ }))
     expect((within(dialog).getByLabelText('Khách trả (tiền mặt)') as HTMLInputElement).value).toBe('1060000')
-    await user.clear(within(dialog).getByLabelText(/Mua vỏ Gas/))
-    await user.type(within(dialog).getByLabelText(/Mua vỏ Gas/), '0')
     await user.clear(within(dialog).getByLabelText('Khách trả (tiền mặt)'))
     await user.type(within(dialog).getByLabelText('Khách trả (tiền mặt)'), '999999999')
     expect(await within(dialog).findByText(/Không được vượt/)).toBeTruthy()
@@ -204,7 +199,7 @@ describe('Hộp Xác nhận', () => {
 
     await user.clear(within(dialog).getByLabelText('Khách trả (tiền mặt)'))
     await user.type(within(dialog).getByLabelText('Khách trả (tiền mặt)'), '300000')
-    expect(await within(dialog).findByText('Còn nợ 510.000đ')).toBeTruthy()
+    expect(await within(dialog).findByText('Còn nợ 760.000đ')).toBeTruthy()
     const due = within(dialog).getByLabelText('Ngày hẹn thanh toán') as HTMLInputElement
     expect(due.value).toBe(addDaysIso(today, 30))
     expect(confirm.disabled).toBe(false)
@@ -218,12 +213,13 @@ describe('Hộp Xác nhận', () => {
     await user.click(confirm)
     await waitFor(() => expect(getOrderStore().orders.find((order) => order.id === draft.id)?.status).toBe('HOAN_THANH'), WAIT)
     const stored = getOrderStore().orders.find((order) => order.id === draft.id)!
-    expect(stored).toMatchObject({ paidAmount: 300_000, debtAmount: 510_000, debtDueDateChosen: true })
+    expect(stored).toMatchObject({ paidAmount: 300_000, debtAmount: 760_000, debtDueDateChosen: true })
+    expect(stored.shell?.borrowedQuantity).toBe(1)
     expect(stored.debtDueDate?.slice(0, 10)).toBe(addDaysIso(today, 7))
     expect(await screen.findByText(/hóa đơn \d{8}-\d{3}/, {}, WAIT)).toBeTruthy()
   })
 
-  it('khách lẻ không có ô Mượn vỏ; thiếu hàng hiện đề xuất giảm và phải tick duyệt mới sáng nút', async () => {
+  it('không còn ô Mua vỏ / Mượn vỏ; thiếu hàng hiện đề xuất giảm và phải tick duyệt mới sáng nút', async () => {
     const user = userEvent.setup()
     const draft = createDraftOrder(getOrderStore(), { customerId: 'c-le-hoa', lines: [{ productId: 'p-gas12-hp', quantity: 5, shellCount: 0 }] })
     getOrderStore().products.find((product) => product.id === 'p-gas12-hp')!.stockFull = 3
@@ -231,7 +227,7 @@ describe('Hộp Xác nhận', () => {
     await user.click(within(await rowOf(draft.code)).getByRole('button', { name: `Xác nhận đơn ${draft.code}` }))
     const dialog = await screen.findByRole('dialog', {}, WAIT)
     expect(await within(dialog).findByText(/đặt 5, kho 3\. Đề xuất giảm còn 3, giao sau 2/, {}, WAIT)).toBeTruthy()
-    expect(within(dialog).queryByLabelText(/Mượn vỏ/)).toBeNull()
+    expect(within(dialog).queryByLabelText(/(Mua|Mượn) vỏ/)).toBeNull()
     const confirm = within(dialog).getByRole('button', { name: 'Xác nhận' }) as HTMLButtonElement
     expect(confirm.disabled).toBe(true)
     await user.click(within(dialog).getByRole('checkbox'))

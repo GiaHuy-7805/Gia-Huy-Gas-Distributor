@@ -24,7 +24,7 @@ export function ShellPanel({ customer, canReturn, onReturn }: ShellPanelProps) {
       <EmptyState
         icon={PackageCheck}
         title="Không có vỏ đang mượn"
-        description={customer.group === 'QUAN' ? 'Khách đã trả đủ vỏ.' : 'Chỉ khách quán (QUAN) được mượn vỏ.'}
+        description="Khách đã trả đủ vỏ."
       />
     )
   }
