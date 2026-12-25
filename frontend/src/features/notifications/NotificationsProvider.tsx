@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { hasPermission } from '../auth/permissions'
 import { useAuth } from '../auth/useAuth'
+import { setNotificationMockUser } from './mocks/notificationMock'
 import { notificationService } from './services/notificationService'
 import { NOTIFICATION_PERMISSION, type AppNotification } from './types'
 
@@ -34,6 +35,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [reloadToken, setReloadToken] = useState(0)
 
   useEffect(() => {
+    setNotificationMockUser(userId)
     if (!enabled) {
       setItems([])
       setStatus('idle')

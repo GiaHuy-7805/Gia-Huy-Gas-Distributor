@@ -1,5 +1,5 @@
 import type {
-  ConfirmShellInput, OrderLine, OrderShellState, OrderShellStatus, ProductCategory, ShellAdjustment, ShellAllocation,
+  ConfirmShellInput, CustomerGroup, OrderLine, OrderShellState, OrderShellStatus, ProductCategory, ShellAdjustment, ShellAllocation,
   ShellBuyback, ShellBuybackCondition, ShellPricing, ShellSize, StaffRef,
 } from '../types'
 
@@ -80,8 +80,8 @@ interface ConfirmContext {
   /** Các dòng hàng của đơn: nguồn số bình mỗi loại và giá vỏ đã chụp. */
   lines: readonly (Pick<OrderLine, 'shell' | 'quantity'> & { id?: string })[]
   pricing: ShellPricing
-  /** Nhóm khách: chỉ QUAN được mượn vỏ. */
-  customerGroup: 'LE' | 'QUAN'
+  /** Nhóm khách: LE và QUAN được mượn vỏ (VANG_LAI không được nợ vỏ). */
+  customerGroup: CustomerGroup
   now: string
   by: StaffRef
 }
@@ -121,6 +121,9 @@ export function buildShellConfirmation(input: ConfirmShellInput, ctx: ConfirmCon
     return { ok: false, message: 'Chỉ chia số vỏ cho loại bình có trong đơn.' }
   }
   const borrowedQuantity = allocations.reduce((sum, item) => sum + item.borrow, 0)
+  if (ctx.customerGroup === 'VANG_LAI' && borrowedQuantity > 0) {
+    return { ok: false, message: 'Khách vãng lai không được nợ vỏ; cần đổi vỏ hoặc mua vỏ kèm theo.' }
+  }
 
   const buybacks: ShellBuyback[] = []
   for (const item of input.buybacks) {

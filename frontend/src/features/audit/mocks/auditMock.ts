@@ -93,12 +93,28 @@ const TEMPLATES: Template[] = [
   { module: 'USER', action: 'UPDATE', actors: ['u-admin'], targetType: 'Nhân viên', code: () => 'nv.tuan', description: 'Chuyển nhân viên sang đã nghỉ, giữ lịch sử', changes: [text('Trạng thái', 'employmentStatus', 'Đang làm', 'Đã nghỉ')] },
 ]
 
+const V2_TEMPLATES: Template[] = [
+  { module: 'PRICE', action: 'UPDATE', actors: ['u-admin'], targetType: 'Giá mặc định', code: () => 'GAS12-PLX', description: 'Cập nhật giá bán lẻ Gas Petrolimex 12kg theo kỳ giá mới', changes: [money('Giá mặc định', 'defaultPrice', 595000, 615000)] },
+  { module: 'PRICE', action: 'CREATE', actors: ['u-admin', 'u-manager'], targetType: 'Giá thỏa thuận', code: (n) => `KH${String(101 + (n % 25)).padStart(4, '0')}`, description: 'Thiết lập giá thỏa thuận bình 45kg cho khách quán Nha Trang', changes: [money('Giá thỏa thuận', 'agreedPrice', null, 2240000), text('Ghi chú', 'note', null, 'Hợp đồng khách quán')] },
+  { module: 'INVENTORY', action: 'CREATE', actors: ['u-manager', 'u-admin'], targetType: 'Phiếu nhập kho', code: (n) => `PN-${String(2601 + n).padStart(4, '0')}`, description: 'Nhập kho bình gas đầy từ tổng đại lý Petrolimex Khánh Hòa', changes: [num('Số lượng bình đầy', 'fullQty', null, 30), text('Kho', 'warehouse', null, 'Kho Gas')] },
+  { module: 'INVENTORY', action: 'CREATE', actors: ['u-manager'], targetType: 'Phiếu nhập kho', code: (n) => `PN-${String(2701 + n).padStart(4, '0')}`, description: 'Nhập kho Gạo ST25 Ông Cua & nước khoáng La Vie 19L', changes: [num('Số lượng nhập', 'fullQty', null, 50)] },
+  { module: 'INVENTORY', action: 'UPDATE', actors: ['u-manager'], targetType: 'Điều chỉnh kho', code: () => 'GAS12-SP', description: 'Điều chỉnh tồn vỏ rỗng Saigon Petro 12kg sau kiểm kê', reason: 'Kiểm kê kho cuối tuần đối chiếu thực tế', changes: [num('Vỏ rỗng', 'emptyQty', 12, 11)] },
+  { module: 'ORDER', action: 'CREATE', actors: ['u-admin', 'u-manager'], targetType: 'Đơn hàng', code: (n) => `DH-2612-${String(10 + (n % 80)).padStart(3, '0')}`, description: 'Tạo đơn nháp và cấp hóa đơn tạm tính', changes: [text('Trạng thái', 'status', null, 'Nháp'), money('Tổng tạm tính', 'total', null, 1230000)] },
+  { module: 'ORDER', action: 'UPDATE', actors: ['u-manager'], targetType: 'Đơn hàng', code: (n) => `DH-2612-${String(10 + (n % 80)).padStart(3, '0')}`, description: 'Xác nhận đơn 1 bước: trừ kho, cập nhật vỏ và phát hành hóa đơn chính thức', changes: [text('Trạng thái', 'status', 'Nháp', 'Hoàn thành')] },
+  { module: 'ORDER', action: 'CANCEL', actors: ['u-manager', 'u-admin'], targetType: 'Đơn hàng', code: (n) => `DH-2612-${String(1 + (n % 9)).padStart(3, '0')}`, description: 'Xóa đơn nháp (chuyển sang Đã hủy)', reason: 'Khách báo hủy do đi vắng đột xuất', changes: [text('Trạng thái', 'status', 'Nháp', 'Đã hủy')] },
+  { module: 'PAYMENT', action: 'CREATE', actors: ['u-manager'], targetType: 'Thu nợ', code: (n) => `KH${String(101 + (n % 20)).padStart(4, '0')}`, description: 'Ghi nhận thu nợ tiền mặt và phân bổ vào khoản phải thu cũ nhất', changes: [money('Số tiền thu', 'amount', null, 850000)] },
+  { module: 'CUSTOMER', action: 'UPDATE', actors: ['u-admin'], targetType: 'Chế độ công nợ', code: (n) => `KH${String(1 + (n % 10)).padStart(4, '0')}`, description: 'Bật chế độ công nợ theo kỳ tháng (hạn ngày cuối tháng)', changes: [text('Chế độ nợ', 'debtMode', 'TUNG_DON', 'THEO_KY')] },
+  { module: 'SHELL', action: 'UPDATE', actors: ['u-manager'], targetType: 'Thu hồi vỏ mượn', code: (n) => `KH${String(101 + (n % 15)).padStart(4, '0')}`, description: 'Thu hồi vỏ bình 12kg khách đang mượn về kho vỏ rỗng', changes: [num('Số vỏ thu hồi', 'returnedQty', null, 2)] },
+  { module: 'SETTING', action: 'UPDATE', actors: ['u-admin'], targetType: 'Bảng giá vỏ', code: () => 'SHELL_45KG', description: 'Đính chính giá vỏ bình 45kg theo bảng giá đại lý', changes: [money('Giá bán vỏ 45kg', 'sell45kg', 250000, 1500000)] },
+]
+
 function buildEntries(): AuditLogEntry[] {
   const now = Date.now()
   const entries: AuditLogEntry[] = []
-  const COUNT = SEED_SAMPLE_DATA ? 87 : 0
+  const list = SEED_SAMPLE_DATA ? TEMPLATES : V2_TEMPLATES
+  const COUNT = SEED_SAMPLE_DATA ? 87 : 48
   for (let n = 0; n < COUNT; n += 1) {
-    const template = TEMPLATES[(n * 5 + 3) % TEMPLATES.length]
+    const template = list[(n * 5 + 3) % list.length]
     if (!template) continue
     const who = actor(template.actors[n % template.actors.length] ?? 'u-admin')
     // Rải đều ~35 ngày, mỗi bản ghi lệch vài giờ để có nhiều ngày khác nhau.

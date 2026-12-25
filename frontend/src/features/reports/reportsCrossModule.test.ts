@@ -166,18 +166,29 @@ describe('Mock/Live không bị phá', () => {
     vi.resetModules()
   })
 
-  it('Live (VITE_USE_MOCK=false): Báo cáo, Dashboard, Kho đều báo NOT_IMPLEMENTED, không trả dữ liệu giả', async () => {
+  it('Live (VITE_USE_MOCK=false): Kho, Báo cáo và Dashboard đều gọi API thật /api/v1/*', async () => {
     vi.stubEnv('VITE_USE_MOCK', 'false')
     vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.com')
+    const fetchMock = vi.fn().mockImplementation(async () =>
+      new Response(JSON.stringify({ success: true, data: { items: [] }, message: 'OK', timestamp: '2026-12-25T00:00:00Z' })),
+    )
+    vi.stubGlobal('fetch', fetchMock)
     vi.resetModules()
     const { reportService } = await import('./services/reportService')
     const { dashboardService } = await import('../dashboard/services/dashboardService')
     const { inventoryService } = await import('../inventory/services/inventoryService')
-    await expect(reportService.revenue({ range: todayRange(), granularity: 'DAY', group: 'ALL' })).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' })
-    await expect(reportService.inventory()).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' })
-    await expect(reportService.debt('ALL')).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' })
-    await expect(dashboardService.getDashboard()).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' })
-    await expect(inventoryService.getOverview()).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' })
+    await reportService.revenue({ range: todayRange(), granularity: 'DAY', group: 'ALL' })
+    await reportService.inventory()
+    await reportService.debt('ALL')
+    await dashboardService.getDashboard()
+    await expect(inventoryService.getOverview()).resolves.toEqual({ items: [] })
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]))
+    expect(urls.some((u) => u.includes('/api/v1/reports/revenue'))).toBe(true)
+    expect(urls.some((u) => u.includes('/api/v1/reports/inventory'))).toBe(true)
+    expect(urls.some((u) => u.includes('/api/v1/reports/debts'))).toBe(true)
+    expect(urls.some((u) => u.includes('/api/v1/dashboard'))).toBe(true)
+    expect(urls.some((u) => u.includes('/api/v1/inventory'))).toBe(true)
+    vi.unstubAllGlobals()
   })
 })
 

@@ -2,7 +2,7 @@ import type { ShellBuybackCondition, ShellSize } from '../orders/types'
 
 /**
  * Kiểu dữ liệu của module Cài đặt (WF-04, UC-26..29, BR-25..28).
- * CHƯA có API backend tương ứng (backend hiện chỉ có /api/auth/*): đây là hợp đồng dự kiến,
+ * CHƯA có API backend tương ứng (backend hiện chỉ có /api/v1/auth/*): đây là hợp đồng dự kiến,
  * cần đối chiếu lại khi backend công bố endpoint thật. Mọi số tiền là VND số nguyên.
  */
 

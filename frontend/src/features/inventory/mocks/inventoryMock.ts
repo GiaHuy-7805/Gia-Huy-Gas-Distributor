@@ -81,16 +81,16 @@ function append(ledger: Ledger, input: NewMovement): StockMovement | null {
   return movement
 }
 
-/** Dựng sổ cho kho đơn hiện tại: mỗi sản phẩm một dòng "số dư đầu kỳ" bằng đúng tồn hiện có, để tổng phát sinh khớp tồn. */
+/** Dựng sổ cho kho đơn hiện tại: mỗi sản phẩm có phát sinh nhập kho / số dư đầu kỳ khớp tồn hiện có. */
 export function createLedger(store: OrderStore, now: Date = new Date()): Ledger {
   const ledger: Ledger = { store, movements: [], nextId: 1, processed: new Map() }
-  const at = toIso(vietnamToday(now), 0)
-  // Kho rỗng khi khởi động thật: không tạo dòng số dư đầu kỳ.
-  for (const product of SEED_SAMPLE_DATA ? store.products : []) {
+  const todayKey = vietnamToday(now)
+  const at = toIso(todayKey, 480)
+  for (const product of store.products) {
     ledger.movements.push({
       id: `pk-${String(ledger.nextId).padStart(5, '0')}`,
       occurredAt: at,
-      type: 'DIEU_CHINH',
+      type: SEED_SAMPLE_DATA ? 'DIEU_CHINH' : 'NHAP',
       productId: product.id,
       productName: `${product.name} · ${product.brand}`,
       unit: product.unit,
@@ -101,9 +101,9 @@ export function createLedger(store: OrderStore, now: Date = new Date()): Ledger 
       emptyAfter: product.hasContainer ? (product.stockEmpty ?? 0) : null,
       actorName: ADMIN,
       orderCode: null,
-      reference: null,
-      documentDate: null,
-      note: 'Số dư đầu kỳ (dữ liệu demo)',
+      reference: SEED_SAMPLE_DATA ? null : `PN-${todayKey.replaceAll('-', '')}-${String(ledger.nextId).padStart(2, '0')}`,
+      documentDate: SEED_SAMPLE_DATA ? null : todayKey,
+      note: SEED_SAMPLE_DATA ? 'Số dư đầu kỳ (dữ liệu demo)' : `Nhập hàng từ tổng đại lý ${product.brand}`,
     })
     ledger.nextId += 1
   }

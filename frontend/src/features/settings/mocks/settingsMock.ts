@@ -1,6 +1,8 @@
 import { ApiError } from '../../../shared/api/ApiError'
 import { cloneData, simulateLatency } from '../../../shared/api/mockTools'
-import { todayIsoDate } from '../../../shared/utils/format'
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
+import { DEMO_CATEGORIES, buildRealisticProducts } from '../../../shared/mocks/realisticDemoData'
+import { shiftDateKey, todayIsoDate } from '../../../shared/utils/format'
 import type {
   CatalogsPayload,
   EditableCatalogs,
@@ -8,7 +10,6 @@ import type {
   PriceVersion,
   ProductPriceRow,
   SchedulePriceInput,
-  StoreProfile,
   SystemParameters,
 } from '../types'
 import { getOrderStore } from '../../orders/mocks/orderStore'
@@ -22,15 +23,6 @@ import type { SettingsService } from '../services/settingsService'
  * và không có nhật ký nào được ghi.
  */
 const ADMIN_NAME = 'Gia Huy'
-
-let store: StoreProfile = {
-  name: 'Đại lý Gas Gia Huy',
-  address: 'Thị trấn Ea Drăng, Đắk Lắk',
-  phone: '0901 234 567',
-  taxCode: '',
-  invoiceFooter: 'Cảm ơn quý khách. Hẹn gặp lại!',
-  paperSize: 'K80',
-}
 
 interface MockProduct {
   productId: string
@@ -50,36 +42,51 @@ const version = (id: string, price: number, effectiveFrom: string, note?: string
   note,
 })
 
-let products: MockProduct[] = [
-  {
-    productId: 'p-gas-lon-a', productName: 'Gas bình lớn', categoryName: 'Gas lớn', brandName: 'Hãng A', hasContainer: true,
-    versions: [version('v1', 430000, '2026-01-01'), version('v2', 450000, '2026-07-01', 'Giá nhập tăng'), version('v3', 465000, '2026-11-01'), version('v4', 480000, '2027-01-01', 'Dự kiến theo đợt tăng đầu năm')],
-  },
-  {
-    productId: 'p-gas-nho-b', productName: 'Gas bình nhỏ', categoryName: 'Gas nhỏ', brandName: 'Hãng B', hasContainer: true,
-    versions: [version('v1', 195000, '2026-01-01'), version('v2', 210000, '2026-07-01')],
-  },
-  {
-    productId: 'p-gao', productName: 'Gạo thơm 10 kg', categoryName: 'Gạo', brandName: 'Hãng C', hasContainer: false,
-    versions: [version('v1', 185000, '2026-03-01')],
-  },
-  {
-    productId: 'p-nuoc', productName: 'Nước đóng bình 20 L', categoryName: 'Nước', brandName: 'Hãng D', hasContainer: false,
-    versions: [version('v1', 30000, '2026-01-01')],
-  },
-]
+let products: MockProduct[] = SEED_SAMPLE_DATA
+  ? [
+      {
+        productId: 'p-gas-lon-a', productName: 'Gas bình lớn', categoryName: 'Gas lớn', brandName: 'Hãng A', hasContainer: true,
+        versions: [version('v1', 430000, '2026-01-01'), version('v2', 450000, '2026-07-01', 'Giá nhập tăng'), version('v3', 465000, '2026-11-01'), version('v4', 480000, '2027-01-01', 'Dự kiến theo đợt tăng đầu năm')],
+      },
+      {
+        productId: 'p-gas-nho-b', productName: 'Gas bình nhỏ', categoryName: 'Gas nhỏ', brandName: 'Hãng B', hasContainer: true,
+        versions: [version('v1', 195000, '2026-01-01'), version('v2', 210000, '2026-07-01')],
+      },
+      {
+        productId: 'p-gao', productName: 'Gạo thơm 10 kg', categoryName: 'Gạo', brandName: 'Hãng C', hasContainer: false,
+        versions: [version('v1', 185000, '2026-03-01')],
+      },
+      {
+        productId: 'p-nuoc', productName: 'Nước đóng bình 20 L', categoryName: 'Nước', brandName: 'Hãng D', hasContainer: false,
+        versions: [version('v1', 30000, '2026-01-01')],
+      },
+    ]
+  : (() => {
+      const today = todayIsoDate()
+      const prevDate = shiftDateKey(today, -95)
+      const curDate = shiftDateKey(today, -20)
+      return buildRealisticProducts().map((p) => ({
+        productId: p.id,
+        productName: p.name,
+        categoryName: DEMO_CATEGORIES.find((c) => c.id === p.categoryId)?.name ?? p.category,
+        brandName: p.brand,
+        hasContainer: p.hasContainer,
+        versions: [
+          ...(p.oldPrice ? [version(`${p.id}-v1`, p.oldPrice, prevDate, 'Giá niêm yết kỳ trước')] : []),
+          version(`${p.id}-v2`, p.defaultPrice, curDate, 'Giá bán lẻ hiện hành'),
+        ],
+      }))
+    })()
 
 /**
- * Giá vỏ (8 ô) KHÔNG lưu ở đây: nguồn duy nhất là `getOrderStore().config.shellPricing`, nên đổi giá ở Cài đặt
- * có hiệu lực ngay cho đơn nháp mới và cho thao tác thu vỏ mới trong Danh sách đơn.
+ * Thông tin cửa hàng, giá vỏ (8 ô), hạn mức nợ chung và ngày nhắc nợ đọc/ghi từ `getOrderStore()`
+ * để Cài đặt, Hóa đơn, Đơn hàng, Công nợ và Thông báo dùng chung một nguồn.
  */
-let parameters: Omit<SystemParameters, 'shellPricing'> = {
-  defaultDebtLimit: 2000000,
+let parameters: Omit<SystemParameters, 'shellPricing' | 'defaultDebtLimit' | 'debtReminderDays'> = {
   defaultDebtCycleDays: 30,
-  debtReminderDays: 2,
   minStockByCategory: [
-    { categoryId: 'c-gas-lon', categoryName: 'Gas lớn', minQuantity: 20 },
-    { categoryId: 'c-gas-nho', categoryName: 'Gas nhỏ', minQuantity: 15 },
+    { categoryId: 'c-gas-lon', categoryName: 'Gas lớn', minQuantity: 10 },
+    { categoryId: 'c-gas-nho', categoryName: 'Gas nhỏ', minQuantity: 10 },
     { categoryId: 'c-gao', categoryName: 'Gạo', minQuantity: 10 },
     { categoryId: 'c-nuoc', categoryName: 'Nước', minQuantity: 10 },
   ],
@@ -155,19 +162,25 @@ function toShellPricing(draft: SystemParameters['shellPricing']): ShellPricing {
 }
 
 function currentParameters(): SystemParameters {
-  return { ...cloneData(parameters), shellPricing: cloneData(getOrderStore().config.shellPricing) }
+  const { config } = getOrderStore()
+  return {
+    ...cloneData(parameters),
+    defaultDebtLimit: config.defaultDebtLimit ?? 1_000_000,
+    debtReminderDays: config.debtReminderDays ?? 3,
+    shellPricing: cloneData(config.shellPricing),
+  }
 }
 
 export function createMockSettingsService(): SettingsService {
   return {
     async getStoreProfile() {
       await simulateLatency()
-      return cloneData(store)
+      return cloneData(getOrderStore().storeProfile)
     },
     async saveStoreProfile(profile) {
       await simulateLatency()
-      store = cloneData(profile)
-      return cloneData(store)
+      getOrderStore().storeProfile = cloneData(profile)
+      return cloneData(getOrderStore().storeProfile)
     },
 
     async listProductPrices() {
@@ -207,10 +220,15 @@ export function createMockSettingsService(): SettingsService {
     async saveSystemParameters(next) {
       await simulateLatency()
       const shellPricing = toShellPricing(next.shellPricing)
-      const { shellPricing: _ignored, ...rest } = next
+      const { shellPricing: _ignored, defaultDebtLimit, debtReminderDays, ...rest } = next
       parameters = cloneData(rest)
       const orderStore = getOrderStore()
-      orderStore.config = { ...orderStore.config, shellPricing }
+      orderStore.config = {
+        ...orderStore.config,
+        shellPricing,
+        defaultDebtLimit: defaultDebtLimit ?? 1_000_000,
+        debtReminderDays: debtReminderDays ?? 3,
+      }
       return currentParameters()
     },
 

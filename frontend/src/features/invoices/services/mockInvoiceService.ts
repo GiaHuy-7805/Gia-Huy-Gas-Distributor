@@ -1,21 +1,22 @@
 import { ApiError } from '../../../shared/api/ApiError'
 import { toVietnamDateKey } from '../../../shared/utils/format'
 import type { ViewerIdentity } from '../../auth/types'
+import { getOrderStore } from '../../orders/mocks/orderStore'
 import { getMockOrderSnapshot } from '../../orders/services/mockOrderService'
 import type { OrderDetail, StaffRef } from '../../orders/types'
 import type { InvoiceDetail, InvoiceSummary, ProvisionalInvoice, StoreInfo } from '../types'
 import type { InvoiceService } from './invoiceService'
 
-/**
- * Mock suy ra hóa đơn từ các đơn mock đã hoàn thành, nên đơn vừa hoàn thành hoặc hủy trong phiên cũng hiện ở đây.
- * Thông tin cửa hàng là DỮ LIỆU DEMO (không phải địa chỉ, số điện thoại thật của Gas Gia Huy).
- */
-const DEMO_STORE: StoreInfo = {
-  name: 'Gas Gia Huy',
-  address: 'Thị trấn Ea Drăng, Đắk Lắk',
-  phone: '0900 000 000',
-  taxCode: null,
-  thankYouMessage: 'Cảm ơn quý khách đã tin dùng Gas Gia Huy. Hẹn gặp lại!',
+/** Đọc thông tin cửa hàng dùng chung từ `orderStore` (đồng bộ trực tiếp với Cài đặt). */
+function currentStoreInfo(): StoreInfo {
+  const profile = getOrderStore().storeProfile
+  return {
+    name: profile.name,
+    address: profile.address,
+    phone: profile.phone,
+    taxCode: profile.taxCode.trim() || null,
+    thankYouMessage: profile.invoiceFooter,
+  }
 }
 
 const delay = (ms = 300) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -96,7 +97,7 @@ export const mockInvoiceService: InvoiceService = {
     const detail: InvoiceDetail = {
       ...summary,
       kind: 'CHINH_THUC',
-      store: DEMO_STORE,
+      store: currentStoreInfo(),
       customerAddress: order.customerAddress,
       fulfillment: order.fulfillment,
       deliveryAddress: order.deliveryAddress,
@@ -126,7 +127,7 @@ export const mockInvoiceService: InvoiceService = {
       number: order.invoiceNumber,
       order: { id: order.id, code: order.code, status: order.status },
       preparedAt: order.createdAt,
-      store: DEMO_STORE,
+      store: currentStoreInfo(),
       customer: order.customer,
       customerAddress: order.customerAddress,
       seller: order.seller,

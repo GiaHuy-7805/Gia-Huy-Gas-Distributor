@@ -1,9 +1,10 @@
-import { Banknote, Container, Landmark, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Banknote, Container, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../shared/ui'
 import { formatDate, formatDateTime, formatVnd } from '../../../shared/utils/format'
+import { getOrderStore } from '../../orders/mocks/orderStore'
 import type { CustomerCapabilities } from '../permissions'
-import { formatPhone, GROUP_LABELS, SHELL_CONDITION_LABELS, SHELL_STATUS_LABELS } from '../rules'
+import { formatPhone, GROUP_LABELS } from '../rules'
 import type { CustomerDetail } from '../types'
 
 function Kpi({ icon: Icon, label, value, note, tone }: { icon: LucideIcon; label: string; value: ReactNode; note?: ReactNode; tone?: 'danger' | 'warning' }) {
@@ -35,17 +36,18 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 export function CustomerOverview({ customer, capabilities }: { customer: CustomerDetail; capabilities: CustomerCapabilities }) {
   const { credit } = customer
-  const remainingCredit = credit.creditLimit - customer.totalDebt
+  const globalLimit = getOrderStore().config.defaultDebtLimit ?? 1_000_000
+  const remainingCredit = globalLimit - customer.totalDebt
   const overLimit = credit.allowCredit && remainingCredit < 0
   const earliestShell = customer.shellDebts
     .filter((item) => item.outstandingQuantity > 0)
     .map((item) => item.since)
     .sort()[0]
-  const declaration = customer.shellDeclaration
+  const debtMode = customer.debtMode ?? credit.debtMode ?? 'TUNG_DON'
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {capabilities.canViewDebts ? (
           <>
             <Kpi
@@ -53,16 +55,13 @@ export function CustomerOverview({ customer, capabilities }: { customer: Custome
               label="Tổng nợ"
               value={formatVnd(customer.totalDebt)}
               tone={overLimit ? 'danger' : undefined}
-              note={!credit.allowCredit ? 'Khách không được ghi nợ' : overLimit ? `Vượt hạn mức ${formatVnd(-remainingCredit)}` : `Còn được nợ ${formatVnd(remainingCredit)} / hạn mức ${formatVnd(credit.creditLimit)}`}
+              note={!credit.allowCredit ? 'Khách không được ghi nợ' : overLimit ? `Vượt hạn mức chung ${formatVnd(-remainingCredit)}` : `Hạn mức chung ${formatVnd(globalLimit)}`}
             />
             <Kpi icon={TriangleAlert} label="Nợ quá hạn" value={formatVnd(customer.overdueDebt)} tone={customer.overdueDebt > 0 ? 'danger' : undefined} note={customer.overdueDebt > 0 ? 'Cần nhắc thu' : 'Không có khoản quá hạn'} />
           </>
         ) : null}
         {capabilities.canViewShells ? (
-          <>
-            <Kpi icon={Container} label="Vỏ đang mượn" value={`${customer.shellBorrowedCount} vỏ`} tone={customer.shellBorrowedCount > 0 ? 'warning' : undefined} note={earliestShell ? `Từ ngày ${formatDate(earliestShell)}` : 'Không nợ vỏ'} />
-            <Kpi icon={Landmark} label="Cọc vỏ cũ đang giữ" value={formatVnd(customer.depositHeld)} note="Dữ liệu cũ; đơn mới không tạo cọc" />
-          </>
+          <Kpi icon={Container} label="Vỏ đang mượn" value={`${customer.shellBorrowedCount} vỏ`} tone={customer.shellBorrowedCount > 0 ? 'warning' : undefined} note={customer.group === 'VANG_LAI' ? 'Khách vãng lai không được nợ vỏ' : earliestShell ? `Từ ngày ${formatDate(earliestShell)}` : 'Không nợ vỏ'} />
         ) : null}
       </div>
 
@@ -88,30 +87,12 @@ export function CustomerOverview({ customer, capabilities }: { customer: Custome
             <CardContent>
               <dl className="divide-y">
                 <Row label="Ghi nợ">{credit.allowCredit ? 'Được phép' : 'Không cho nợ'}</Row>
-                {credit.allowCredit ? <Row label="Hạn mức nợ">{formatVnd(credit.creditLimit)}</Row> : null}
-                {credit.allowCredit && customer.group === 'LE' ? <Row label="Kỳ thu nợ">{credit.collectionPeriodDays} ngày (tối đa 30)</Row> : null}
-                {credit.allowCredit && customer.group === 'QUAN' ? <Row label="Hạn thanh toán/đơn">{credit.paymentDueDays} ngày</Row> : null}
+                {credit.allowCredit ? <Row label="Chế độ nợ">{debtMode === 'THEO_KY' ? 'Theo kỳ tháng (hạn cuối tháng)' : 'Theo từng đơn'}</Row> : null}
+                {credit.allowCredit ? <Row label="Hạn mức chung">{formatVnd(globalLimit)}</Row> : null}
+                {credit.allowCredit ? <Row label="Ngưỡng số đơn nợ">{customer.concurrentDebtThreshold ?? 1} đơn đồng thời</Row> : null}
               </dl>
             </CardContent>
           </Card>
-
-          {declaration ? (
-            <Card>
-              <CardHeader><CardTitle>Vỏ ghi nhận khi tạo khách</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
-                <dl className="divide-y">
-                  <Row label="Khách khai báo">{SHELL_STATUS_LABELS[declaration.status]}{declaration.quantity > 0 ? ` · ${declaration.quantity} vỏ` : ''}</Row>
-                  {declaration.condition ? (
-                    <Row label="Tình trạng">
-                      {SHELL_CONDITION_LABELS[declaration.condition]}
-                      {declaration.inspected ? ' (nhân viên đã kiểm tra)' : ''}
-                    </Row>
-                  ) : null}
-                  {declaration.note ? <Row label="Ghi chú">{declaration.note}</Row> : null}
-                </dl>
-              </CardContent>
-            </Card>
-          ) : null}
         </div>
       </div>
     </div>

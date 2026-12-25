@@ -169,10 +169,16 @@ describe('Xác nhận: tiền, hạn nợ', () => {
     expect(legacy.length).toBeGreaterThan(0)
   })
 
-  it('điểm mở rộng 06-D: chế độ từng đơn với ngày gợi ý 30 ngày, chưa có cảnh báo', () => {
+  it('điểm mở rộng 06-D: chế độ từng đơn (gợi ý 30 ngày) và chế độ kỳ tháng (khóa cuối tháng)', () => {
     const order = draft('c-quan-sau')
-    expect(resolveDebtTerms(null, order, new Date())).toEqual({ mode: 'PER_ORDER', suggestedDueDate: addDaysIso(today, 30) })
+    expect(resolveDebtTerms(null, order, new Date())).toEqual({ mode: 'PER_ORDER', suggestedDueDate: addDaysIso(today, 30), locked: false })
     expect(getDebtWarnings(null, order)).toEqual([])
+    const monthlyCustomer = { ...getOrderStore().customers.find((c) => c.id === 'c-quan-sau')!, debtMode: 'THEO_KY' as const }
+    expect(resolveDebtTerms(monthlyCustomer, order, new Date('2026-12-10T10:00:00+07:00'))).toEqual({
+      mode: 'MONTHLY_CYCLE',
+      suggestedDueDate: '2026-12-31',
+      locked: true,
+    })
   })
 })
 

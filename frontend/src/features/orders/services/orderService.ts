@@ -1,27 +1,115 @@
-import { createUnavailableAdapter, selectAdapter } from '../../../shared/api/serviceAdapter'
-import type { CreateDraftOrderRequest, Customer, OrderConfig, OrderDetail, OrderViewer, Product } from '../types'
+import { apiRequest } from '../../../shared/api/httpClient'
+import { selectAdapter } from '../../../shared/api/serviceAdapter'
+import type { PageResult } from '../../../shared/api/types'
+import type {
+  CreateDraftOrderRequest,
+  Customer,
+  OrderConfig,
+  OrderDetail,
+  OrderViewer,
+  Product,
+  ProductCategory,
+  ShellPricing,
+} from '../types'
+import { mapOrderDetail, type BackendOrderDetail } from './orderMapper'
 import { createMockOrderService } from './orderMockAdapter'
 
-/**
- * Ranh giới dữ liệu cho Tạo đơn. Backend CHƯA có API đơn hàng, nên đây là hợp đồng đề xuất:
- * khi API xuất hiện, hiện thực `live` bên dưới và đối chiếu từng chữ ký với Swagger.
- */
 export interface OrderService {
-  /** Cấu hình giá vỏ (8 ô) lấy từ Cài đặt. */
   getOrderConfig(): Promise<OrderConfig>
-  /** Tìm theo mã, tên, số điện thoại. Query rỗng trả danh sách gần đây. */
   searchCustomers(query: string): Promise<Customer[]>
-  /** Tìm theo tên, mã, loại, thương hiệu. Trả cả hàng hết tồn để giao diện biết đã ẩn bao nhiêu. */
   searchProducts(query: string): Promise<Product[]>
-  /**
-   * Tạo ĐƠN NHÁP. Trả về đúng đơn đã lưu (status NHAP, chưa thanh toán, chưa có hóa đơn chính thức), không phải
-   * kết quả "hoàn thành". Không kiểm tra hạn mức nợ, không ghi thanh toán, không phát sinh công nợ.
-   * Chỉ ADMIN/MANAGER được tạo. Người giao được gán sau ở Danh sách đơn, không gán ở đây.
-   */
   createDraftOrder(request: CreateDraftOrderRequest, viewer: OrderViewer): Promise<OrderDetail>
+}
+
+interface BackendCustomerRow {
+  id: string
+  code: string
+  name: string
+  phone: string
+  address: string
+  group: Customer['group']
+  allowDebt: boolean
+  debtMode: 'TUNG_DON' | 'THEO_KY'
+  concurrentDebtThreshold: number
+  consecutiveFullOntimePayments: number
+  totalDebt: number
+  shellBorrowedCount: number
+}
+
+interface BackendProductRow {
+  id: string
+  code: string
+  name: string
+  brandName: string
+  categoryCode: ProductCategory
+  unit: string
+  currentPrice: number | null
+  hasContainer: boolean
+  stockFull: number
+  stockEmpty: number | null
+}
+
+const liveOrderService: OrderService = {
+  async getOrderConfig() {
+    const params = await apiRequest<{ shellPricing: ShellPricing; defaultDebtLimit: number; debtReminderDays: number }>(
+      '/api/v1/settings/parameters',
+    )
+    return {
+      shellPricing: params.shellPricing,
+      defaultDebtLimit: params.defaultDebtLimit,
+      debtReminderDays: params.debtReminderDays,
+    }
+  },
+  async searchCustomers(query) {
+    const page = await apiRequest<PageResult<BackendCustomerRow>>('/api/v1/customers', {
+      query: { q: query || undefined, page: 1, pageSize: 20 },
+    })
+    return page.items.map((c) => ({
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      phone: c.phone,
+      address: c.address,
+      group: c.group,
+      isNew: false,
+      allowCredit: c.allowDebt,
+      creditLimit: 1_000_000,
+      debtMode: c.debtMode,
+      concurrentDebtThreshold: c.concurrentDebtThreshold,
+      consecutiveFullOntimePayments: c.consecutiveFullOntimePayments,
+      currentDebt: c.totalDebt,
+      borrowedContainers: c.shellBorrowedCount,
+      depositHeld: 0,
+      negotiatedPrices: [],
+    }))
+  },
+  async searchProducts(query) {
+    const page = await apiRequest<PageResult<BackendProductRow>>('/api/v1/products', {
+      query: { search: query || undefined, status: 'DANG_KINH_DOANH', page: 1, pageSize: 100 },
+    })
+    return page.items.map((p) => ({
+      id: p.id,
+      code: p.code,
+      name: p.name,
+      brand: p.brandName,
+      category: p.categoryCode,
+      unit: p.unit,
+      defaultPrice: p.currentPrice ?? 0,
+      hasContainer: p.hasContainer,
+      stockFull: p.stockFull,
+      stockEmpty: p.stockEmpty,
+    }))
+  },
+  async createDraftOrder(request) {
+    const dto = await apiRequest<BackendOrderDetail>('/api/v1/orders', {
+      method: 'POST',
+      body: request,
+    })
+    return mapOrderDetail(dto)
+  },
 }
 
 export const orderService: OrderService = selectAdapter<OrderService>({
   mock: createMockOrderService(),
-  live: createUnavailableAdapter<OrderService>('orderService', 'API đơn hàng chưa có trong backend nên chưa thể lập đơn thật.'),
+  live: liveOrderService,
 })

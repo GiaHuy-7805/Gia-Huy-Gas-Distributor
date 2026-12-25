@@ -150,8 +150,9 @@ const NO_METRICS: Metrics = { totalDebt: 0, overdueDebt: 0, shellBorrowedCount: 
 
 function creditOf(customer: Customer) {
   return {
-    allowCredit: customer.allowCredit,
+    allowCredit: customer.group === 'VANG_LAI' ? false : customer.allowCredit,
     creditLimit: customer.creditLimit,
+    debtMode: customer.debtMode ?? 'TUNG_DON',
     collectionPeriodDays: customer.group === 'LE' ? (customer.debtPeriodDays ?? null) : null,
     paymentDueDays: customer.group === 'QUAN' ? (customer.paymentTermDays ?? null) : null,
   }
@@ -166,11 +167,13 @@ function toSummary(customer: Customer, metrics: Metrics): CustomerSummary {
     phone: customer.phone,
     status: extrasOf(customer).status,
     credit: creditOf(customer),
+    debtMode: customer.debtMode ?? 'TUNG_DON',
+    concurrentDebtThreshold: customer.concurrentDebtThreshold ?? 1,
+    consecutiveFullOntimePayments: customer.consecutiveFullOntimePayments ?? 0,
     totalDebt: metrics.totalDebt,
     overdueDebt: metrics.overdueDebt,
     shellBorrowedCount: metrics.shellBorrowedCount,
-    // Cọc vỏ chỉ còn là dữ liệu cũ: lấy đúng trường của khách trong kho chuẩn, đơn mới không tạo cọc.
-    depositHeld: customer.depositHeld,
+    depositHeld: 0,
     isDemo: SEED_SAMPLE_DATA,
   }
 }
@@ -274,14 +277,16 @@ function matchesQuery(summary: CustomerSummary, query: CustomerListQuery): boole
 function checkCreditRules(input: CustomerInput): void {
   const errors: FieldErrors = {}
   const { credit, group } = input
-  if (credit.allowCredit) {
-    // Hạn mức riêng từng khách sắp bỏ (Task 06-C): chỉ chặn số âm.
+  if (group === 'VANG_LAI' && credit.allowCredit) {
+    errors.allowCredit = 'Khách vãng lai không được mua nợ.'
+  }
+  if (credit.allowCredit && group !== 'VANG_LAI') {
     if (credit.creditLimit < 0) errors.creditLimit = 'Hạn mức nợ không được âm.'
-    if (group === 'LE' && (credit.collectionPeriodDays === null || credit.collectionPeriodDays > MAX_COLLECTION_PERIOD_DAYS)) {
+    if (group === 'LE' && credit.collectionPeriodDays !== null && credit.collectionPeriodDays > MAX_COLLECTION_PERIOD_DAYS) {
       errors.collectionPeriodDays = `Kỳ thu nợ khách LE tối đa ${MAX_COLLECTION_PERIOD_DAYS} ngày (BR-11).`
     }
-    if (group === 'QUAN' && (credit.paymentDueDays === null || credit.paymentDueDays < 1)) {
-      errors.paymentDueDays = 'Khách QUAN cần số ngày thanh toán cho mỗi đơn (BR-12).'
+    if (group === 'QUAN' && credit.paymentDueDays !== null && credit.paymentDueDays < 1) {
+      errors.paymentDueDays = 'Khách QUAN cần số ngày thanh toán lớn hơn 0.'
     }
   }
   if (Object.keys(errors).length > 0) throw validationError(errors)
@@ -307,10 +312,21 @@ function buildAgreedPrice(input: AgreedPriceInput): AgreedPrice {
   }
 }
 
+/** Đồng bộ danh sách giá thỏa thuận về `customer.negotiatedPrices` trong kho đơn chuẩn để Tạo đơn áp dụng ngay. */
+function syncNegotiatedPrices(customer: Customer, agreedPrices: readonly AgreedPrice[]): void {
+  customer.negotiatedPrices = agreedPrices.map((item) => ({
+    productId: item.productId,
+    price: item.mode === 'GIA_CO_DINH' ? item.value : Math.max(0, item.defaultPrice - item.value),
+    validFrom: item.startDate,
+    validTo: item.endDate,
+    ...(item.note ? { note: item.note } : {}),
+  }))
+}
+
 /** BR-25: giá mới kèm ngày bắt đầu; giá cũ còn mở được đóng lại tới hôm trước, không bị ghi đè hay xóa. */
 function applyAgreedPrice(customer: Customer, extras: ProfileExtras, input: AgreedPriceInput): void {
   if (customer.group !== 'QUAN') {
-    throw businessError('AGREED_PRICE_NOT_ALLOWED', 'Chỉ khách QUAN có giá thỏa thuận; khách LE dùng giá mặc định (BR-06).')
+    throw businessError('AGREED_PRICE_NOT_ALLOWED', 'Chỉ khách QUAN có giá thỏa thuận; khách LE/vãng lai dùng giá mặc định.')
   }
   const today = todayIsoDate()
   if (input.startDate < today) {
@@ -328,12 +344,13 @@ function applyAgreedPrice(customer: Customer, extras: ProfileExtras, input: Agre
   for (const item of closable) item.endDate = addDaysIso(input.startDate, -1)
   extras.agreedPrices.push(buildAgreedPrice(input))
   extras.agreedPrices.sort((a, b) => b.startDate.localeCompare(a.startDate))
+  syncNegotiatedPrices(customer, extras.agreedPrices)
   extras.updatedAt = new Date().toISOString()
 }
 
-/** Mã khách kế tiếp: khách lẻ KH00xx, khách quán KH01xx (theo mã đang dùng trong kho chuẩn). */
+/** Mã khách kế tiếp: khách lẻ KH00xx, khách quán KH01xx, vãng lai KH02xx. */
 function nextCode(group: Customer['group'], customers: readonly Customer[]): string {
-  const [low, high] = group === 'LE' ? [0, 99] : [100, 199]
+  const [low, high] = group === 'LE' ? [0, 99] : group === 'QUAN' ? [100, 199] : [200, 999]
   const used = customers.flatMap((item) => {
     const number = /^KH(\d{4})$/.exec(item.code)?.[1]
     return number === undefined ? [] : [Number(number)]
@@ -363,12 +380,13 @@ export const mockCustomerService: CustomerService = {
   create(input: CustomerCreateInput) {
     return delay(() => {
       checkCreditRules(input)
-      if (input.group === 'LE' && input.agreedPrices.length > 0) {
+      if (input.group !== 'QUAN' && input.agreedPrices.length > 0) {
         throw businessError('AGREED_PRICE_NOT_ALLOWED', 'Chỉ khách QUAN có giá thỏa thuận (BR-06).')
       }
       const store = getOrderStore()
       store.sequence += 1
       // Khách mới vào đúng danh sách khách của kho chuẩn, nên Tạo đơn chọn được ngay.
+      const allowCredit = input.group === 'VANG_LAI' ? false : input.credit.allowCredit
       const created: Customer = {
         id: `c-new-${store.sequence}`,
         code: nextCode(input.group, store.customers),
@@ -377,8 +395,11 @@ export const mockCustomerService: CustomerService = {
         address: input.address,
         group: input.group,
         isNew: true,
-        allowCredit: input.credit.allowCredit,
+        allowCredit,
         creditLimit: input.credit.creditLimit,
+        debtMode: input.group === 'VANG_LAI' ? 'TUNG_DON' : (input.credit.debtMode ?? 'TUNG_DON'),
+        concurrentDebtThreshold: 1,
+        consecutiveFullOntimePayments: 0,
         currentDebt: 0,
         borrowedContainers: 0,
         depositHeld: 0,
@@ -408,8 +429,9 @@ export const mockCustomerService: CustomerService = {
         name: input.name,
         phone: input.phone,
         address: input.address,
-        allowCredit: input.credit.allowCredit,
+        allowCredit: customer.group === 'VANG_LAI' ? false : input.credit.allowCredit,
         creditLimit: input.credit.creditLimit,
+        ...(input.credit.debtMode && customer.group !== 'VANG_LAI' ? { debtMode: input.credit.debtMode } : {}),
         debtPeriodDays: customer.group === 'LE' ? (input.credit.collectionPeriodDays ?? undefined) : customer.debtPeriodDays,
         paymentTermDays: customer.group === 'QUAN' ? (input.credit.paymentDueDays ?? undefined) : customer.paymentTermDays,
       })
@@ -449,6 +471,7 @@ export const mockCustomerService: CustomerService = {
         throw businessError('AGREED_PRICE_ALREADY_ENDED', 'Mức giá này đã hết hiệu lực.')
       }
       price.endDate = endDate
+      syncNegotiatedPrices(customer, extras.agreedPrices)
       extras.updatedAt = new Date().toISOString()
       return clone(extras.agreedPrices)
     })

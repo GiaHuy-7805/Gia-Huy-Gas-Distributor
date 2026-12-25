@@ -3,7 +3,7 @@
  * Backend CHƯA có API công nợ: đây là hợp đồng dự kiến cho service/mock, cần đối chiếu lại với OpenAPI.
  * Số tiền còn lại và trạng thái do backend tính; frontend chỉ hiển thị.
  */
-export type CustomerGroup = 'LE' | 'QUAN'
+export type CustomerGroup = 'LE' | 'QUAN' | 'VANG_LAI'
 
 /** PERIOD: kỳ thu nợ gộp nhiều đơn của khách LE (BR-11). ORDER: một đơn của khách QUAN (BR-12). */
 export type ReceivableKind = 'PERIOD' | 'ORDER'

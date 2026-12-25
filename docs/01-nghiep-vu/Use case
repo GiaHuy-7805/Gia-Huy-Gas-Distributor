@@ -1,5 +1,8 @@
 # Danh sách Use Case
 
+> [!NOTE]
+> **Tài liệu lưu trữ giai đoạn v1**: Bảng dưới đây là danh sách Use Case ban đầu (khi còn 4 vai trò `ADMIN/MANAGER/STAFF/SHIPPER`, luật vỏ `V1–V4` và cọc vỏ). Quy tắc vận hành và phân quyền **hiện hành (Workflow v2)** đã được chuẩn hóa tại `docs/01-nghiep-vu/Business rules` và `docs/01-nghiep-vu/Phan quyen`.
+
 Ưu tiên: **M** = MUST, **S** = SHOULD, **C** = COULD.
 
 | Mã | Use Case | Vai trò | Ưu tiên | Quy tắc liên quan |

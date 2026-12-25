@@ -1,77 +1,123 @@
-# Business rules — GasGiaHuy
+# Business rules — GasGiaHuy (Workflow v2)
 
-Tài liệu này là bản quy tắc nghiệp vụ hiện hành. Nếu wireframe/mock hoặc tài liệu cũ mâu thuẫn, ưu tiên các quyết định dưới đây và migration V1/V2 hiện tại.
+Tài liệu này là **nguồn quy tắc nghiệp vụ chuẩn duy nhất (Single Source of Truth)** cho cả Frontend và Backend trên nhánh `rework/workflow-v2`. Nếu tài liệu khảo sát/use case/wireframe giai đoạn v1 hoặc dữ liệu mock cũ mâu thuẫn, ưu tiên tuyệt đối tài liệu này và chuỗi migration `V1`–`V4` hiện tại.
+
+---
 
 ## 1. Tài khoản và người giao hàng
 
-- Chỉ có hai vai trò được đăng nhập: `ADMIN` và `MANAGER`.
-- Người giao hàng là danh bạ riêng (`delivery_persons`) để gán vào đơn. Không có username, password, role, refresh token hay phiên đăng nhập cho người giao hàng.
-- Việc xác nhận vỏ ngoài thực tế do người giao hàng báo lại; ADMIN/MANAGER là người nhập/xác nhận thông tin trong hệ thống.
+- Chỉ có **hai vai trò** được cấp tài khoản đăng nhập: `ADMIN` (Chủ cửa hàng) và `MANAGER` (Quản lý). Không còn vai trò `STAFF` hay `SHIPPER`.
+- Người giao hàng là danh bạ riêng (`delivery_persons`) để gán vào đơn giao tận nơi; không có `username`, `password`, `role`, JWT hay phiên đăng nhập.
+- Việc xác nhận tình trạng vỏ và tiền mặt ngoài thực tế do người giao hàng báo về; `ADMIN`/`MANAGER` là người kiểm tra và xác nhận trên hệ thống.
+
+---
 
 ## 2. Danh mục, sản phẩm và kho
 
-- Mỗi sản phẩm thuộc một loại hàng và một thương hiệu. Loại hàng liên kết với kho cố định qua `product_categories.warehouse_id`.
-- Có 3 kho cấu hình ban đầu: kho Gas, kho Gạo, kho Nước. Gas lớn và Gas nhỏ dùng chung kho Gas.
-- ADMIN được tạo/sửa/xóa loại hàng và gán kho. MANAGER được tạo/sửa thương hiệu và sản phẩm cơ bản; quyền xóa danh mục vẫn thuộc ADMIN.
-- Sản phẩm có cờ `has_shell` và kích cỡ bình nếu có vỏ. Giá bán mặc định và giá thỏa thuận theo khách được lưu theo thời gian hiệu lực.
-- Tồn kho bình đầy/hàng hóa và vỏ rỗng là hai số dư vật lý riêng. Mọi thay đổi có dòng `inventory_movements`; không chỉnh số dư mà không có nghiệp vụ phát sinh.
-- Chỉ trừ tồn kho khi đơn chuyển sang COMPLETED. Tồn kho không được âm.
-- Mức tồn tối thiểu mặc định là 10 theo loại hàng. Dưới ngưỡng chỉ tạo cảnh báo nhập hàng, không tự động chặn bán.
+- Mỗi sản phẩm thuộc một **loại hàng** (`product_categories`) và một **thương hiệu** (`brands`). Loại hàng liên kết cố định với một kho qua `product_categories.warehouse_id`.
+- Có **3 kho cố định** khởi tạo ở `V2`: Kho Gas (`WH-GAS`), Kho Gạo (`WH-GAO`), Kho Nước (`WH-NUOC`). Gas lớn (`GAS_LON`) và Gas nhỏ (`GAS_NHO`) dùng chung Kho Gas.
+- `ADMIN` được tạo/sửa/xóa loại hàng (và gán kho cố định khi tạo), xóa thương hiệu và xóa sản phẩm chưa có giao dịch. `MANAGER` được tạo/sửa thương hiệu và sản phẩm cơ bản.
+- Sản phẩm có cờ `has_shell` và `cylinder_weight_kg` (`12` hoặc `45` khi `has_shell = TRUE`). Giá bán mặc định (`product_prices`) và giá thỏa thuận theo khách (`customer_product_prices`) lưu theo khoảng ngày hiệu lực, không chồng lấn và không ghi đè lịch sử.
+- Tồn kho bình đầy/hàng hóa (`inventory_balances`) và tồn vỏ rỗng (`empty_shell_balances` theo `(warehouse_id, brand_id, cylinder_weight_kg)`) là hai số dư vật lý tách biệt. Mọi thay đổi phải sinh bản ghi `inventory_movements`; không chỉnh trực tiếp số dư mà không có nghiệp vụ phát sinh.
+- **Chỉ trừ tồn kho khi đơn chuyển sang `COMPLETED`**. Tồn kho (cả bình đầy và vỏ rỗng) tuyệt đối không được âm.
+- Mức tồn tối thiểu mặc định là `10` theo loại hàng (`min_stock_default`). Tồn thấp hơn ngưỡng chỉ sinh cảnh báo nhập hàng (`LOW_STOCK`), không tự động chặn bán.
+
+---
 
 ## 3. Khách hàng và công nợ
 
-- Nhóm khách: `LE`, `QUAN`, `VANG_LAI`. Tên, số điện thoại và địa chỉ là thông tin bắt buộc.
-- Số điện thoại khách không bắt buộc duy nhất. Khi tra theo số, trả về tất cả khách trùng số.
-- Khách LE/QUAN mặc định được phép mua nợ; VANG_LAI mặc định không được phép mua nợ. ADMIN/MANAGER có thể bật/tắt quyền nợ riêng theo khách LE/QUAN; VANG_LAI không được nợ.
-- Hạn mức tiền nợ chung khởi tạo là 1.000.000đ, áp dụng chung. Vượt hạn mức chỉ cảnh báo; không chặn tạo đơn hoặc xác nhận nợ.
-- Mỗi khách có chế độ nợ: `TUNG_DON` hoặc `THEO_KY`. ADMIN có thể gán chế độ THEO_KY cho khách LE hoặc QUAN.
-- Với TUNG_DON, mỗi đơn nợ tạo một khoản phải thu riêng. Hệ thống đếm số khoản nợ đang mở so với `concurrent_debt_threshold`; vượt ngưỡng chỉ cảnh báo.
-- Ngưỡng nợ đồng thời bắt đầu từ 1. Sau mỗi 2 lần thanh toán đầy đủ, đúng hạn liên tiếp, hệ thống tự tăng ngưỡng lên 1. Thanh toán thiếu hoặc trễ hạn làm đứt chuỗi liên tiếp.
-- Với THEO_KY, các đơn nợ trong cùng tháng được gom vào một kỳ có hạn thanh toán là ngày cuối tháng. Sang tháng mới vẫn mở kỳ mới dù kỳ trước chưa thanh toán hết, nhưng phải cảnh báo kỳ cũ còn nợ.
-- LE và QUAN đều có thể được ADMIN chuyển sang THEO_KY. Mỗi kỳ cũ được giữ riêng để truy vết và phân bổ thanh toán.
-- Cho phép thanh toán một phần. Một lần nhận tiền có thể được phân bổ cho nhiều khoản phải thu qua `payment_allocations`.
-- Thông báo nhắc nợ/tồn kho lưu chung; ADMIN và MANAGER đánh dấu đã đọc riêng qua `notification_reads`. Số ngày nhắc trước hạn lấy từ cấu hình `debt_reminder_days` (khởi tạo 3 ngày); chỉ ADMIN được sửa (`SETTING_WRITE`).
+- Có **3 nhóm khách hàng**: `LE` (Khách lẻ), `QUAN` (Khách quán), `VANG_LAI` (Khách vãng lai). Tên, số điện thoại và địa chỉ là thông tin bắt buộc.
+- Số điện thoại **không bắt buộc duy nhất** (có index `idx_customers_phone`). Khi tìm theo số điện thoại, hệ thống trả về toàn bộ khách trùng số.
+- **Quyền mua nợ tiền và nợ vỏ theo nhóm khách**:
+  - `LE` và `QUAN`: mặc định được phép mua nợ (`allow_debt = TRUE`), `ADMIN`/`MANAGER` có thể bật/tắt `allow_debt` theo từng khách; được phép nợ vỏ (`BORROWED`).
+  - `VANG_LAI`: **không được mua nợ tiền** (`allow_debt = FALSE`, `debt_mode = 'TUNG_DON'`, ràng buộc `ck_customers_vang_lai_no_debt`) **và không được nợ vỏ** (khách vãng lai không đổi vỏ phải mua vỏ kèm theo).
+- **Hạn mức nợ chung**: khởi tạo `1.000.000đ` (`system_settings.default_credit_limit`), áp dụng chung cho mọi khách (không dùng hạn mức riêng từng khách). Vượt hạn mức chỉ **cảnh báo**, không chặn tạo hoặc xác nhận đơn.
+- **Hai chế độ công nợ (`debt_mode`)**:
+  - `TUNG_DON` (mặc định): mỗi đơn trả thiếu tạo một khoản phải thu riêng (`receivables`). Khi xác nhận đơn có nợ, hệ thống **gợi ý sẵn ngày hẹn thanh toán là +30 ngày** (cho phép quản lý đổi, không chọn ngày quá khứ).
+  - `THEO_KY`: do `ADMIN` bật (`CUSTOMER_DEBT_MODE_WRITE`) cho khách `LE` hoặc `QUAN`. Các đơn nợ trong cùng tháng dương lịch gom vào một kỳ (`debt_cycles`) có `cycle_start` là ngày 1 và `cycle_due_date` là **ngày cuối tháng** (khóa tự động, không cho chọn tay). Sang tháng mới vẫn mở kỳ mới dù kỳ cũ chưa tất toán, nhưng phải cảnh báo kỳ cũ còn nợ.
+- **Ngưỡng số đơn nợ đồng thời (`concurrent_debt_threshold`)**:
+  - Khởi tạo từ `1`; hệ thống đếm số khoản nợ đang mở so với ngưỡng, vượt ngưỡng chỉ **cảnh báo**.
+  - Chuỗi thanh toán đúng hạn (`consecutive_full_ontime_payments`): mỗi khoản phải thu (`TUNG_DON`) hoặc mỗi kỳ tháng (`THEO_KY`) được thanh toán đủ toàn bộ (kể cả qua nhiều đợt thu một phần) **trước hoặc đúng ngày đến hạn** được tính là 1 lần trả đủ, đúng hạn.
+  - Cứ sau **2 lần liên tiếp** trả đủ, đúng hạn → tự tăng `concurrent_debt_threshold` thêm `1` và đặt lại `consecutive_full_ontime_payments = 0`.
+  - Thanh toán thiếu sau hạn hoặc trễ hạn làm đứt chuỗi (`consecutive_full_ontime_payments = 0`); không tự động giảm ngưỡng đã đạt.
+- **Thu nợ & phân bổ thanh toán**:
+  - Cho phép thanh toán một phần bằng tiền mặt (`CASH`). Thu nợ **không** tính là doanh thu mới.
+  - Một lần nhận tiền có thể phân bổ cho nhiều khoản phải thu qua `payment_allocations`. Hệ thống gợi ý phân bổ cho khoản nợ cũ nhất trước (FIFO theo hạn/ngày tạo), quản lý được điều chỉnh trước khi xác nhận.
+- **Đổi nhóm khách**:
+  - Không đổi sang `VANG_LAI` khi khách đang có công nợ tiền hoặc vỏ đang mượn chưa tất toán.
+  - Khi đổi khách `QUAN` sang nhóm khác, cần kết thúc hiệu lực các giá thỏa thuận đang mở (nếu chính sách chỉ áp dụng giá thỏa thuận cho `QUAN`).
+- **Thông báo nhắc nợ & tồn kho**:
+  - Lưu chung ở `notifications`; mỗi tài khoản `ADMIN`/`MANAGER` đánh dấu đã đọc riêng qua `notification_reads`.
+  - Nhắc nợ ở 3 mốc: **trước hạn `debt_reminder_days` ngày** (mặc định `3`, chỉ `ADMIN` sửa), **đúng hạn**, và **quá hạn**.
+
+---
 
 ## 4. Vỏ bình
 
-- Xác nhận tình trạng vỏ là bước thủ công sau khi người giao hàng báo về; phải xác nhận vỏ trước khi chốt số tiền cần thu.
-- Các kết quả nghiệp vụ được lưu theo từng dòng đơn: `COLLECTED`, `BORROWED`, `BUYBACK`. BORROWED chỉ áp dụng khách QUAN.
-- Giá bán vỏ và ba mức giá thu mua theo kích cỡ 12kg/45kg tạo thành 8 ô cấu hình. Giá khởi tạo đã chốt (VND), ADMIN được sửa:
+- Xác nhận tình trạng vỏ là bước bắt buộc trước khi chốt số tiền cuối cùng (trên giao diện thực hiện tuần tự trong cùng hộp **Xác nhận đơn** 1 bước).
+- **Mặc định khi tạo đơn nháp**: với sản phẩm gas, ô **Vỏ kèm theo mặc định là `0`** (hiểu là khách đổi vỏ). Khách mua thêm vỏ thì tăng số lượng vỏ kèm theo.
+  - Khi tạo đơn nháp hoặc sửa đơn nháp: nếu số vỏ kèm theo vượt quá số bình gas đặt (khách mua thêm vỏ lẻ), phần vượt sẽ trừ vào tồn vỏ rỗng (`empty_shell_balances`) khi đơn hoàn thành và không được làm tồn vỏ rỗng âm.
+- **Các kết quả xử lý vỏ** theo từng dòng đơn (`order_shell_resolutions`):
+  - **Mua vỏ** (theo `shell_quantity` đã chốt trên đơn): cộng tiền bán vỏ, vỏ thuộc về khách.
+  - **Đổi vỏ (`COLLECTED`)**: khách trả vỏ cũ, không cộng tiền vỏ, cộng tồn vỏ rỗng trong kho.
+  - **Nợ vỏ (`BORROWED`)**: áp dụng cho khách `LE` và `QUAN` (**không áp dụng `VANG_LAI`**). Không cộng tiền vỏ, không ghi nợ tiền vỏ; ghi tăng số dư `borrowed_shell_balances` và phát sinh `LEND` trong `borrowed_shell_transactions`. Thu hồi vỏ sau đó ghi phát sinh `RETURN` và cộng tồn vỏ rỗng.
+  - **Khách bán lại vỏ dư (`BUYBACK`)**: trừ tiền theo bảng giá thu mua; cùng cỡ bình (`12kg`/`45kg`) có trong đơn, không giới hạn số lượng. Khi thu mua vỏ **khác hãng (`OTHER_BRAND`)**, cần ghi nhận thương hiệu của vỏ (hoặc chọn mã thương hiệu hệ thống đại diện cho vỏ khác hãng) để hạch toán đúng vào `empty_shell_balances.brand_id`.
+- **Công thức kiểm tra mỗi dòng gas**:
+  - Nếu `shell_quantity <= quantity`: `số vỏ mua + số vỏ trả (COLLECTED) + số vỏ nợ (BORROWED) = quantity`.
+  - Nếu `shell_quantity > quantity` (mua thêm vỏ lẻ): `COLLECTED = 0`, `BORROWED = 0`.
+- **Bảng giá vỏ 8 ô** (VND, đã chốt tại `V4`, chỉ `ADMIN` được sửa; đơn đã tạo giữ snapshot giá cũ):
 
 | Loại giá | 12kg | 45kg |
-|---|---|---|
-| Bán cho khách | 250.000 | 1.500.000 |
-| Thu mua: cùng hãng, còn mới | 150.000 | 1.200.000 |
-| Thu mua: cùng hãng, đã cũ | 120.000 | 1.000.000 |
-| Thu mua: khác hãng | 100.000 | 800.000 |
-- Phiếu tạm tính không phải là khoản tiền đã thu. Sau khi xác nhận vỏ, backend tính lại tổng cuối cùng; chỉ sau đó mới ghi nhận tiền thực nhận.
-- Không tự tạo số dư có của khách hoặc khoản “khách dư tiền”. Thu vượt số tiền cuối phải bị chặn và để quản lý xử lý thủ công.
-- Chỉ khi tiền thu mua vỏ lớn hơn tiền hàng + tiền bán vỏ, cửa hàng trả lại khách phần chênh lệch: tổng khách phải trả bằng 0, số tiền chi = tiền thu mua vỏ − tiền hàng − tiền bán vỏ.
-- Đơn có tiền trả lại phải được xác nhận đã chi (người chi, thời điểm) trước khi COMPLETED. Không ghi payment âm, không ghi công nợ.
-- Cơ chế cọc vỏ cũ và các bảng cylinder_deposits/cylinder_deposit_refunds không thuộc baseline hiện tại.
+|---|---:|---:|
+| Bán cho khách (`SELL_TO_CUSTOMER`) | 250.000 | 1.500.000 |
+| Thu mua: cùng hãng, còn mới (`BUYBACK_SAME_BRAND_NEW`) | 150.000 | 1.200.000 |
+| Thu mua: cùng hãng, đã cũ (`BUYBACK_SAME_BRAND_USED`) | 120.000 | 1.000.000 |
+| Thu mua: khác hãng (`BUYBACK_OTHER_BRAND`) | 100.000 | 800.000 |
+
+- **Cửa hàng trả lại tiền cho khách (`store_payout_amount`)**:
+  - Không tự tạo số dư có hoặc khoản "khách dư tiền"; thu vượt `total_amount` bị chặn.
+  - Chỉ khi `shell_buyback_credit_amount > goods_amount + shell_charge_amount`: `total_amount = 0` và `store_payout_amount = shell_buyback_credit_amount - goods_amount - shell_charge_amount`.
+  - Đơn có `store_payout_amount > 0` bắt buộc phải tick xác nhận đã chi tiền (lưu `store_payout_confirmed_by`, `store_payout_confirmed_at`) trước khi `COMPLETED`. Không ghi `payment` âm, không ghi công nợ.
+- **Loại bỏ cọc vỏ**: cơ chế cọc vỏ cũ (`cylinder_deposits`, `cylinder_deposit_refunds`) đã bị loại bỏ hoàn toàn khỏi hệ thống.
+
+---
 
 ## 5. Đơn hàng và giao hàng
 
-- Đơn mới được tạo ở trạng thái DRAFT. Hình thức nhận hàng là `PICKUP` hoặc `DELIVERY`; đơn giao tận nơi được gán danh bạ người giao.
-- Nếu lượng hàng khả dụng không đủ khi chuẩn bị hoàn thành: hệ thống đề xuất giảm số lượng về mức tồn thực tế. MANAGER phải duyệt thay đổi; không được tự giảm âm thầm.
-- Số lượng đặt ban đầu được giữ ở `original_requested_quantity`; lượng giảm phải lưu người duyệt, thời điểm và lý do. Phần thiếu được giữ thành đơn bổ sung riêng và có `parent_order_id` trỏ về đơn gốc.
-- Hoàn thành đơn mới ghi phát sinh trừ kho, vỏ, công nợ và chuyển hóa đơn sang OFFICIAL.
-- Chỉ được hủy đơn còn DRAFT. Đơn COMPLETED không bao giờ được hủy hoặc đảo ngược qua giao diện/nghiệp vụ hiện tại.
+- Vòng đời đơn chỉ gồm 3 trạng thái: `DRAFT` → `COMPLETED` hoặc `CANCELLED`.
+- Đơn mới tạo luôn ở trạng thái `DRAFT`, chưa trừ kho, chưa ghi nợ, chưa ghi doanh thu. Hình thức nhận hàng là `PICKUP` (tại quầy) hoặc `DELIVERY` (giao tận nơi — bắt buộc chọn người giao đang làm việc từ `delivery_persons`).
+- **Xác nhận đơn (1 bước)**: từ đơn `DRAFT`, quản lý mở hộp Xác nhận duy nhất để hoàn tất tuần tự:
+  1. Kiểm tra tồn kho thực tế.
+  2. Xác nhận vỏ từng dòng & vỏ thu mua thêm (nếu có).
+  3. Nhập số tiền khách trả (tiền mặt), ngày hẹn nợ (nếu trả thiếu) hoặc xác nhận đã chi tiền thừa (nếu có `store_payout_amount`).
+  4. Bấm Xác nhận → Backend thực hiện trong cùng một transaction: trừ kho, cập nhật vỏ rỗng & vỏ mượn, ghi nhận thanh toán/công nợ, chuyển hóa đơn sang `OFFICIAL`, chuyển đơn sang `COMPLETED`.
+- **Xử lý thiếu hàng khi xác nhận**:
+  - Nếu tồn kho khả dụng thấp hơn số lượng đặt: hệ thống đề xuất giảm số lượng về mức tồn thực tế.
+  - `ADMIN`/`MANAGER` phải tick duyệt giảm và cung cấp **lý do điều chỉnh** (`quantity_adjustment_reason`, có thể gợi ý sẵn `"Thiếu tồn kho thực tế"` để thỏa ràng buộc `ck_order_items_adjustment_metadata`).
+  - Số lượng đặt ban đầu giữ ở `original_requested_quantity`; phần thiếu tự động tạo thành một đơn nháp bổ sung riêng có `parent_order_id` trỏ về đơn gốc (hiển thị `"Bổ sung cho #<số hóa đơn>"`).
+  - Nếu kho hết toàn bộ hàng của đơn thì chặn xác nhận.
+- **Hủy đơn**: chỉ được hủy khi đơn còn `DRAFT` (chuyển sang `CANCELLED`, chỉ `ADMIN` xem được trong bộ lọc Đã hủy). Đơn `COMPLETED` khóa vĩnh viễn, không sửa, không hủy, không đảo ngược.
 
-## 6. Thanh toán và hóa đơn
+---
 
-- Quy trình thanh toán tiền mặt: xác nhận vỏ trước, sau đó mới xác nhận số tiền cuối cùng thực nhận. Phiếu tạm tính không tạo thanh toán hoặc công nợ.
-- Mỗi đơn có một hóa đơn duy nhất. Số hóa đơn theo `YYYYMMDD-001`, cấp một lần khi tạo đơn và giữ nguyên từ PROVISIONAL sang OFFICIAL.
-- Hóa đơn PROVISIONAL được in cho khách đối chiếu. Khi đơn COMPLETED, hóa đơn chuyển OFFICIAL và chỉ lưu trên hệ thống, không tự động in.
-- Snapshot mỗi dòng hóa đơn độc lập với dữ liệu sản phẩm/giá hiện hành. Thay đổi giá hoặc tên sản phẩm sau này không được làm thay đổi hóa đơn cũ.
-- Các lần điều chỉnh phiếu tạm tính trước khi OFFICIAL được lưu trong invoice_revisions. Không hỗ trợ sửa/hủy hóa đơn OFFICIAL vì đơn COMPLETED không được hủy.
-- Một lần xác nhận tiền bị sửa phải tạo bản ghi lịch sử mới và có lý do; không ghi đè lịch sử cũ.
+## 6. Thanh toán, hóa đơn và đối soát tiền mặt
 
-- Doanh thu chỉ gồm tiền hàng. Tiền bán vỏ và tiền chi thu mua vỏ được lưu riêng để đối soát tiền mặt.
+- Chỉ hỗ trợ tiền mặt (`CASH`) ở giai đoạn hiện tại. Phiếu tạm tính không tạo thanh toán hay công nợ.
+- Mỗi đơn có đúng một hóa đơn với số `YYYYMMDD-001`, cấp một lần khi tạo đơn và giữ nguyên khi chuyển từ `PROVISIONAL` sang `OFFICIAL`.
+- Hóa đơn `PROVISIONAL` được in cho khách đối chiếu (mỗi lần sửa đơn nháp làm thay đổi tổng tiền sẽ tạo thêm một `invoice_revision`). Khi đơn `COMPLETED`, hóa đơn chuyển `OFFICIAL` và chỉ lưu trữ trên hệ thống (không sửa, không hủy, không in lại).
+- Mọi dòng hóa đơn (`invoice_items`) là snapshot độc lập; đổi tên/giá sản phẩm sau này không làm đổi hóa đơn cũ.
+- **Sửa xác nhận tiền (`order_payment_confirmations`)**:
+  - Phục vụ trường hợp nhập nhầm số tiền thực nhận lúc chốt đơn. Không ghi đè bản ghi cũ; phải tạo bản ghi mới trỏ `corrects_confirmation_id` về bản cũ và bắt buộc ghi `reason` + ghi `audit_logs`.
+  - Chỉ cho phép hiệu chỉnh khi khoản nợ của đơn **chưa phát sinh phân bổ thu nợ (`payment_allocations`)** về sau; khi hiệu chỉnh phải đồng bộ lại số liệu `payments`/`receivables` trong cùng transaction (đơn vẫn giữ trạng thái `COMPLETED`, không thay đổi tồn kho hay hóa đơn).
+- **Doanh thu và đối soát tiền mặt**:
+  - **Doanh thu** chỉ tính tiền hàng (`goods_amount`) của đơn `COMPLETED` tại thời điểm hoàn thành.
+  - **Đối soát tiền mặt** tách riêng: tiền thu từ bán hàng (gồm tiền hàng + tiền bán vỏ đã thu), tiền thu công nợ, và tiền chi thu mua vỏ trả khách (`store_payout_amount`).
+
+---
 
 ## 7. Cấu hình, phân quyền và audit
 
-- ADMIN toàn quyền cấu hình người dùng, thông tin cửa hàng, hạn mức nợ chung, giá vỏ, giá bán mặc định, loại hàng và kho.
-- MANAGER vận hành khách hàng, thương hiệu/sản phẩm, kho, đơn, xác nhận vỏ/tiền, giao hàng và báo cáo theo permission được cấp; không sửa người dùng/cấu hình hệ thống/thông tin cửa hàng/giá vỏ/giá bán mặc định.
-- Các thay đổi quan trọng về kho, đơn, thanh toán, giá và cấu hình phải được ghi audit log.
-- Mã số thuế cửa hàng trong seed là placeholder giả theo yêu cầu che thông tin; phải thay bằng mã thật trước khi phát hành chứng từ chính thức.
+- `ADMIN` toàn quyền quản trị và cấu hình (người dùng, thông tin cửa hàng, hạn mức nợ chung, ngày nhắc nợ, giá vỏ 8 ô, giá bán mặc định, loại hàng/kho, danh bạ người giao, chế độ nợ `THEO_KY`, nhật ký audit).
+- `MANAGER` vận hành bán hàng, khách hàng, thương hiệu/sản phẩm, kho, vỏ, công nợ, phân công giao hàng và báo cáo theo ma trận quyền tại [Phan quyen](./Phan%20quyen). Các quyền `*_READ` (xem cài đặt, thông tin cửa hàng, giá vỏ, bảng giá mặc định, danh sách người dùng) nếu hiển thị cho `MANAGER` chỉ được ở chế độ **chỉ đọc (read-only)**.
+- Mọi thay đổi quan trọng về kho, đơn hàng, thanh toán, giá, người dùng và cấu hình bắt buộc ghi `audit_logs`.
+- Mã số thuế cửa hàng trong seed `V2` là placeholder giả (`tax_code_is_placeholder = TRUE`), phải thay bằng mã số thuế thật trước khi đưa vào vận hành chính thức.

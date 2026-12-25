@@ -43,6 +43,12 @@ export interface Customer {
   /** Thông tin tham khảo. Tạo đơn nháp KHÔNG kiểm tra hạn mức nợ và không phát sinh công nợ. */
   allowCredit: boolean
   creditLimit: number
+  /** Chế độ nợ (TUNG_DON mặc định hoặc THEO_KY do ADMIN bật cho LE/QUAN). */
+  debtMode?: 'TUNG_DON' | 'THEO_KY'
+  /** Ngưỡng số đơn nợ đồng thời (bắt đầu từ 1, +1 sau mỗi 2 lần trả đủ đúng hạn liên tiếp). */
+  concurrentDebtThreshold?: number
+  /** Số lần trả đủ, đúng hạn liên tiếp hiện tại. */
+  consecutiveFullOntimePayments?: number
   /** Tổng nợ hiện tại (VND). */
   currentDebt: number
   /** Số vỏ đang mượn. */
@@ -102,9 +108,13 @@ export interface DeliveryPersonInput {
   phone?: string
 }
 
-/** Cấu hình lấy từ Cài đặt, không cứng trong giao diện. Chỉ còn bảng giá vỏ 8 ô. */
+/** Cấu hình lấy từ Cài đặt, không cứng trong giao diện. */
 export interface OrderConfig {
   shellPricing: ShellPricing
+  /** Hạn mức nợ chung (VND), mặc định 1.000.000đ. */
+  defaultDebtLimit?: number
+  /** Số ngày nhắc nợ trước hạn, mặc định 3 ngày. */
+  debtReminderDays?: number
 }
 
 /** Một dòng đang soạn trong giao diện (dữ liệu form, chưa lưu). */
@@ -476,6 +486,8 @@ export interface ConfirmOrderInput {
   debtDueDate: string | null
   /** Đồng ý giảm số lượng theo tồn, phần thiếu thành đơn bổ sung. */
   approveShortage: boolean
+  /** Lý do duyệt giảm số lượng khi thiếu hàng (khớp ràng buộc DB `quantity_adjustment_reason`). */
+  shortageReason?: string
   /** Đã trả lại khách tiền thu mua vỏ (khi có). */
   payoutConfirmed: boolean
 }

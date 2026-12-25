@@ -25,8 +25,14 @@ export function QuickCustomerForm({ initialName, onCreated, onCancel }: { initia
     try {
       const created = await customerService.create({
         name: name.trim(), phone: phone.trim(), address: address.trim(), group, contactPerson: '', note: '',
-        // Hạn mức riêng và kỳ nợ: giá trị rỗng hợp lệ (30 ngày là mức tối đa hiện hành).
-        credit: { allowCredit, creditLimit: 0, collectionPeriodDays: group === 'LE' ? 30 : null, paymentDueDays: group === 'QUAN' ? 30 : null },
+        // Khách vãng lai không được nợ tiền và không được nợ vỏ.
+        credit: {
+          allowCredit: group === 'VANG_LAI' ? false : allowCredit,
+          creditLimit: 0,
+          debtMode: 'TUNG_DON',
+          collectionPeriodDays: group === 'LE' ? 30 : null,
+          paymentDueDays: group === 'QUAN' ? 30 : null,
+        },
         shell: { status: 'KHONG_CO', quantity: 0, condition: null, inspected: false, note: '' },
         agreedPrices: [],
       })
@@ -56,14 +62,27 @@ export function QuickCustomerForm({ initialName, onCreated, onCancel }: { initia
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <label className="flex items-center gap-2">
           Nhóm
-          <select className="h-9 rounded-md border border-input bg-background px-2" value={group} onChange={(event) => setGroup(event.target.value as CustomerGroup)}>
+          <select
+            className="h-9 rounded-md border border-input bg-background px-2"
+            value={group}
+            onChange={(event) => {
+              const next = event.target.value as CustomerGroup
+              setGroup(next)
+              if (next === 'VANG_LAI') setAllowCredit(false)
+            }}
+          >
             <option value="LE">Khách lẻ (LE)</option>
             <option value="QUAN">Khách quán (QUAN)</option>
+            <option value="VANG_LAI">Khách vãng lai (VANG_LAI)</option>
           </select>
         </label>
         <label className="flex items-center gap-2">
-          <Checkbox checked={allowCredit} onCheckedChange={(value) => setAllowCredit(value === true)} />
-          Cho phép mua nợ
+          <Checkbox
+            checked={group === 'VANG_LAI' ? false : allowCredit}
+            disabled={group === 'VANG_LAI'}
+            onCheckedChange={(value) => setAllowCredit(value === true)}
+          />
+          {group === 'VANG_LAI' ? 'Khách vãng lai không mua nợ' : 'Cho phép mua nợ'}
         </label>
       </div>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}

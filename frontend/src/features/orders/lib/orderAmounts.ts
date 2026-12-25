@@ -42,7 +42,7 @@ export function debtOf(status: OrderStatus, total: number, paid: number, payment
 const DAY_MS = 24 * 60 * 60 * 1000
 
 interface DebtTerms {
-  group: 'LE' | 'QUAN'
+  group: 'LE' | 'QUAN' | 'VANG_LAI'
   /** QUAN: hạn thanh toán của từng đơn (ngày). */
   paymentTermDays?: number
   /** LE: kỳ thu nợ (ngày). */

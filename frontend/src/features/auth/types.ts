@@ -45,7 +45,7 @@ export interface TokenResponse {
   user: AuthUser
 }
 
-/** Mã lỗi của nhóm /api/auth/* do backend trả về. */
+/** Mã lỗi của nhóm /api/v1/auth/* do backend trả về. */
 export const AUTH_ERROR_CODES = {
   validation: 'VALIDATION_ERROR',
   invalidCredentials: 'INVALID_CREDENTIALS',

@@ -174,6 +174,7 @@ export function CustomerListPage() {
                   <SelectItem value="ALL">Tất cả nhóm</SelectItem>
                   <SelectItem value="LE">Khách lẻ (LE)</SelectItem>
                   <SelectItem value="QUAN">Khách quán (QUAN)</SelectItem>
+                  <SelectItem value="VANG_LAI">Khách vãng lai (VANG_LAI)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -274,7 +275,7 @@ export function CustomerListPage() {
                         <TableCell className="text-right tabular-nums">
                           {customer.shellBorrowedCount > 0
                             ? <span className="font-semibold text-warning">{formatQuantity(customer.shellBorrowedCount)}</span>
-                            : <span className="text-muted-foreground">{customer.group === 'QUAN' ? 0 : '—'}</span>}
+                            : <span className="text-muted-foreground">{customer.group === 'VANG_LAI' ? '—' : 0}</span>}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           {due ? <DueDate value={due} /> : <span className="text-muted-foreground">{dueDates.status === 'error' ? 'Không tải được' : '—'}</span>}

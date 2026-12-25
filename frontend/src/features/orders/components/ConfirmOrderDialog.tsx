@@ -48,6 +48,7 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
   const [amount, setAmount] = useState<string | null>(null)
   const [dueDate, setDueDate] = useState<string | null>(null)
   const [approved, setApproved] = useState(false)
+  const [shortageReason, setShortageReason] = useState('Thiếu tồn kho thực tế')
   const [paidOut, setPaidOut] = useState(false)
 
   useEffect(() => {
@@ -73,11 +74,12 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
     const { kept } = splitByShortage(order.lines, shortages)
     const shellConfirmed = order.shell !== null && order.shell.status !== 'CHUA_XAC_NHAN'
     const gasLines = shellConfirmed ? [] : kept.filter((line) => line.shell)
+    const isVangLai = order.customer.group === 'VANG_LAI'
     const rows = gasLines.map((line) => {
-      // Vỏ mua thêm đã chốt trên đơn; ở đây chỉ nhập số vỏ khách trả, phần thiếu là nợ vỏ.
+      // Vỏ mua thêm đã chốt trên đơn; ở đây chỉ nhập số vỏ khách trả, phần thiếu là nợ vỏ (VANG_LAI không được nợ vỏ).
       const buy = line.shell!.soldQuantity ?? line.quantity
       const expected = Math.max(0, line.quantity - buy)
-      const exchange = Math.min(shells[line.id] ?? expected, expected)
+      const exchange = isVangLai ? expected : Math.min(shells[line.id] ?? expected, expected)
       return { line, buy, expected, exchange, borrow: expected - exchange }
     })
     const input: ConfirmShellInput | null = shellConfirmed || rows.length === 0 ? null : {
@@ -89,6 +91,7 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
   }, [data, shells, buybacks, openedAt])
 
   const order = data?.order
+  const isVangLai = order?.customer.group === 'VANG_LAI'
   const plan = view?.plan ?? null
   const paidBefore = order?.paidAmount ?? 0
   const paymentLocked = order?.paymentConfirmedAt != null
@@ -96,10 +99,13 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
   const paying = amount === null ? total : count(amount)
   const debt = paymentLocked ? 0 : Math.max(0, total - paying)
   const today = getVietnamDateKey()
-  const due = dueDate ?? (order ? resolveDebtTerms(data?.customer ?? null, order, openedAt).suggestedDueDate : '')
+  const debtTerms = order ? resolveDebtTerms(data?.customer ?? null, order, openedAt) : null
+  const due = debtTerms?.locked ? debtTerms.suggestedDueDate : (dueDate ?? debtTerms?.suggestedDueDate ?? '')
   const tooMuch = !paymentLocked && paying > total
+  const vangLaiDebtBlocked = Boolean(isVangLai && debt > 0)
+  const shortageReady = !view?.shortages.length || (approved && shortageReason.trim().length > 0)
   const needsPayout = plan !== null && plan.payout > 0 && order?.storePayout?.confirmedAmount !== plan.payout
-  const ready = plan !== null && !busy && !tooMuch && (debt === 0 || due >= today) && (!view?.shortages.length || approved) && (!needsPayout || paidOut)
+  const ready = plan !== null && !busy && !tooMuch && !vangLaiDebtBlocked && (debt === 0 || due >= today) && shortageReady && (!needsPayout || paidOut)
   const lowStock = data && plan
     ? data.products.flatMap((product) => {
         const used = plan.lines.reduce((sum, line) => sum + (productOfLine(line, data.products)?.id === product.id ? line.quantity : 0), 0)
@@ -117,6 +123,7 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
         amount: paymentLocked ? null : paying,
         debtDueDate: debt > 0 ? due : null,
         approveShortage: approved,
+        ...(approved ? { shortageReason: shortageReason.trim() } : {}),
         payoutConfirmed: paidOut,
       }, viewer)
       onConfirmed(result.order, result.supplement, lowStock)
@@ -145,10 +152,24 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
               {view.shortages.map((item) => <li key={item.lineId}>{item.productName}: đặt {item.requested}, kho {item.available}. Đề xuất giảm còn {item.available}, giao sau {item.requested - item.available}.</li>)}
             </ul>
             {plan ? (
-              <label className="mt-2 flex items-center gap-2 font-medium">
-                <Checkbox checked={approved} onCheckedChange={(value) => setApproved(value === true)} />
-                Duyệt giảm số lượng và tạo đơn bổ sung
-              </label>
+              <div className="mt-2 space-y-2">
+                <label className="flex items-center gap-2 font-medium">
+                  <Checkbox checked={approved} onCheckedChange={(value) => setApproved(value === true)} />
+                  Duyệt giảm số lượng và tạo đơn bổ sung
+                </label>
+                {approved ? (
+                  <div className="space-y-1">
+                    <Label htmlFor={`${ids}-shortage-reason`} className="text-xs">Lý do điều chỉnh số lượng</Label>
+                    <Input
+                      id={`${ids}-shortage-reason`}
+                      className="h-8 bg-background text-sm"
+                      value={shortageReason}
+                      onChange={(event) => setShortageReason(event.target.value)}
+                      placeholder="Nhập lý do duyệt giảm số lượng"
+                    />
+                  </div>
+                ) : null}
+              </div>
             ) : <p className="mt-1 font-medium">Kho đã hết toàn bộ hàng của đơn này.</p>}
           </Alert>
         ) : null}
@@ -159,9 +180,9 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
             <div className="flex flex-wrap items-end gap-4 text-sm">
               <label className="space-y-1">
                 <span className="block text-xs text-muted-foreground">Trả vỏ</span>
-                <Input className="h-9 w-20" inputMode="numeric" aria-label={`Trả vỏ ${line.productName}`} value={String(exchange)} disabled={expected === 0} onFocus={(event) => event.target.select()} onChange={(event) => setShells((previous) => ({ ...previous, [line.id]: Math.min(count(event.target.value), expected) }))} />
+                <Input className="h-9 w-20" inputMode="numeric" aria-label={`Trả vỏ ${line.productName}`} value={String(exchange)} disabled={expected === 0 || isVangLai} onFocus={(event) => event.target.select()} onChange={(event) => setShells((previous) => ({ ...previous, [line.id]: Math.min(count(event.target.value), expected) }))} />
               </label>
-              <p className="pb-2">Cần trả {expected} vỏ{buy > 0 ? ` (đã mua thêm ${buy})` : ''}</p>
+              <p className="pb-2">Cần trả {expected} vỏ{buy > 0 ? ` (đã mua thêm ${buy})` : ''}{isVangLai && expected > 0 ? ' · khách vãng lai không nợ vỏ' : ''}</p>
               {borrow > 0 ? <p className="pb-2 font-semibold text-status-credit">Khách nợ {borrow} vỏ</p> : null}
             </div>
           </fieldset>
@@ -210,12 +231,18 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
             {debt > 0 ? (
               <div className="space-y-2">
                 <p className="font-semibold text-status-credit">Còn nợ {formatVnd(debt)}</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Label htmlFor={`${ids}-due`}>Ngày hẹn thanh toán</Label>
-                  <Input id={`${ids}-due`} type="date" className="h-9 w-44" min={today} value={due} onChange={(event) => setDueDate(event.target.value)} />
-                </div>
-                {data?.customer && !data.customer.allowCredit ? <p className="text-warning">Khách này đang tắt quyền mua nợ.</p> : null}
-                {getDebtWarnings(data?.customer ?? null, order!).map((warning) => <p key={warning} className="text-warning">{warning}</p>)}
+                {vangLaiDebtBlocked ? (
+                  <p role="alert" className="text-destructive">Khách vãng lai không được mua nợ — cần thu đủ {formatVnd(total)}.</p>
+                ) : debtTerms?.locked ? (
+                  <p className="text-xs text-muted-foreground">Chế độ công nợ kỳ tháng: hạn thanh toán tự động là ngày cuối tháng ({due}).</p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Label htmlFor={`${ids}-due`}>Ngày hẹn thanh toán</Label>
+                    <Input id={`${ids}-due`} type="date" className="h-9 w-44" min={today} value={due} onChange={(event) => setDueDate(event.target.value)} />
+                  </div>
+                )}
+                {!isVangLai && data?.customer && !data.customer.allowCredit ? <p className="text-warning">Khách này đang tắt quyền mua nợ.</p> : null}
+                {getDebtWarnings(data?.customer ?? null, order!, debt).map((warning) => <p key={warning} className="text-warning">{warning}</p>)}
               </div>
             ) : null}
             {needsPayout ? (

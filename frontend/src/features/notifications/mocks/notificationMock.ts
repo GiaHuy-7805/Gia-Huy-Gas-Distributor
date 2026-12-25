@@ -5,31 +5,55 @@ import { debtService } from '../../debts/services/debtService'
 import type { ReceivableSummary } from '../../debts/types'
 import { inventoryService } from '../../inventory/services/inventoryService'
 import { stockStatus } from '../../inventory/utils/inventory'
+import { getOrderStore } from '../../orders/mocks/orderStore'
 import type { NotificationService } from '../services/notificationService'
 import type { AppNotification } from '../types'
 
 /**
- * THÔNG BÁO DEMO, KHÔNG CÓ KHO THÔNG BÁO RIÊNG: mỗi lần đọc, danh sách được dẫn xuất lại từ cùng nguồn với các trang liên quan:
- *  - nợ đến hạn / quá hạn: khoản nợ của trang Công nợ (dẫn xuất từ đơn hàng), qua `debtService.reminders()`;
- *  - tồn thấp / hết: tồn của trang Kho, qua `inventoryService.getOverview()`.
- * Mã thông báo xác định theo nguồn (loại + khoản nợ / sản phẩm) nên chạy lại không sinh thông báo trùng; chỉ trạng thái đã đọc
- * được nhớ trong bộ nhớ (mất khi tải lại trang). Nội dung chỉ gồm tên khách/mặt hàng và số tiền cần để hành động,
- * không có số điện thoại, địa chỉ, token. Thông báo dành cho ADMIN, MANAGER; người giao hàng không có tài khoản nên không có phạm vi riêng.
+ * THÔNG BÁO DẪN XUẤT (Task 06-D):
+ * - Nợ ở 3 mốc: sắp đến hạn (trong `debtReminderDays` ngày, mặc định 3), đến hạn hôm nay, quá hạn.
+ * - Tồn kho thấp / hết.
+ * - Đánh dấu đã đọc riêng theo từng người dùng (`userId`).
+ * - Deep-link trực tiếp tới `/customers?customer=<customerId>&tab=debts` (không còn rơi tham số qua `/debts`).
  */
 const DAY_MS = 24 * 60 * 60 * 1000
 
-const readAtById = new Map<string, string>()
+const readByUser = new Map<string, Map<string, string>>()
+let activeUserId = 'default'
+
+export function setNotificationMockUser(userId: string | null): void {
+  activeUserId = userId ?? 'default'
+}
 
 export function resetNotificationMock(): void {
-  readAtById.clear()
+  readByUser.clear()
+  activeUserId = 'default'
+}
+
+function readMapOf(userId: string): Map<string, string> {
+  let map = readByUser.get(userId)
+  if (!map) {
+    map = new Map()
+    readByUser.set(userId, map)
+  }
+  return map
 }
 
 const abortError = () => new DOMException('Aborted', 'AbortError')
 
 const daysBetween = (laterKey: string, earlierKey: string) => Math.round((Date.parse(laterKey) - Date.parse(earlierKey)) / DAY_MS)
 
-function debtNotification(item: ReceivableSummary, kind: 'DEBT_DUE' | 'DEBT_OVERDUE', today: string): AppNotification {
-  const link = `/debts?id=${encodeURIComponent(item.id)}`
+function debtNotification(item: ReceivableSummary, kind: 'DEBT_UPCOMING' | 'DEBT_DUE' | 'DEBT_OVERDUE', today: string): AppNotification {
+  const link = `/customers?customer=${encodeURIComponent(item.customerId)}&tab=debts`
+  if (kind === 'DEBT_UPCOMING') {
+    const left = Math.max(1, daysBetween(item.dueDate, today))
+    return {
+      id: `debt-upcoming:${item.id}`, kind, link, readAt: null,
+      title: `Nợ sắp đến hạn (còn ${left} ngày)`,
+      message: `${item.customerName} có khoản nợ ${formatVnd(item.remaining)} (${item.label}) sẽ đến hạn sau ${left} ngày.`,
+      createdAt: `${today}T07:30:00+07:00`,
+    }
+  }
   if (kind === 'DEBT_DUE') {
     return {
       id: `debt-due:${item.id}`, kind, link, readAt: null,
@@ -49,12 +73,24 @@ function debtNotification(item: ReceivableSummary, kind: 'DEBT_DUE' | 'DEBT_OVER
 
 async function derive(signal?: AbortSignal): Promise<AppNotification[]> {
   const today = todayIsoDate()
-  const [reminders, overview] = await Promise.all([debtService.reminders(), inventoryService.getOverview(signal)])
+  const reminderDays = getOrderStore().config.debtReminderDays ?? 3
+  const [reminders, openPage, overview] = await Promise.all([
+    debtService.reminders(),
+    debtService.list({ q: '', group: 'ALL', status: 'CHUA_DEN_HAN', dueFrom: null, dueTo: null, page: 1, pageSize: 200 }),
+    inventoryService.getOverview(signal),
+  ])
   if (signal?.aborted) throw abortError()
+
+  const upcoming = openPage.items.filter((item) => {
+    if (item.remaining <= 0) return false
+    const left = daysBetween(item.dueDate, today)
+    return left >= 1 && left <= reminderDays
+  })
 
   const items: AppNotification[] = [
     ...reminders.overdue.map((item) => debtNotification(item, 'DEBT_OVERDUE', today)),
     ...reminders.dueToday.map((item) => debtNotification(item, 'DEBT_DUE', today)),
+    ...upcoming.map((item) => debtNotification(item, 'DEBT_UPCOMING', today)),
   ]
   const startOfToday = `${today}T07:00:00+07:00`
   for (const product of overview.items) {
@@ -69,8 +105,9 @@ async function derive(signal?: AbortSignal): Promise<AppNotification[]> {
         : `${label} còn ${product.fullQuantity} ${product.unit}, thấp hơn mức tối thiểu ${product.minStock} ${product.unit}. Cân nhắc nhập thêm.`,
     })
   }
+  const reads = readMapOf(activeUserId)
   return items
-    .map((item) => ({ ...item, readAt: readAtById.get(item.id) ?? null }))
+    .map((item) => ({ ...item, readAt: reads.get(item.id) ?? null }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
 }
 
@@ -82,15 +119,17 @@ export const notificationMockAdapter: NotificationService = {
   async markRead(id) {
     const target = (await derive()).find((item) => item.id === id)
     if (!target) throw new ApiError({ status: 404, code: 'NOT_FOUND', message: 'Không tìm thấy thông báo.' })
+    const reads = readMapOf(activeUserId)
     if (target.readAt === null) {
       const now = new Date().toISOString()
-      readAtById.set(id, now)
+      reads.set(id, now)
       return { ...target, readAt: now }
     }
     return target
   },
   async markAllRead() {
     const now = new Date().toISOString()
-    for (const item of await derive()) if (item.readAt === null) readAtById.set(item.id, now)
+    const reads = readMapOf(activeUserId)
+    for (const item of await derive()) if (item.readAt === null) reads.set(item.id, now)
   },
 }

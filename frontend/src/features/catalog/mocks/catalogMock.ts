@@ -1,4 +1,6 @@
 import { ApiError } from '../../../shared/api/ApiError'
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
+import { DEMO_BRANDS, DEMO_CATEGORIES, buildRealisticProducts } from '../../../shared/mocks/realisticDemoData'
 import type { CatalogInput, CatalogItem, CatalogListParams, CatalogService, PageResult, WarehouseCode } from '../types'
 
 /**
@@ -51,28 +53,41 @@ function seed(
 
 const stored = (item: CatalogItem, warehouse: WarehouseCode): CatalogItem => ({ ...item, warehouse })
 
-export const MOCK_CATEGORIES: CatalogItem[] = [
-  stored(seed('cat-1', 'GAS_LON', 'Gas lớn', 'Gas bình cỡ lớn, có vỏ thu hồi (BR-02).', 3), 'KHO_GAS'),
-  stored(seed('cat-2', 'GAS_NHO', 'Gas nhỏ', 'Gas bình cỡ nhỏ, có vỏ thu hồi (BR-02).', 2), 'KHO_GAS'),
-  stored(seed('cat-3', 'GAO', 'Gạo', 'Gạo bán theo bao hoặc theo ký.', 4), 'KHO_GAO'),
-  stored(seed('cat-4', 'NUOC', 'Nước', 'Nước uống đóng bình hoặc đóng chai.', 2), 'KHO_NUOC'),
-  stored(seed('cat-5', 'PHU_KIEN', 'Phụ kiện gas', 'Van, dây dẫn, bếp. Chưa có sản phẩm nào dùng.', 0, 'INACTIVE', '2026-10-02T03:00:00Z'), 'KHO_GAS'),
-]
+const realisticProducts = SEED_SAMPLE_DATA ? [] : buildRealisticProducts()
 
-export const MOCK_BRANDS: CatalogItem[] = [
-  seed('br-1', 'PETROLIMEX', 'Petrolimex Gas', 'Nhà cung cấp gas bình, nhập theo đợt.', 3),
-  seed('br-2', 'SAIGON_PETRO', 'Saigon Petro', 'Nhà cung cấp gas bình.', 2),
-  seed('br-3', 'ELF', 'Elf Gas', 'Gas bình nhãn Elf.', 1),
-  seed('br-4', 'SHELL', 'Shell Gas', 'Gas bình nhãn Shell.', 1),
-  seed('br-5', 'TOTAL', 'Total Gas', 'Ngừng nhập từ đầu năm; chưa có sản phẩm dùng.', 0, 'INACTIVE', '2026-09-15T03:00:00Z'),
-  seed('br-6', 'PACIFIC', 'Pacific Petro', 'Gas bình nhãn Pacific.', 1),
-  seed('br-7', 'LAVIE', 'Lavie', 'Nước uống đóng bình/chai.', 1),
-  seed('br-8', 'AQUAFINA', 'Aquafina', 'Nước uống đóng chai.', 1),
-  seed('br-9', 'VINH_HAO', 'Vĩnh Hảo', 'Nước khoáng đóng chai.', 0),
-  seed('br-10', 'LOC_TROI', 'Lộc Trời', 'Gạo đóng bao.', 2),
-  seed('br-11', 'CO_MAY', 'Cỏ May', 'Gạo đóng bao.', 1),
-  seed('br-12', 'GAO_QUE', 'Gạo Quê', 'Gạo lẻ theo ký. Chưa có sản phẩm dùng.', 0),
-]
+export const MOCK_CATEGORIES: CatalogItem[] = SEED_SAMPLE_DATA
+  ? [
+      stored(seed('cat-1', 'GAS_LON', 'Gas lớn', 'Gas bình cỡ lớn, có vỏ thu hồi (BR-02).', 3), 'KHO_GAS'),
+      stored(seed('cat-2', 'GAS_NHO', 'Gas nhỏ', 'Gas bình cỡ nhỏ, có vỏ thu hồi (BR-02).', 2), 'KHO_GAS'),
+      stored(seed('cat-3', 'GAO', 'Gạo', 'Gạo bán theo bao hoặc theo ký.', 4), 'KHO_GAO'),
+      stored(seed('cat-4', 'NUOC', 'Nước', 'Nước uống đóng bình hoặc đóng chai.', 2), 'KHO_NUOC'),
+      stored(seed('cat-5', 'PHU_KIEN', 'Phụ kiện gas', 'Van, dây dẫn, bếp. Chưa có sản phẩm nào dùng.', 0, 'INACTIVE', '2026-10-02T03:00:00Z'), 'KHO_GAS'),
+    ]
+  : DEMO_CATEGORIES.map((cat) =>
+      stored(
+        seed(cat.id, cat.code, cat.name, cat.description, realisticProducts.filter((p) => p.categoryId === cat.id).length),
+        cat.warehouse,
+      ),
+    )
+
+export const MOCK_BRANDS: CatalogItem[] = SEED_SAMPLE_DATA
+  ? [
+      seed('br-1', 'PETROLIMEX', 'Petrolimex Gas', 'Nhà cung cấp gas bình, nhập theo đợt.', 3),
+      seed('br-2', 'SAIGON_PETRO', 'Saigon Petro', 'Nhà cung cấp gas bình.', 2),
+      seed('br-3', 'ELF', 'Elf Gas', 'Gas bình nhãn Elf.', 1),
+      seed('br-4', 'SHELL', 'Shell Gas', 'Gas bình nhãn Shell.', 1),
+      seed('br-5', 'TOTAL', 'Total Gas', 'Ngừng nhập từ đầu năm; chưa có sản phẩm dùng.', 0, 'INACTIVE', '2026-09-15T03:00:00Z'),
+      seed('br-6', 'PACIFIC', 'Pacific Petro', 'Gas bình nhãn Pacific.', 1),
+      seed('br-7', 'LAVIE', 'Lavie', 'Nước uống đóng bình/chai.', 1),
+      seed('br-8', 'AQUAFINA', 'Aquafina', 'Nước uống đóng chai.', 1),
+      seed('br-9', 'VINH_HAO', 'Vĩnh Hảo', 'Nước khoáng đóng chai.', 0),
+      seed('br-10', 'LOC_TROI', 'Lộc Trời', 'Gạo đóng bao.', 2),
+      seed('br-11', 'CO_MAY', 'Cỏ May', 'Gạo đóng bao.', 1),
+      seed('br-12', 'GAO_QUE', 'Gạo Quê', 'Gạo lẻ theo ký. Chưa có sản phẩm dùng.', 0),
+    ]
+  : DEMO_BRANDS.map((br) =>
+      seed(br.id, br.code, br.name, br.description, realisticProducts.filter((p) => p.brandId === br.id).length),
+    )
 
 function duplicateError(field: 'code' | 'name', label: string): ApiError {
   return new ApiError({

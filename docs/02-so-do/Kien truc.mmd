@@ -1,18 +1,18 @@
 flowchart LR
-  U[Trình duyệt<br/>ADMIN, MANAGER, STAFF, SHIPPER] --> W[Web React + TypeScript]
-  W -- REST API + JWT --> BE
+  U[Trình duyệt<br/>ADMIN, MANAGER] --> W[Web React + TypeScript]
+  W -- REST API /api/v1 + JWT --> BE
   subgraph DC[Docker Compose]
     direction LR
     subgraph BE[Backend Spring Boot - Modular Monolith]
       direction TB
       m1[auth, user]
-      m2[product, category, brand]
-      m3[customer, pricing]
-      m4[inventory, container]
-      m5[order, delivery]
+      m2[catalog, product, pricing]
+      m3[customer, delivery]
+      m4[inventory, shell]
+      m5[order, invoice]
       m6[payment, debt, notification]
-      m7[invoice, report, audit]
+      m7[report, setting, audit]
     end
-    BE --> P[(PostgreSQL)]
+    BE --> P[(PostgreSQL 16)]
   end
   BE -. Swagger / OpenAPI .-> S[Tài liệu API]

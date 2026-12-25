@@ -2,6 +2,7 @@ import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import { addDaysIso } from '../../../shared/utils/date'
 import { toVietnamDateKey } from '../../../shared/utils/format'
 import { MAX_COLLECTION_PERIOD_DAYS } from '../../customers/rules'
+import { endOfMonthKey } from '../../orders/lib/debtTerms'
 import { isDebtPayment } from '../../orders/services/debtPayments'
 import type { Customer, OrderDetail } from '../../orders/types'
 import { deriveStatus } from '../mocks/debtMockData'
@@ -114,11 +115,30 @@ export function buildReceivables(source: ReceivableSource, today: string): Deriv
   for (const [customerId, customerOrders] of byCustomer) {
     const first = customerOrders[0]
     if (!first) continue
-    const customer = customerById.get(customerId) ?? { id: customerId, code: '', name: first.customer.name, group: first.customer.group }
+    const customerRecord = customerById.get(customerId)
+    const customer = customerRecord ?? { id: customerId, code: '', name: first.customer.name, group: first.customer.group }
     const sorted = [...customerOrders].sort(byCreation)
 
-    if (customer.group === 'QUAN') {
-      const termDays = customerById.get(customerId)?.paymentTermDays ?? 0
+    // Chế độ kỳ tháng dương lịch (Task 06-D): áp dụng cho LE hoặc QUAN được ADMIN bật `debtMode = 'THEO_KY'`.
+    if (customerRecord?.debtMode === 'THEO_KY' && customer.group !== 'VANG_LAI') {
+      const byMonth = new Map<string, OrderDetail[]>()
+      for (const order of sorted) {
+        const month = dayKey(order.createdAt).slice(0, 7)
+        byMonth.set(month, [...(byMonth.get(month) ?? []), order])
+      }
+      for (const [month, monthOrders] of [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+        const periodStart = `${month}-01`
+        const dueDate = endOfMonthKey(periodStart)
+        result.push(assemble(
+          { id: `no-m:${customerId}:${month}`, kind: 'PERIOD', label: `Tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`, periodStart, dueDate, termDays: 0 },
+          customer, monthOrders, today,
+        ))
+      }
+      continue
+    }
+
+    if (customer.group === 'QUAN' || customerRecord?.debtMode === 'TUNG_DON') {
+      const termDays = customerRecord?.paymentTermDays ?? 30
       for (const order of sorted) {
         const dueDate = chosenDueDate(order) ?? addDaysIso(dayKey(order.createdAt), termDays)
         result.push(assemble(

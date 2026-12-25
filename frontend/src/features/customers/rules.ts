@@ -14,11 +14,13 @@ export const MAX_COLLECTION_PERIOD_DAYS = 30 // BR-11
 export const GROUP_LABELS: Record<CustomerGroup, string> = {
   LE: 'Khách lẻ (hộ gia đình)',
   QUAN: 'Khách quán (nấu bán)',
+  VANG_LAI: 'Khách vãng lai',
 }
 
 export const GROUP_HINTS: Record<CustomerGroup, string> = {
-  LE: 'Dùng giá mặc định. Thu nợ theo kỳ, tối đa 30 ngày.',
-  QUAN: 'Có thể có giá thỏa thuận theo từng sản phẩm. Thu nợ theo từng đơn.',
+  LE: 'Dùng giá mặc định. Mặc định nợ từng đơn (ADMIN có thể bật kỳ tháng).',
+  QUAN: 'Có thể có giá thỏa thuận theo sản phẩm. Mặc định nợ từng đơn (ADMIN có thể bật kỳ tháng).',
+  VANG_LAI: 'Không được nợ tiền và không được nợ vỏ.',
 }
 
 export const SHELL_STATUS_LABELS: Record<ShellDeclarationStatus, string> = {

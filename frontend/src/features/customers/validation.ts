@@ -75,27 +75,33 @@ function isPositiveInteger(value: number | null): value is number {
 }
 
 function validateCredit(values: CustomerFormValues, errors: FieldErrors): CreditTerms {
-  if (!values.allowCredit) {
-    return { allowCredit: false, creditLimit: 0, collectionPeriodDays: null, paymentDueDays: null }
+  if (values.group === 'VANG_LAI' || !values.allowCredit) {
+    return { allowCredit: false, creditLimit: 0, debtMode: 'TUNG_DON', collectionPeriodDays: null, paymentDueDays: null }
   }
 
-  if (!isPositiveInteger(values.creditLimit)) errors.creditLimit = 'Nhập hạn mức nợ lớn hơn 0.'
+  if (values.creditLimit !== null && (!Number.isInteger(values.creditLimit) || values.creditLimit < 0)) {
+    errors.creditLimit = 'Hạn mức nợ không được âm.'
+  }
 
   let collectionPeriodDays: number | null = null
   let paymentDueDays: number | null = null
 
   if (values.group === 'LE') {
-    if (!isPositiveInteger(values.collectionPeriodDays)) {
-      errors.collectionPeriodDays = 'Nhập kỳ thu nợ (số ngày).'
-    } else if (values.collectionPeriodDays > MAX_COLLECTION_PERIOD_DAYS) {
-      errors.collectionPeriodDays = `Kỳ thu nợ không quá ${MAX_COLLECTION_PERIOD_DAYS} ngày (BR-11).`
-    } else {
-      collectionPeriodDays = values.collectionPeriodDays
+    if (values.collectionPeriodDays !== null) {
+      if (!isPositiveInteger(values.collectionPeriodDays)) {
+        errors.collectionPeriodDays = 'Nhập kỳ thu nợ (số ngày).'
+      } else if (values.collectionPeriodDays > MAX_COLLECTION_PERIOD_DAYS) {
+        errors.collectionPeriodDays = `Kỳ thu nợ không quá ${MAX_COLLECTION_PERIOD_DAYS} ngày (BR-11).`
+      } else {
+        collectionPeriodDays = values.collectionPeriodDays
+      }
     }
-  } else if (!isPositiveInteger(values.paymentDueDays)) {
-    errors.paymentDueDays = 'Nhập số ngày thanh toán cho mỗi đơn.'
-  } else {
-    paymentDueDays = values.paymentDueDays
+  } else if (values.paymentDueDays !== null) {
+    if (!isPositiveInteger(values.paymentDueDays)) {
+      errors.paymentDueDays = 'Nhập số ngày thanh toán cho mỗi đơn.'
+    } else {
+      paymentDueDays = values.paymentDueDays
+    }
   }
 
   return {

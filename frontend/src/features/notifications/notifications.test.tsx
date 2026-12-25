@@ -35,12 +35,21 @@ function setup(user = makeUser({ permissions: ['NOTIFICATION_READ'] })) {
   )
 }
 
-/** Số thông báo mong đợi, tính độc lập từ nguồn: nhắc nợ của trang Công nợ + tồn thấp của trang Kho. */
+/** Số thông báo mong đợi, tính độc lập từ nguồn: nhắc nợ 3 mốc (quá hạn, hôm nay, sắp đến hạn) + tồn thấp của trang Kho. */
 async function expectedCount(): Promise<number> {
-  const reminders = await debtService.reminders()
-  const overview = await inventoryService.getOverview()
+  const today = todayIsoDate()
+  const reminderDays = getOrderStore().config.debtReminderDays ?? 3
+  const [reminders, openPage, overview] = await Promise.all([
+    debtService.reminders(),
+    debtService.list({ q: '', group: 'ALL', status: 'CHUA_DEN_HAN', dueFrom: null, dueTo: null, page: 1, pageSize: 200 }),
+    inventoryService.getOverview(),
+  ])
+  const upcoming = openPage.items.filter((item) => {
+    const left = Math.round((Date.parse(item.dueDate) - Date.parse(today)) / (24 * 60 * 60 * 1000))
+    return item.remaining > 0 && left >= 1 && left <= reminderDays
+  }).length
   const lowStock = overview.items.filter((item) => item.minStock > 0 && stockStatus(item) !== 'OK').length
-  return reminders.overdue.length + reminders.dueToday.length + lowStock
+  return reminders.overdue.length + reminders.dueToday.length + upcoming + lowStock
 }
 
 /** Đơn của khách quán thiếu tiền, được TẠO từ `daysAgo` ngày trước (hạn nợ tính từ ngày tạo đơn; đặt lại ngày trực tiếp ở kho chuẩn). */

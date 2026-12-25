@@ -6,7 +6,7 @@
 - `backend/src/main/resources/db/migration/V2__initial_data.sql` seed role ADMIN/MANAGER, permissions, tài khoản ADMIN, 3 warehouses, 4 categories, 8 vị trí giá vỏ (V2 để trống tiền), hạn mức nợ chung và store profile.
 - `backend/src/main/resources/db/migration/V3__db_baseline_fix.sql` điền 8 giá vỏ, thêm tiền cửa hàng trả lại khách, `debt_reminder_days` và index số điện thoại khách.
 - `backend/src/main/resources/db/migration/V4__shell_price_45kg.sql` đính chính 4 giá vỏ 45kg và ghi `shell_price_history`; giá ADMIN đã tự sửa không bị ghi đè.
-- Mọi thay đổi sau baseline phải là migration mới V3+.
+- Mọi thay đổi tiếp theo phải là migration mới từ `V5+` (không sửa ngược `V1`–`V4` đã phát hành).
 
 ## schema-reference.sql
 

@@ -1,5 +1,8 @@
 # Khảo sát nghiệp vụ – Cửa hàng Gas Gia Huy
 
+> [!NOTE]
+> **Tài liệu khảo sát ban đầu (27/10/2026)**: Một số chốt ban đầu ở mục 3 (cọc vỏ, tài khoản riêng cho người giao hàng, kỳ thu nợ theo ngày) đã được chủ cửa hàng điều chỉnh ở **Workflow v2**. Xem quy tắc đang áp dụng tại `docs/01-nghiep-vu/Business rules`.
+
 ## 1. Kết quả khảo sát
 
 | # | Chủ đề | Câu trả lời |

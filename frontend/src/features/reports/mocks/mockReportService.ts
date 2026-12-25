@@ -29,14 +29,15 @@ import type {
 const LATENCY_MS = 300
 const delay = <T>(compute: () => T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(compute()), LATENCY_MS))
 
-const groupsOf = (group: CustomerGroup | 'ALL'): readonly CustomerGroup[] => (group === 'ALL' ? ['LE', 'QUAN'] : [group])
+const groupsOf = (group: CustomerGroup | 'ALL'): readonly ('LE' | 'QUAN' | 'VANG_LAI')[] =>
+  group === 'ALL' ? ['LE', 'QUAN', 'VANG_LAI'] : [group]
 const inRange = (day: string, range: DateRange) => day >= range.from && day <= range.to
 
 /**
  * Tổng của một khoảng ngày. Doanh thu / số đơn: đơn HOAN_THANH theo ngày hoàn thành (`revenueOf` ở read-model: tiền hàng, không gồm
  * tiền vỏ, không trừ công nợ). Số đơn hủy: đơn HUY theo ngày hủy. Đơn nháp không vào chỉ số nào.
  */
-function totals(orders: readonly OrderDetail[], range: DateRange, groups: readonly CustomerGroup[]): RevenueTotals {
+function totals(orders: readonly OrderDetail[], range: DateRange, groups: readonly ('LE' | 'QUAN' | 'VANG_LAI')[]): RevenueTotals {
   const result: RevenueTotals = { revenue: 0, orderCount: 0, cancelledOrders: 0 }
   for (const entry of completedOrdersOf(orders)) {
     if (!groups.includes(entry.order.customer.group) || !inRange(entry.day, range)) continue
@@ -126,7 +127,9 @@ export function buildDebtReport(orders: readonly OrderDetail[], group: CustomerG
   const perCustomer = new Map<string, DebtCustomerRow>()
 
   for (const record of debtRecordsOf(orders)) {
+    if (record.group === 'VANG_LAI') continue
     if (group !== 'ALL' && record.group !== group) continue
+    const recordGroup: CustomerGroup = record.group
     const isLate = record.dueDate !== null && record.dueDate < today
     const target = isLate ? overdue : record.dueDate === today ? dueToday : notDue
     target.amount += record.amount
@@ -137,13 +140,13 @@ export function buildDebtReport(orders: readonly OrderDetail[], group: CustomerG
       customerId: record.customerId,
       code: customers.find((customer) => customer.id === record.customerId)?.code ?? '',
       name: record.customerName,
-      group: record.group,
+      group: recordGroup,
       totalDebt: (existing?.totalDebt ?? 0) + record.amount,
       overdueDebt: (existing?.overdueDebt ?? 0) + (isLate ? record.amount : 0),
       earliestDueDate: earliest,
     })
-    byGroup[record.group].total += record.amount
-    if (isLate) byGroup[record.group].overdue += record.amount
+    byGroup[recordGroup].total += record.amount
+    if (isLate) byGroup[recordGroup].overdue += record.amount
   }
   for (const row of perCustomer.values()) byGroup[row.group].customerCount += 1
 

@@ -11,12 +11,14 @@ import { NOTIFICATION_CAPABILITIES } from '../services/notificationService'
 import { NOTIFICATION_KIND_LABELS, type AppNotification, type NotificationKind } from '../types'
 
 const KIND_ICONS: Record<NotificationKind, LucideIcon> = {
+  DEBT_UPCOMING: AlarmClock,
   DEBT_DUE: AlarmClock,
   DEBT_OVERDUE: TimerOff,
   LOW_STOCK: PackageMinus,
 }
 
 const KIND_TONE: Record<NotificationKind, string> = {
+  DEBT_UPCOMING: 'bg-warning-soft text-warning',
   DEBT_DUE: 'bg-warning-soft text-warning',
   DEBT_OVERDUE: 'bg-destructive/10 text-destructive',
   LOW_STOCK: 'bg-info-soft text-info',

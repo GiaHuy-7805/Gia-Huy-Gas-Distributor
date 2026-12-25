@@ -20,7 +20,7 @@ function groupPermissions(permissions: readonly string[]): [string, string[]][] 
   return [...groups.entries()]
 }
 
-/** Hồ sơ tài khoản của chính người đang đăng nhập (dữ liệu từ /api/auth/me). */
+/** Hồ sơ tài khoản của chính người đang đăng nhập (dữ liệu từ /api/v1/auth/me). */
 export function ProfilePage() {
   const { user, reloadProfile, logout } = useAuth()
   const navigate = useNavigate()

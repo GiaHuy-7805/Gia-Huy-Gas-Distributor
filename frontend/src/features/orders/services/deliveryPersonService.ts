@@ -1,5 +1,6 @@
 import { ApiError } from '../../../shared/api/ApiError'
-import { createUnavailableAdapter, selectAdapter } from '../../../shared/api/serviceAdapter'
+import { apiRequest } from '../../../shared/api/httpClient'
+import { selectAdapter } from '../../../shared/api/serviceAdapter'
 import { getOrderStore } from '../mocks/orderStore'
 import type { DeliveryPerson, DeliveryPersonInput, DeliveryPersonStatus } from '../types'
 
@@ -70,7 +71,16 @@ export function createMockDeliveryPersonService(): DeliveryPersonService {
   }
 }
 
+const liveDeliveryPersonService: DeliveryPersonService = {
+  list: (options) =>
+    apiRequest<DeliveryPerson[]>('/api/v1/delivery-persons', { query: { activeOnly: options?.activeOnly } }),
+  create: (input) => apiRequest<DeliveryPerson>('/api/v1/delivery-persons', { method: 'POST', body: input }),
+  update: (id, input) => apiRequest<DeliveryPerson>(`/api/v1/delivery-persons/${id}`, { method: 'PUT', body: input }),
+  setStatus: (id, status) =>
+    apiRequest<DeliveryPerson>(`/api/v1/delivery-persons/${id}/status`, { method: 'PATCH', body: { status } }),
+}
+
 export const deliveryPersonService: DeliveryPersonService = selectAdapter<DeliveryPersonService>({
   mock: createMockDeliveryPersonService(),
-  live: createUnavailableAdapter<DeliveryPersonService>('deliveryPersonService', 'Backend chưa có API danh sách người giao.'),
+  live: liveDeliveryPersonService,
 })

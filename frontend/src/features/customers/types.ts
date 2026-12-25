@@ -1,5 +1,8 @@
-/** Nhóm khách theo BR-06. */
-export type CustomerGroup = 'LE' | 'QUAN'
+/** Nhóm khách theo Business rules v2: LE, QUAN, VANG_LAI. */
+export type CustomerGroup = 'LE' | 'QUAN' | 'VANG_LAI'
+
+/** Hai chế độ công nợ: theo từng đơn (mặc định) hoặc gom theo kỳ tháng dương lịch (ADMIN bật cho LE/QUAN). */
+export type DebtMode = 'TUNG_DON' | 'THEO_KY'
 
 
 /* ------------------------------------------------------------------ */
@@ -11,6 +14,8 @@ export type CustomerStatus = 'HOAT_DONG' | 'NGUNG'
 export interface CreditTerms {
   allowCredit: boolean
   creditLimit: number
+  /** Chế độ công nợ (mặc định TUNG_DON; VANG_LAI luôn TUNG_DON và không được nợ). */
+  debtMode?: DebtMode
   /** LE: kỳ thu nợ; QUAN không dùng trường này. */
   collectionPeriodDays: number | null
   /** QUAN: hạn thanh toán theo từng đơn; LE không dùng trường này. */
@@ -162,6 +167,9 @@ export interface CustomerSummary {
   phone: string
   status: CustomerStatus
   credit: CreditTerms
+  debtMode?: DebtMode
+  concurrentDebtThreshold?: number
+  consecutiveFullOntimePayments?: number
   totalDebt: number
   overdueDebt: number
   shellBorrowedCount: number
@@ -187,4 +195,4 @@ export interface CustomerDetail extends CustomerSummary {
 /** Vòng đời đơn theo quy trình đã chốt: nháp → hoàn thành, hoặc hủy. */
 export type OrderStatus = 'NHAP' | 'HOAN_THANH' | 'HUY'
 
-export const CUSTOMER_GROUPS: readonly CustomerGroup[] = ['LE', 'QUAN']
+export const CUSTOMER_GROUPS: readonly CustomerGroup[] = ['LE', 'QUAN', 'VANG_LAI']

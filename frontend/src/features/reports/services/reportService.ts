@@ -1,10 +1,7 @@
-import { createUnavailableAdapter, selectAdapter } from '../../../shared/api/serviceAdapter'
+import { apiRequest } from '../../../shared/api/httpClient'
+import { selectAdapter } from '../../../shared/api/serviceAdapter'
 import type { CustomerGroup, DebtReport, InventoryReport, ReportFilter, RevenueReport } from '../types'
 
-/**
- * Ranh giới dữ liệu của module Báo cáo. Backend hiện CHƯA có API báo cáo (chỉ có /api/auth/*),
- * nên adapter thật báo `NOT_IMPLEMENTED`. Giao diện không tự tính doanh thu/tồn/nợ.
- */
 export interface ReportService {
   /** UC-21 · BR-23: doanh thu theo ngày/tuần/tháng kèm so sánh kỳ trước. */
   revenue(filter: ReportFilter): Promise<RevenueReport>
@@ -12,6 +9,20 @@ export interface ReportService {
   inventory(): Promise<InventoryReport>
   /** Công nợ tại thời điểm hiện tại, theo nhóm khách. Không phụ thuộc khoảng ngày. */
   debt(group: CustomerGroup | 'ALL'): Promise<DebtReport>
+}
+
+const liveReportService: ReportService = {
+  revenue: (filter) =>
+    apiRequest<RevenueReport>('/api/v1/reports/revenue', {
+      query: {
+        from: filter.range.from,
+        to: filter.range.to,
+        granularity: filter.granularity,
+        group: filter.group,
+      },
+    }),
+  inventory: () => apiRequest<InventoryReport>('/api/v1/reports/inventory'),
+  debt: (group) => apiRequest<DebtReport>('/api/v1/reports/debts', { query: { group } }),
 }
 
 /** Mock được nạp động nên dữ liệu mô phỏng không nằm trong bản chạy thật. */
@@ -25,8 +36,5 @@ const lazyMockReportService: ReportService = {
 
 export const reportService: ReportService = selectAdapter<ReportService>({
   mock: lazyMockReportService,
-  live: createUnavailableAdapter<ReportService>(
-    'reportService',
-    'Backend chưa có API báo cáo (hiện chỉ có /api/auth/*). Đặt VITE_USE_MOCK=true để xem giao diện với dữ liệu demo.',
-  ),
+  live: liveReportService,
 })

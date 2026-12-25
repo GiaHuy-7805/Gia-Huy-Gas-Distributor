@@ -11,8 +11,11 @@ import type { Customer, DeliveryPerson, OrderConfig, Product } from '../types'
  */
 
 export function buildSeedConfig(): OrderConfig {
-  // Chỉ còn bảng giá vỏ 8 ô (chỉnh ở Cài đặt). Không còn danh mục hình thức thanh toán hay mức cọc vỏ cho đơn mới.
-  return { shellPricing: structuredClone(DEFAULT_SHELL_PRICING) }
+  return {
+    shellPricing: structuredClone(DEFAULT_SHELL_PRICING),
+    defaultDebtLimit: 1_000_000,
+    debtReminderDays: 3,
+  }
 }
 
 export function buildSeedProducts(): Product[] {

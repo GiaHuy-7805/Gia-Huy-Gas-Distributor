@@ -111,5 +111,26 @@ export function recordDebtPayment(input: DebtPaymentInput): DebtPaymentResult {
     shellStatus: order.shellStatus,
   }
   orders[index] = next
+
+  // Task 06-D: cập nhật chuỗi thanh toán đầy đủ, đúng hạn để tự tăng ngưỡng số đơn nợ đồng thời.
+  if (remainingAfter === 0) {
+    const customer = getOrderStore().customers.find((item) => item.id === order.customer.id)
+    if (customer && customer.group !== 'VANG_LAI') {
+      const paidDay = input.paidAt.slice(0, 10)
+      const dueDay = next.debtDueDate ? next.debtDueDate.slice(0, 10) : null
+      const onTime = dueDay === null || paidDay <= dueDay
+      if (onTime) {
+        const streak = (customer.consecutiveFullOntimePayments ?? 0) + 1
+        if (streak >= 2) {
+          customer.concurrentDebtThreshold = (customer.concurrentDebtThreshold ?? 1) + 1
+          customer.consecutiveFullOntimePayments = 0
+        } else {
+          customer.consecutiveFullOntimePayments = streak
+        }
+      } else {
+        customer.consecutiveFullOntimePayments = 0
+      }
+    }
+  }
   return { order: next, payment, replayed: false }
 }

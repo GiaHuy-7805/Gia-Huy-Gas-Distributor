@@ -1,17 +1,90 @@
-import { createUnavailableAdapter, selectAdapter } from '../../../shared/api/serviceAdapter'
+import { apiRequest } from '../../../shared/api/httpClient'
+import { selectAdapter } from '../../../shared/api/serviceAdapter'
 import { createMockCatalogService, MOCK_BRANDS, MOCK_CATEGORIES } from '../mocks/catalogMock'
-import type { CatalogService } from '../types'
+import type { CatalogItem, CatalogService, PageResult, WarehouseCode } from '../types'
 
-const LIVE_REASON = 'Backend chưa có API thương hiệu/loại hàng. Đặt VITE_USE_MOCK=true để xem dữ liệu demo.'
+interface BackendCatalogRow {
+  id: string
+  code: string
+  name: string
+  description?: string
+  warehouseCode?: string
+  status: 'ACTIVE' | 'INACTIVE'
+  productCount: number
+  updatedAt: string
+}
 
-/** Ranh giới dữ liệu thương hiệu. Khi backend có API, thay adapter `live` bằng bản gọi httpClient. */
-export const brandService: CatalogService = selectAdapter<CatalogService>({
-  mock: createMockCatalogService(MOCK_BRANDS, 'thương hiệu'),
-  live: createUnavailableAdapter<CatalogService>('brandService', LIVE_REASON),
+function toWarehouseCode(code?: string): WarehouseCode | undefined {
+  if (!code) return undefined
+  if (code === 'WH-GAS' || code === 'KHO_GAS') return 'KHO_GAS'
+  if (code === 'WH-GAO' || code === 'KHO_GAO') return 'KHO_GAO'
+  if (code === 'WH-NUOC' || code === 'KHO_NUOC') return 'KHO_NUOC'
+  return undefined
+}
+
+const mapRow = (row: BackendCatalogRow): CatalogItem => ({
+  id: row.id,
+  code: row.code,
+  name: row.name,
+  description: row.description ?? '',
+  status: row.status,
+  productCount: row.productCount,
+  updatedAt: row.updatedAt,
+  ...(row.warehouseCode ? { warehouse: toWarehouseCode(row.warehouseCode) } : {}),
 })
 
-/** Ranh giới dữ liệu loại hàng. */
+function createLiveCatalogService(path: '/api/v1/brands' | '/api/v1/categories'): CatalogService {
+  return {
+    async list(params, signal) {
+      const page = await apiRequest<PageResult<BackendCatalogRow>>(path, {
+        query: {
+          search: params.search || undefined,
+          status: params.status === 'ALL' ? undefined : params.status,
+          page: params.page,
+          pageSize: params.pageSize,
+        },
+        signal,
+      })
+      return { ...page, items: page.items.map(mapRow) }
+    },
+    async create(input) {
+      const created = await apiRequest<BackendCatalogRow>(path, {
+        method: 'POST',
+        body: {
+          code: input.code,
+          name: input.name,
+          description: input.description,
+          status: input.status,
+          ...(input.warehouse ? { warehouseCode: input.warehouse } : {}),
+        },
+      })
+      return mapRow(created)
+    },
+    async update(id, input) {
+      const updated = await apiRequest<BackendCatalogRow>(`${path}/${id}`, {
+        method: 'PUT',
+        body: {
+          code: input.code,
+          name: input.name,
+          description: input.description,
+          status: input.status,
+          ...(input.warehouse ? { warehouseCode: input.warehouse } : {}),
+        },
+      })
+      return mapRow(updated)
+    },
+    async remove(id) {
+      await apiRequest<void>(`${path}/${id}`, { method: 'DELETE' })
+    },
+  }
+}
+
+export const brandService: CatalogService = selectAdapter<CatalogService>({
+  mock: createMockCatalogService(MOCK_BRANDS, 'thương hiệu'),
+  live: createLiveCatalogService('/api/v1/brands'),
+})
+
 export const categoryService: CatalogService = selectAdapter<CatalogService>({
   mock: createMockCatalogService(MOCK_CATEGORIES, 'loại hàng', { requiresWarehouse: true }),
-  live: createUnavailableAdapter<CatalogService>('categoryService', LIVE_REASON),
+  live: createLiveCatalogService('/api/v1/categories'),
 })

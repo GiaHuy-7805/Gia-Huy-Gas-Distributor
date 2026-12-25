@@ -78,18 +78,13 @@ export interface DebtRecord {
 }
 
 /**
- * Hạn thanh toán của khoản nợ trên đơn.
- * - QUAN: `debtDueDate` do đơn tính (ngày xác nhận tiền + số ngày hạn thanh toán).
- * - LE: gộp theo kỳ thu nợ nhưng đơn không lưu ngày đến hạn, chỉ lưu `debtPeriodDays`.
- *   OPEN QUESTION: ranh giới kỳ của khách lẻ chưa được chốt. Tạm lấy hạn = ngày xác nhận tiền + `debtPeriodDays`
- *   (cùng cách đơn tính hạn cho khách quán); chỉ dùng để chia "quá hạn / đến hạn / chưa đến hạn", KHÔNG ảnh hưởng số tiền nợ.
- *   Cần đối chiếu với cách Công nợ (Task 04A) gom kỳ cho khách lẻ.
+ * Hạn thanh toán của khoản nợ trên đơn (đồng bộ mốc `createdAt` với `receivableReadModel`).
  */
 export function dueDateOf(order: OrderDetail): string | null {
   if (order.debtDueDate) return dateKeyOf(order.debtDueDate)
-  if (order.customer.group === 'LE' && order.debtPeriodDays !== null && order.paymentConfirmedAt) {
-    const confirmed = Date.parse(order.paymentConfirmedAt)
-    if (Number.isFinite(confirmed)) return dateKeyOf(confirmed + order.debtPeriodDays * DAY_MS)
+  if (order.customer.group === 'LE' && order.debtPeriodDays !== null) {
+    const created = Date.parse(order.createdAt)
+    if (Number.isFinite(created)) return dateKeyOf(created + order.debtPeriodDays * DAY_MS)
   }
   return null
 }

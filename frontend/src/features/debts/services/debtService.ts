@@ -1,7 +1,9 @@
-import { createUnavailableAdapter, selectAdapter } from '../../../shared/api/serviceAdapter'
+import { apiRequest } from '../../../shared/api/httpClient'
+import { selectAdapter } from '../../../shared/api/serviceAdapter'
 import type { Page } from '../../../shared/api/types'
 import { mockDebtService } from '../mocks/mockDebtService'
 import type {
+  CustomerGroup,
   DebtReminders,
   DebtSummary,
   DebtSummaryQuery,
@@ -9,31 +11,162 @@ import type {
   PaymentMethod,
   ReceivableDetail,
   ReceivableQuery,
+  ReceivableStatus,
   ReceivableSummary,
 } from '../types'
 
-/**
- * Ranh giới dữ liệu của module Công nợ. Backend hiện CHƯA có API công nợ/thanh toán (chỉ có /api/auth/*),
- * nên adapter thật báo `NOT_IMPLEMENTED` (không dùng dữ liệu mock ở chế độ Live). Không có thao tác sửa/xóa thanh toán vì docs chưa quy định.
- * Ở chế độ Mock, khoản nợ được dẫn xuất từ đơn hàng (kho chuẩn của Đơn hàng), không có kho công nợ riêng.
- * `actorId` của `recordPayment` chỉ phục vụ mock: backend thật lấy người thu từ token.
- */
 export interface DebtService {
   summary(query: DebtSummaryQuery): Promise<DebtSummary>
   list(query: ReceivableQuery): Promise<Page<ReceivableSummary>>
   get(receivableId: string): Promise<ReceivableDetail>
-  /** Ghi nhận thanh toán gắn với kỳ/đơn; hỗ trợ thanh toán một phần (BR-13). Trả khoản nợ đã cập nhật. */
   recordPayment(receivableId: string, input: PaymentInput, actorId?: string): Promise<ReceivableDetail>
-  /** Danh mục hình thức thu nợ. Hiện chỉ có tiền mặt; chuyển khoản để giai đoạn sau. */
   listPaymentMethods(): Promise<PaymentMethod[]>
-  /** UC-18 · BR-14: khoản nợ đến hạn/quá hạn để nhắc trong ứng dụng (không gửi email/SMS). */
   reminders(): Promise<DebtReminders>
+}
+
+interface BackendReceivable {
+  id: string
+  orderId: string
+  orderCode: string
+  customerId: string
+  customerCode: string
+  customerName: string
+  group: CustomerGroup
+  debtCycleId: string | null
+  cycleStart?: string | null
+  cycleDueDate?: string | null
+  amountDue: number
+  amountPaid: number
+  remaining: number
+  status: ReceivableStatus
+  dueDate: string
+  createdAt: string
+}
+
+function formatDm(iso: string): string {
+  const [, m, d] = iso.split('-')
+  return `${d}/${m}`
+}
+
+const mapReceivable = (r: BackendReceivable): ReceivableSummary => ({
+  id: r.id,
+  kind: r.debtCycleId ? 'PERIOD' : 'ORDER',
+  customerId: r.customerId,
+  customerCode: r.customerCode,
+  customerName: r.customerName,
+  group: r.group,
+  label: r.debtCycleId && r.cycleStart && r.cycleDueDate
+    ? `Kỳ ${formatDm(r.cycleStart)} – ${formatDm(r.cycleDueDate)}`
+    : `Đơn ${r.orderCode}`,
+  periodStart: r.cycleStart ?? null,
+  earliestOrderDate: r.createdAt.slice(0, 10),
+  dueDate: r.dueDate,
+  orderCount: 1,
+  totalAmount: r.amountDue,
+  paidAmount: r.amountPaid,
+  remaining: r.remaining,
+  status: r.status,
+  isDemo: false,
+})
+
+interface BackendReceivableDetail {
+  summary: BackendReceivable
+  deliveryType: 'TAI_CUA_HANG' | 'GIAO_TAN_NOI'
+  shipperName: string | null
+  payments: { id: string; paidAt: string; amount: number; method: string; actorName: string }[]
+}
+
+const mapDetail = (r: BackendReceivable, extra?: Omit<BackendReceivableDetail, 'summary'>): ReceivableDetail => ({
+  ...mapReceivable(r),
+  termDays: 30,
+  orders: [{
+    orderId: r.orderId,
+    orderCode: r.orderCode,
+    orderDate: r.createdAt.slice(0, 10),
+    amount: r.amountDue,
+    remaining: r.remaining,
+    deliveryType: extra?.deliveryType ?? 'TAI_CUA_HANG',
+    shipperName: extra?.shipperName ?? null,
+  }],
+  payments: (extra?.payments ?? []).map((p) => ({
+    id: p.id,
+    orderCode: r.orderCode,
+    isDebtCollection: true,
+    paidAt: p.paidAt.slice(0, 10),
+    amount: p.amount,
+    methodCode: 'TIEN_MAT',
+    methodName: p.method,
+    receivedBy: p.actorName,
+    recordedAt: p.paidAt,
+    note: '',
+  })),
+})
+
+const liveDebtService: DebtService = {
+  async summary(query) {
+    const s = await apiRequest<{
+      totalOutstandingAmount: number; totalOutstandingCount: number
+      dueTodayAmount: number; dueTodayCount: number
+      overdueAmount: number; overdueCount: number
+      collectedAmount: number; collectedCount: number
+    }>('/api/v1/debts/summary', {
+      query: {
+        group: query.group === 'ALL' ? undefined : query.group,
+        collectedFrom: query.collectedFrom || undefined,
+        collectedTo: query.collectedTo || undefined,
+      },
+    })
+    return {
+      totalOutstanding: { amount: s.totalOutstandingAmount, count: s.totalOutstandingCount },
+      dueToday: { amount: s.dueTodayAmount, count: s.dueTodayCount },
+      overdue: { amount: s.overdueAmount, count: s.overdueCount },
+      collected: { amount: s.collectedAmount ?? 0, count: s.collectedCount ?? 0, from: query.collectedFrom, to: query.collectedTo },
+    }
+  },
+  async list(query) {
+    const page = await apiRequest<Page<BackendReceivable>>('/api/v1/debts', {
+      query: {
+        q: query.q || undefined,
+        group: query.group === 'ALL' ? undefined : query.group,
+        status: query.status === 'ALL' ? undefined : query.status,
+        page: query.page,
+        pageSize: query.pageSize,
+      },
+    })
+    return { ...page, items: page.items.map(mapReceivable) }
+  },
+  async get(receivableId) {
+    const detail = await apiRequest<BackendReceivableDetail>(`/api/v1/debts/${receivableId}`)
+    return mapDetail(detail.summary, {
+      deliveryType: detail.deliveryType,
+      shipperName: detail.shipperName,
+      payments: detail.payments,
+    })
+  },
+  async recordPayment(receivableId, input) {
+    await apiRequest<BackendReceivable>(`/api/v1/debts/${receivableId}/payments`, {
+      method: 'POST',
+      body: { amount: input.amount, note: input.note },
+    })
+    return liveDebtService.get(receivableId)
+  },
+  listPaymentMethods: async () => [{ code: 'TIEN_MAT', name: 'Tiền mặt' }],
+  async reminders() {
+    const [dueToday, overdue] = await Promise.all([
+      liveDebtService.list({ q: '', group: 'ALL', status: 'DEN_HAN', dueFrom: null, dueTo: null, page: 1, pageSize: 50 }),
+      liveDebtService.list({ q: '', group: 'ALL', status: 'QUA_HAN', dueFrom: null, dueTo: null, page: 1, pageSize: 50 }),
+    ])
+    return {
+      dueToday: [...dueToday.items],
+      overdue: [...overdue.items],
+      dueTodayTotal: { amount: dueToday.items.reduce((s, i) => s + i.remaining, 0), count: dueToday.items.length },
+      overdueTotal: { amount: overdue.items.reduce((s, i) => s + i.remaining, 0), count: overdue.items.length },
+      generatedAt: new Date().toISOString(),
+    }
+  },
 }
 
 export const debtService: DebtService = selectAdapter<DebtService>({
   mock: mockDebtService,
-  live: createUnavailableAdapter<DebtService>(
-    'debtService',
-    'Backend chưa có API công nợ và thanh toán (hiện chỉ có /api/auth/*). Đặt VITE_USE_MOCK=true để xem giao diện với dữ liệu demo.',
-  ),
+  live: liveDebtService,
 })

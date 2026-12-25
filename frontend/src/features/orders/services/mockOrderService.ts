@@ -5,6 +5,7 @@ import { refreshOrderAmounts } from '../lib/orderAmounts'
 import { buildShellConfirmation, shellQuantityOf } from '../lib/shellPricing'
 import { applyOrderStock, type OrderStockChange } from '../../inventory/mocks/inventoryMock'
 import { findShortages, planConfirmation, productOfLine, splitByShortage, type ConfirmPlan } from '../lib/confirmPlan'
+import { endOfMonthKey } from '../lib/debtTerms'
 import { createDraftOrder, withShellCounts } from '../mocks/draftOrder'
 import { buildOrderLines, describeShellEvent, shellChargeOf, summarizeLines } from '../mocks/mockOrders'
 import { getOrderStore } from '../mocks/orderStore'
@@ -419,7 +420,13 @@ export const mockOrderService = {
     if (!already && amount > plan.total) throw invalid(`Không được vượt ${formatVnd(plan.total)}.`)
     const owing = !already && amount < plan.total
     const today = getVietnamDateKey()
-    if (owing && (!input.debtDueDate || !/^\d{4}-\d{2}-\d{2}$/.test(input.debtDueDate) || input.debtDueDate < today)) {
+    if (owing && order.customer.group === 'VANG_LAI') {
+      throw conflict('DEBT_NOT_ALLOWED', 'Khách vãng lai không được mua nợ.')
+    }
+    const customerRecord = store.customers.find((item) => item.id === order.customer.id)
+    const isMonthlyCycle = customerRecord?.debtMode === 'THEO_KY' && customerRecord.group !== 'VANG_LAI'
+    const resolvedDueDate = owing ? (isMonthlyCycle ? endOfMonthKey(today) : input.debtDueDate) : null
+    if (owing && (!resolvedDueDate || !/^\d{4}-\d{2}-\d{2}$/.test(resolvedDueDate) || resolvedDueDate < today)) {
       throw invalid('Chọn ngày hẹn thanh toán từ hôm nay trở đi.')
     }
     const payoutDue = plan.payout > 0 && order.storePayout?.confirmedAmount !== plan.payout
@@ -450,10 +457,10 @@ export const mockOrderService = {
         : order.payments,
       paymentConfirmedAt: order.paymentConfirmedAt ?? now,
       storePayout: plan.payout > 0 ? { confirmedAmount: plan.payout, confirmedAt: now, confirmedBy: actor } : null,
-      debtDueDate: owing ? `${input.debtDueDate}T00:00:00+07:00` : order.debtDueDate,
-      debtDueDateChosen: owing || order.debtDueDateChosen,
+      debtDueDate: owing && resolvedDueDate ? `${resolvedDueDate}T00:00:00+07:00` : order.debtDueDate,
+      debtDueDateChosen: (owing && !isMonthlyCycle) || order.debtDueDateChosen,
       invoice: { id: `inv-${order.id}`, number: order.invoiceNumber, issuedAt: now },
-      events: [...order.events, event(order, 'HOAN_THANH', actor, now, `Xác nhận đơn: thu ${formatVnd(paid + amount)}, hóa đơn chính thức ${order.invoiceNumber}`)],
+      events: [...order.events, event(order, 'HOAN_THANH', actor, now, `Xác nhận đơn: thu ${formatVnd(paid + amount)}, hóa đơn chính thức ${order.invoiceNumber}${shortages.length > 0 && input.shortageReason ? ` (duyệt giảm tồn: ${input.shortageReason.trim()})` : ''}`)],
     }
     return { order: replace({ ...next, revisions: withRevision(next, plan.total, actor, now) }), supplement }
   },

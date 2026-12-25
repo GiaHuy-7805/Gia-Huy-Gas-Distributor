@@ -9,12 +9,11 @@ import { DebtTab } from '../components/DebtTab'
 import { InventoryTab } from '../components/InventoryTab'
 import { ReportFilterBar } from '../components/ReportFilterBar'
 import { RevenueTab } from '../components/RevenueTab'
-import { StaffTab } from '../components/StaffTab'
 import { defaultRange, validateRange } from '../dateRange'
 import { getReportCapabilities } from '../permissions'
 import type { Granularity, ReportFilter } from '../types'
 
-const TABS = ['revenue', 'inventory', 'debt', 'staff'] as const
+const TABS = ['revenue', 'inventory', 'debt'] as const
 type TabId = (typeof TABS)[number]
 
 function parseFilter(params: URLSearchParams): ReportFilter {
@@ -76,12 +75,10 @@ export function ReportsPage() {
           <TabsTrigger value="revenue">Doanh thu</TabsTrigger>
           <TabsTrigger value="inventory">Kho</TabsTrigger>
           <TabsTrigger value="debt">Công nợ</TabsTrigger>
-          <TabsTrigger value="staff">Hiệu suất nhân viên</TabsTrigger>
         </TabsList>
         <TabsContent value="revenue"><RevenueTab filter={filter} /></TabsContent>
         <TabsContent value="inventory"><InventoryTab /></TabsContent>
         <TabsContent value="debt"><DebtTab group={filter.group} /></TabsContent>
-        <TabsContent value="staff"><StaffTab /></TabsContent>
       </Tabs>
     </div>
   )
