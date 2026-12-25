@@ -24,9 +24,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     /** Khi bị bắt đổi mật khẩu, chỉ các đường dẫn này được phép gọi. */
     private static final Set<String> ALLOWED_WHEN_PASSWORD_CHANGE_REQUIRED = Set.of(
-            "/api/auth/change-password",
-            "/api/auth/me",
-            "/api/auth/logout");
+            "/api/v1/auth/change-password",
+            "/api/v1/auth/me",
+            "/api/v1/auth/logout");
 
     private final JwtService jwtService;
     private final AppUserDetailsService userDetailsService;

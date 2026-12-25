@@ -119,6 +119,10 @@ public class AuthService {
             throw new BusinessException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
                     "WEAK_PASSWORD", "Mật khẩu mới phải gồm cả chữ và số");
         }
+        // BCrypt chỉ nhận tối đa 72 byte; chữ có dấu chiếm nhiều byte hơn một.
+        if (newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessException("PASSWORD_TOO_LONG", "Mật khẩu mới quá dài (tối đa 72 byte)");
+        }
         if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
             throw new BusinessException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
                     "PASSWORD_UNCHANGED", "Mật khẩu mới phải khác mật khẩu hiện tại");

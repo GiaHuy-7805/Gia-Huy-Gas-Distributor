@@ -22,6 +22,6 @@ public class JsonErrorWriter {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        objectMapper.writeValue(response.getWriter(), ApiResponse.error(code, message));
+        objectMapper.writeValue(response.getWriter(), ApiErrorResponse.of(code, message));
     }
 }
