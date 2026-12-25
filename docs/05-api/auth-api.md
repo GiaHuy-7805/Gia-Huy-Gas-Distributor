@@ -5,11 +5,11 @@ Gửi token: header `Authorization: Bearer <accessToken>`.
 
 | Method | Đường dẫn | Cần token | Mô tả |
 |---|---|---|---|
-| POST | /api/auth/login | Không | Đăng nhập, trả `TokenResponse` |
-| POST | /api/auth/refresh | Không | Đổi refresh token lấy cặp mới (dùng 1 lần) |
-| POST | /api/auth/logout | Có | Thu hồi refresh token (gọi lại vẫn 200) |
-| GET | /api/auth/me | Có | Thông tin + quyền người dùng hiện tại |
-| POST | /api/auth/change-password | Có | Đổi mật khẩu, trả cặp token mới |
+| POST | /api/v1/auth/login | Không | Đăng nhập, trả `TokenResponse` |
+| POST | /api/v1/auth/refresh | Không | Đổi refresh token lấy cặp mới (dùng 1 lần) |
+| POST | /api/v1/auth/logout | Có | Thu hồi refresh token (gọi lại vẫn 200) |
+| GET | /api/v1/auth/me | Có | Thông tin + quyền người dùng hiện tại |
+| POST | /api/v1/auth/change-password | Có | Đổi mật khẩu, trả cặp token mới |
 
 ## Login
 Request: `{ "username": "admin", "password": "Admin@123" }`
@@ -19,7 +19,7 @@ Response `data`: `accessToken`, `refreshToken`, `tokenType` ("Bearer"), `expires
 
 ## Đổi mật khẩu lần đầu
 Khi `mustChangePassword = true`, mọi API khác trả **403 PASSWORD_CHANGE_REQUIRED**; chỉ gọi được
-`/api/auth/change-password`, `/api/auth/me`, `/api/auth/logout`. Mật khẩu mới: 8–100 ký tự, có chữ và số, khác mật khẩu cũ.
+`/api/v1/auth/change-password`, `/api/v1/auth/me`, `/api/v1/auth/logout`. Mật khẩu mới: 8–100 ký tự, có chữ và số, khác mật khẩu cũ.
 Đổi xong mọi phiên cũ bị thu hồi và nhận cặp token mới.
 
 ## Mã lỗi

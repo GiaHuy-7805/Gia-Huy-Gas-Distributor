@@ -26,7 +26,7 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
     @Autowired ObjectMapper objectMapper;
 
     private MvcResult login(String username, String password) throws Exception {
-        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+        return mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}")).andReturn();
     }
 
@@ -60,14 +60,14 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/demo/admin").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
-        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
     }
 
     @Test
     void changePasswordFlow() throws Exception {
         String token = data(login("admin", "Admin@123")).get("accessToken").asText();
-        MvcResult r = mockMvc.perform(post("/api/auth/change-password")
+        MvcResult r = mockMvc.perform(post("/api/v1/auth/change-password")
                 .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"currentPassword\":\"Admin@123\",\"newPassword\":\"NewPass123\"}"))
                 .andExpect(status().isOk()).andReturn();
@@ -81,7 +81,7 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
     @Test
     void weakPasswordRejected() throws Exception {
         String token = data(login("admin", "Admin@123")).get("accessToken").asText();
-        mockMvc.perform(post("/api/auth/change-password")
+        mockMvc.perform(post("/api/v1/auth/change-password")
                 .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"currentPassword\":\"Admin@123\",\"newPassword\":\"onlyletters\"}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -98,13 +98,13 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void validationAndNoToken() throws Exception {
-        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-        mockMvc.perform(get("/api/auth/me"))
+        mockMvc.perform(get("/api/v1/auth/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
-        mockMvc.perform(get("/api/health")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/health")).andExpect(status().isOk());
     }
 
     @Test
@@ -121,15 +121,15 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
     void refreshRotationAndReuseDetection() throws Exception {
         createUser("nv_rot", "MANAGER", false);
         String refresh1 = data(login("nv_rot", "Pass1234")).get("refreshToken").asText();
-        MvcResult r2 = mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+        MvcResult r2 = mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"refreshToken\":\"" + refresh1 + "\"}")).andExpect(status().isOk()).andReturn();
         String refresh2 = data(r2).get("refreshToken").asText();
         // dùng lại token cũ => bị từ chối và thu hồi cả phiên
-        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"refreshToken\":\"" + refresh1 + "\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("REFRESH_TOKEN_REUSED"));
-        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"refreshToken\":\"" + refresh2 + "\"}"))
                 .andExpect(status().isUnauthorized());
     }
@@ -141,11 +141,11 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
         String access = d.get("accessToken").asText();
         String refresh = d.get("refreshToken").asText();
         String body = "{\"refreshToken\":\"" + refresh + "\"}";
-        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + access)
+        mockMvc.perform(post("/api/v1/auth/logout").header("Authorization", "Bearer " + access)
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
-        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + access)
+        mockMvc.perform(post("/api/v1/auth/logout").header("Authorization", "Bearer " + access)
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
-        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -161,9 +161,9 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
     void tokenRejectedAfterLock() throws Exception {
         User u = createUser("nv_later", "MANAGER", false);
         String token = accessTokenOf("nv_later");
-        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
         u.setStatus(User.STATUS_LOCKED);
         userRepository.saveAndFlush(u);
-        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
     }
 }
