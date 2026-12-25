@@ -13,7 +13,7 @@ interface ReminderPanelProps {
 
 const PREVIEW_COUNT = 4
 
-/** UC-18 · BR-14: nhắc nợ đến hạn/quá hạn ngay trong ứng dụng cho ADMIN, MANAGER, STAFF. Không gửi email/SMS. */
+/** UC-18 · BR-14: nhắc nợ đến hạn/quá hạn ngay trong ứng dụng cho ADMIN, MANAGER. Không gửi email/SMS. */
 export function ReminderPanel({ resource, onOpen, onShowAll }: ReminderPanelProps) {
   const data = resource.data
   if (!data) {
@@ -62,7 +62,6 @@ export function ReminderPanel({ resource, onOpen, onShowAll }: ReminderPanelProp
         ))}
       </ul>
       {total > PREVIEW_COUNT ? <p className="mt-2 text-xs text-muted-foreground">Còn {total - PREVIEW_COUNT} khoản khác.</p> : null}
-      <p className="mt-2 text-xs text-muted-foreground">Nhắc trong ứng dụng, tạo mỗi ngày cho ADMIN, MANAGER, STAFF (BR-14). Chưa gửi email hoặc SMS.</p>
     </section>
   )
 }

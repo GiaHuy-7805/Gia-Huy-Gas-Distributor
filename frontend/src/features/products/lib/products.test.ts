@@ -141,14 +141,12 @@ describe('Phân quyền sản phẩm', () => {
   it('theo vai trò xem thử (chưa đăng nhập)', () => {
     expect(getProductCapabilities(null, 'ADMIN')).toEqual({ canView: true, canEdit: true, canEditPrice: true, canEditMinStock: true, canDelete: true })
     expect(getProductCapabilities(null, 'MANAGER')).toEqual({ canView: true, canEdit: true, canEditPrice: false, canEditMinStock: false, canDelete: false })
-    expect(getProductCapabilities(null, 'STAFF')).toEqual({ canView: true, canEdit: false, canEditPrice: false, canEditMinStock: false, canDelete: false })
-    expect(getProductCapabilities(null, 'SHIPPER').canView).toBe(false)
     expect(getProductCapabilities(null, null).canView).toBe(false)
   })
-  it('theo mã quyền backend khi đã đăng nhập (seed: MANAGER có CATALOG_WRITE, không có PRICE_WRITE)', () => {
-    const manager: AuthUser = { id: '1', username: 'm', fullName: 'M', roles: ['MANAGER'], mustChangePassword: false, permissions: ['CATALOG_READ', 'CATALOG_WRITE', 'PRICE_READ'] }
+  it('theo mã quyền backend khi đã đăng nhập (seed: MANAGER có PRODUCT_WRITE, không có PRICE_WRITE)', () => {
+    const manager: AuthUser = { id: '1', username: 'm', fullName: 'M', roles: ['MANAGER'], mustChangePassword: false, permissions: ['CATALOG_READ', 'PRODUCT_WRITE', 'PRICE_READ'] }
     expect(getProductCapabilities(manager, 'MANAGER')).toEqual({ canView: true, canEdit: true, canEditPrice: false, canEditMinStock: false, canDelete: false })
-    const admin: AuthUser = { ...manager, roles: ['ADMIN'], permissions: ['CATALOG_READ', 'CATALOG_WRITE', 'PRICE_WRITE', 'SETTING_WRITE'] }
+    const admin: AuthUser = { ...manager, roles: ['ADMIN'], permissions: ['CATALOG_READ', 'PRODUCT_WRITE', 'PRICE_WRITE', 'SETTING_WRITE'] }
     expect(getProductCapabilities(admin, 'ADMIN').canEditPrice).toBe(true)
     expect(getProductCapabilities(admin, 'ADMIN').canDelete).toBe(true)
   })

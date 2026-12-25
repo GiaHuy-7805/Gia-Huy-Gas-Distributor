@@ -4,9 +4,7 @@ import type {
   AgreedPriceMode,
   AgreedPriceState,
   CustomerGroup,
-  ShellCase,
   ShellCondition,
-  ShellDeclaration,
   ShellDeclarationStatus,
 } from './types'
 
@@ -16,11 +14,13 @@ export const MAX_COLLECTION_PERIOD_DAYS = 30 // BR-11
 export const GROUP_LABELS: Record<CustomerGroup, string> = {
   LE: 'Khách lẻ (hộ gia đình)',
   QUAN: 'Khách quán (nấu bán)',
+  VANG_LAI: 'Khách vãng lai',
 }
 
 export const GROUP_HINTS: Record<CustomerGroup, string> = {
-  LE: 'Dùng giá mặc định. Thu nợ theo kỳ, tối đa 30 ngày.',
-  QUAN: 'Có thể có giá thỏa thuận theo từng sản phẩm. Thu nợ theo từng đơn.',
+  LE: 'Dùng giá mặc định. Mặc định nợ từng đơn (ADMIN có thể bật kỳ tháng).',
+  QUAN: 'Có thể có giá thỏa thuận theo sản phẩm. Mặc định nợ từng đơn (ADMIN có thể bật kỳ tháng).',
+  VANG_LAI: 'Không được nợ tiền và không được nợ vỏ.',
 }
 
 export const SHELL_STATUS_LABELS: Record<ShellDeclarationStatus, string> = {
@@ -43,22 +43,6 @@ export const PRICE_STATE_LABELS: Record<AgreedPriceState, string> = {
   HIEU_LUC: 'Đang hiệu lực',
   CHUA_HIEU_LUC: 'Chưa hiệu lực',
   HET_HAN: 'Đã hết hạn',
-}
-
-export const SHELL_CASE_HINTS: Record<Exclude<ShellCase, 'V1'>, string> = {
-  V2: 'Xử lý như V2 (mượn vỏ): thu giá gas, ghi nợ 1 vỏ, ghi chú để thu lại sau (BR-05).',
-  V3: 'Xử lý như V3 (mua bình mới): thu giá gas + tiền cọc vỏ. Cọc là khoản phải hoàn, không phải doanh thu (BR-05b).',
-  V4: 'Xử lý như V4: nhận vỏ khách đưa, không thu cọc, không phân biệt thương hiệu. Vỏ vào kho vỏ rỗng khi hoàn thành đơn (BR-05).',
-}
-
-/**
- * Gợi ý tình huống vỏ khi lập đơn đầu tiên theo BR-05. Chỉ là gợi ý: nhân viên vẫn xác nhận
- * tình huống tại bước tạo đơn, và vỏ KHÔNG được nhập kho chỉ vì khách trả lời "có vỏ".
- */
-export function suggestShellCase(declaration: Pick<ShellDeclaration, 'status' | 'condition'>): Exclude<ShellCase, 'V1'> {
-  if (declaration.status === 'CO_CHUA_MANG') return 'V2'
-  if (declaration.status === 'CO_MANG_THEO' && declaration.condition === 'DUNG_DUOC') return 'V4'
-  return 'V3'
 }
 
 export function agreedPriceState(price: Pick<AgreedPrice, 'startDate' | 'endDate'>, today: string): AgreedPriceState {

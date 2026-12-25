@@ -1,11 +1,19 @@
 import { useOutletContext } from 'react-router-dom'
-import type { CatalogAccess } from '../permissions'
+import type { AuthUser } from '../../auth/types'
+import { getCatalogAccess, type CatalogAccess, type CatalogResource } from '../permissions'
 
 export interface CatalogOutletContext {
-  access: CatalogAccess
+  user: AuthUser | null
+  /** Tăng sau mỗi lần tạo mới từ nút "Tạo thêm". */
+  createdVersion: number
 }
 
-/** Quyền của người đang xem, do `CatalogPage` tính một lần và truyền xuống các tab. */
-export function useCatalogAccess(): CatalogAccess {
-  return useOutletContext<CatalogOutletContext>().access
+/** Quyền được tính theo resource để loại hàng và thương hiệu có ma trận khác nhau. */
+export function useCatalogAccess(resource: CatalogResource): CatalogAccess {
+  const { user } = useOutletContext<CatalogOutletContext>()
+  return getCatalogAccess(user, resource)
+}
+
+export function useCatalogCreated(): Pick<CatalogOutletContext, 'createdVersion'> {
+  return useOutletContext<CatalogOutletContext>()
 }

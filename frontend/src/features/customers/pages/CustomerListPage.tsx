@@ -1,7 +1,6 @@
-import { Plus, Search, SearchX, Users, X } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { Search, SearchX, Users, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Pagination } from '../../../shared/components/Pagination'
 import { EmptyState, ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
@@ -9,7 +8,6 @@ import { ForbiddenPage } from '../../../shared/components/StatusPages'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
 import {
-  Badge,
   Button,
   Card,
   Checkbox,
@@ -28,8 +26,12 @@ import {
   TableHeader,
   TableRow,
 } from '../../../shared/ui'
-import { formatVnd } from '../../../shared/utils/format'
+import { formatQuantity, formatVnd } from '../../../shared/utils/format'
 import { useActor } from '../../auth/useActor'
+import { CustomerDrawer, type DrawerTab } from '../components/hub/CustomerDrawer'
+import { DueDate } from '../components/hub/DueDate'
+import { loadNearestDueDates } from '../components/hub/nearestDueDates'
+import { RowMenu } from '../components/hub/RowMenu'
 import { getCustomerCapabilities } from '../permissions'
 import { formatPhone } from '../rules'
 import { customerService } from '../services/customerService'
@@ -53,7 +55,16 @@ function parseQuery(params: URLSearchParams): CustomerListQuery {
   }
 }
 
-/** UC-05 · Danh sách khách hàng (WF-07). Bộ lọc nằm trong URL để chia sẻ/quay lại được. */
+/** `tab=shells` được nhận như `containers`. */
+function parseTab(value: string | null): DrawerTab | null {
+  if (value === 'debts' || value === 'orders' || value === 'containers') return value
+  return value === 'shells' ? 'containers' : null
+}
+
+/**
+ * UC-05 · Trang Khách hàng gộp Công nợ và Vỏ bình. Bộ lọc, khách đang mở (`customer`) và tab (`tab`) nằm trong URL.
+ * Không có nút tạo khách: khách mới được tạo ở trang Tạo đơn.
+ */
 export function CustomerListPage() {
   const actor = useActor()
   const capabilities = getCustomerCapabilities(actor)
@@ -61,6 +72,9 @@ export function CustomerListPage() {
   const [params, setParams] = useSearchParams()
   const query = parseQuery(params)
   const [searchText, setSearchText] = useState(query.q)
+  const selectedId = params.get('customer')
+  const tab = parseTab(params.get('tab'))
+  const openerRef = useRef<HTMLElement | null>(null)
 
   const { q, group, status, hasDebt, overdue, borrowingShell, page, pageSize } = query
 
@@ -73,7 +87,8 @@ export function CustomerListPage() {
             if (value === null || value === '') next.delete(key)
             else next.set(key, value)
           }
-          if (!('page' in changes)) next.delete('page')
+          // Mở/đóng ngăn chi tiết không làm mất trang đang xem.
+          if (!('page' in changes) && !('customer' in changes) && !('tab' in changes)) next.delete('page')
           return next
         },
         { replace: true },
@@ -89,11 +104,24 @@ export function CustomerListPage() {
     return () => clearTimeout(timer)
   }, [searchText, q, updateParams])
 
+  // Link cũ tới Công nợ / Vỏ bình chuyển về đây chỉ mang `?tab=`: đổi thành bộ lọc tương ứng.
+  useEffect(() => {
+    if (selectedId || !tab) return
+    updateParams({ tab: null, ...(tab === 'debts' ? { debt: '1' } : tab === 'containers' ? { shell: '1' } : {}) })
+  }, [selectedId, tab, updateParams])
+
   const load = useCallback(
     () => customerService.list({ q, group, status, hasDebt, overdue, borrowingShell, page, pageSize }),
     [q, group, status, hasDebt, overdue, borrowingShell, page, pageSize],
   )
   const { status: loadStatus, data, error, reload } = useAsyncResource(load)
+
+  const canViewDebts = capabilities.canViewDebts
+  const loadDueDates = useCallback(
+    () => (canViewDebts ? loadNearestDueDates() : Promise.resolve(new Map<string, string>())),
+    [canViewDebts],
+  )
+  const dueDates = useAsyncResource(loadDueDates)
 
   // Đang ở trang vượt quá số trang hiện có (ví dụ sau khi lọc): quay về trang 1.
   const outOfRange = data !== null && data.total > 0 && data.items.length === 0
@@ -109,20 +137,17 @@ export function CustomerListPage() {
     setParams(new URLSearchParams(), { replace: true })
   }
 
+  const openCustomer = (customerId: string, initialTab: DrawerTab) => {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    updateParams({ customer: customerId, tab: initialTab })
+  }
+  const defaultTab: DrawerTab = borrowingShell ? 'containers' : 'debts'
+
   return (
     <div className="space-y-4">
       <PageHeader
         title="Khách hàng"
-        description="Nhóm LE/QUAN, hạn mức nợ, vỏ đang mượn và cọc vỏ."
-        actions={
-          capabilities.canCreate ? (
-            <Button asChild>
-              <Link to={ROUTE_PATHS.customerNew}><Plus className="h-4 w-4" aria-hidden="true" /> Thêm khách hàng</Link>
-            </Button>
-          ) : null
-        }
       />
-      <DemoDataNotice scope="Danh sách khách hàng" />
 
       <Card>
         <div className="space-y-4 p-4">
@@ -149,6 +174,7 @@ export function CustomerListPage() {
                   <SelectItem value="ALL">Tất cả nhóm</SelectItem>
                   <SelectItem value="LE">Khách lẻ (LE)</SelectItem>
                   <SelectItem value="QUAN">Khách quán (QUAN)</SelectItem>
+                  <SelectItem value="VANG_LAI">Khách vãng lai (VANG_LAI)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -201,8 +227,7 @@ export function CustomerListPage() {
               <EmptyState
                 icon={Users}
                 title="Chưa có khách hàng"
-                description="Thêm khách đầu tiên để bắt đầu theo dõi công nợ, vỏ và giá thỏa thuận."
-                action={capabilities.canCreate ? <Button asChild><Link to={ROUTE_PATHS.customerNew}>Thêm khách hàng</Link></Button> : undefined}
+                description="Khách mới được tạo khi lập đơn."
               />
             )
           ) : (
@@ -211,49 +236,59 @@ export function CustomerListPage() {
               <Table className={loadStatus === 'loading' ? 'opacity-60 transition-opacity' : undefined}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Mã</TableHead>
                     <TableHead>Khách hàng</TableHead>
                     <TableHead>Nhóm</TableHead>
-                    <TableHead>Điện thoại</TableHead>
-                    <TableHead className="text-right">Tổng nợ</TableHead>
-                    <TableHead className="text-right">Hạn mức</TableHead>
-                    <TableHead className="text-right">Vỏ mượn</TableHead>
-                    <TableHead className="text-right">Cọc vỏ</TableHead>
-                    <TableHead>Trạng thái</TableHead>
+                    <TableHead className="text-right">Nợ hiện tại</TableHead>
+                    <TableHead className="text-right">Vỏ đang mượn</TableHead>
+                    <TableHead>Hạn gần nhất</TableHead>
+                    <TableHead className="w-16 text-right"><span className="sr-only">Thao tác</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.items.map((customer) => {
-                    const detailPath = ROUTE_PATHS.customerDetail(customer.id)
-                    const overLimit = customer.credit.allowCredit && customer.totalDebt > customer.credit.creditLimit
+                    const due = dueDates.data?.get(customer.id)
                     return (
-                      <TableRow key={customer.id} className="cursor-pointer" onClick={() => navigate(detailPath)}>
-                        <TableCell className="whitespace-nowrap font-mono text-xs">
-                          {customer.code}
-                          {customer.isDemo ? <Badge variant="warning" className="ml-2">Demo</Badge> : null}
-                        </TableCell>
-                        <TableCell className="min-w-48 font-semibold">
-                          <Link to={detailPath} className="text-primary hover:underline" onClick={(event) => event.stopPropagation()}>{customer.name}</Link>
+                      <TableRow key={customer.id} className="cursor-pointer" onClick={() => openCustomer(customer.id, defaultTab)}>
+                        <TableCell className="min-w-56">
+                          <div className="flex items-center gap-2 whitespace-nowrap">
+                            {/* Bấm thường: mở ngăn chi tiết. Ctrl/⌘/Shift + bấm: mở hồ sơ đầy đủ theo liên kết. */}
+                            <Link
+                              to={ROUTE_PATHS.customerDetail(customer.id)}
+                              className="rounded-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                if (event.ctrlKey || event.metaKey || event.shiftKey) return
+                                event.preventDefault()
+                                openCustomer(customer.id, defaultTab)
+                              }}
+                            >
+                              {customer.name}
+                            </Link>
+                            {customer.status === 'NGUNG' ? <StatusBadge status={customer.status} /> : null}
+                          </div>
+                          <p className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{formatPhone(customer.phone)}</p>
                         </TableCell>
                         <TableCell><StatusBadge status={customer.group} /></TableCell>
-                        <TableCell className="whitespace-nowrap tabular-nums">{formatPhone(customer.phone)}</TableCell>
                         <TableCell className="whitespace-nowrap text-right tabular-nums">
                           <span className={customer.totalDebt > 0 ? 'font-semibold' : 'text-muted-foreground'}>{formatVnd(customer.totalDebt)}</span>
-                          {customer.overdueDebt > 0 ? <Badge variant="destructive" className="ml-2">Quá hạn {formatVnd(customer.overdueDebt)}</Badge> : null}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-right tabular-nums">
-                          {customer.credit.allowCredit ? (
-                            <>
-                              {formatVnd(customer.credit.creditLimit)}
-                              {overLimit ? <Badge variant="warning" className="ml-2">Vượt hạn mức</Badge> : null}
-                            </>
-                          ) : (
-                            <span className="text-muted-foreground">Không cho nợ</span>
-                          )}
+                        <TableCell className="text-right tabular-nums">
+                          {customer.shellBorrowedCount > 0
+                            ? <span className="font-semibold text-warning">{formatQuantity(customer.shellBorrowedCount)}</span>
+                            : <span className="text-muted-foreground">{customer.group === 'VANG_LAI' ? '—' : 0}</span>}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{customer.shellBorrowedCount > 0 ? <span className="font-semibold text-warning">{customer.shellBorrowedCount}</span> : <span className="text-muted-foreground">0</span>}</TableCell>
-                        <TableCell className="whitespace-nowrap text-right tabular-nums">{customer.depositHeld > 0 ? formatVnd(customer.depositHeld) : <span className="text-muted-foreground">—</span>}</TableCell>
-                        <TableCell><StatusBadge status={customer.status} /></TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {due ? <DueDate value={due} /> : <span className="text-muted-foreground">{dueDates.status === 'error' ? 'Không tải được' : '—'}</span>}
+                        </TableCell>
+                        <TableCell>
+                          <RowMenu
+                            items={[
+                              { id: 'view', label: 'Xem', onSelect: () => openCustomer(customer.id, defaultTab) },
+                              ...(capabilities.canEdit ? [{ id: 'edit', label: 'Sửa thông tin khách', onSelect: () => navigate(ROUTE_PATHS.customerEdit(customer.id)) }] : []),
+                              { id: 'profile', label: 'Hồ sơ đầy đủ', onSelect: () => navigate(ROUTE_PATHS.customerDetail(customer.id)) },
+                            ]}
+                          />
+                        </TableCell>
                       </TableRow>
                     )
                   })}
@@ -264,6 +299,23 @@ export function CustomerListPage() {
           )}
         </div>
       </Card>
+
+      {selectedId ? (
+        <CustomerDrawer
+          key={selectedId}
+          customerId={selectedId}
+          tab={tab ?? defaultTab}
+          onTabChange={(next) => updateParams({ tab: next })}
+          onClose={() => updateParams({ customer: null, tab: null })}
+          onChanged={() => {
+            reload()
+            dueDates.reload()
+          }}
+          actor={actor}
+          capabilities={capabilities}
+          returnFocus={() => openerRef.current?.focus()}
+        />
+      ) : null}
     </div>
   )
 }

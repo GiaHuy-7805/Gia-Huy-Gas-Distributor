@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { EmptyState, ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
 import { formatDate, formatDateTime, formatVnd } from '../../../shared/utils/format'
 import { reportService } from '../services/reportService'
 import type { CustomerGroup, DebtReport } from '../types'
@@ -17,7 +17,6 @@ type StatusFilter = 'ALL' | 'OVERDUE'
 
 function csvRows(report: DebtReport) {
   return [
-    ...(report.isDemo ? [['DỮ LIỆU DEMO - không phải số liệu thực của cửa hàng']] : []),
     ['Báo cáo công nợ', `Tại thời điểm ${formatDateTime(report.asOf)}`],
     ['Nhóm khách', GROUP_NAMES[report.group]],
     [],
@@ -61,11 +60,10 @@ export function DebtTab({ group }: { group: CustomerGroup | 'ALL' }) {
         <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
           <div className="space-y-1.5">
             <CardTitle>Công nợ theo nhóm khách</CardTitle>
-            <CardDescription>Khách lẻ thu nợ theo kỳ, khách quán thu theo từng đơn (BR-11, BR-12).</CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" asChild><Link to={`${ROUTE_PATHS.customers}?${listParams.toString()}`}>Xem khách đang nợ</Link></Button>
-            <ExportCsvButton fileName={`bao-cao-cong-no${data.isDemo ? '_demo' : ''}.csv`} buildRows={() => csvRows(data)} />
+            <ExportCsvButton fileName={`bao-cao-cong-no.csv`} buildRows={() => csvRows(data)} />
           </div>
         </CardHeader>
         <CardContent className="space-y-6 px-0 pb-0">

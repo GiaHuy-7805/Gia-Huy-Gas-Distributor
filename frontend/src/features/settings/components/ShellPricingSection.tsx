@@ -48,7 +48,6 @@ export function ShellPricingSection({ value, errors, onSaleChange, onBuybackChan
   return (
     <SettingsSection
       title="Giá vỏ bình"
-      description="Một bảng giá theo loại bình. Giá vỏ bán được cộng sẵn vào đơn nháp; giá thu mua được trừ vào đơn khi khách bán lại một vỏ dư. Bình 12kg là bình nhỏ, bình 45kg là bình lớn."
     >
       <Table>
         <TableHeader>

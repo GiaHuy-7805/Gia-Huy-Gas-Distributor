@@ -2,21 +2,35 @@ import { toVietnamDateKey } from '../../../shared/utils/format'
 import { MOCK_STAFF } from '../../../shared/mocks/mockDirectory'
 import { refreshOrderAmounts } from '../lib/orderAmounts'
 import { shellQuantityOf } from '../lib/shellPricing'
-import type { OrderDetail, StaffRef } from '../types'
-import { buildOrderLines, shellChargeOf, summarizeLines } from './mockOrders'
+import type { DeliveryMode, DeliveryPersonRef, FulfillmentType, OrderDetail, OrderLine, StaffRef } from '../types'
+import { buildOrderLines, nextInvoiceNumber, shellChargeOf, summarizeLines } from './mockOrders'
 import type { OrderStore } from './orderStore'
 
 interface DraftOrderInput {
   customerId: string
-  lines: readonly { productId: string; quantity: number }[]
-  shipperId: string | null
+  lines: readonly { productId: string; quantity: number; shellCount?: number }[]
+  /** Mặc định tại quầy. Giao tận nơi: đơn chưa có người giao cho tới khi quản lý gán ở Danh sách đơn. */
+  deliveryMode?: DeliveryMode
   note?: string
   creator?: StaffRef
   now?: number
+  shipper?: DeliveryPersonRef | null
+  supplementOf?: OrderDetail['supplementOf']
+  /** Dòng đã chụp giá sẵn (đơn bổ sung). */
+  prebuiltLines?: readonly OrderLine[]
+}
+
+/** Gắn số "Vỏ kèm theo" vào dòng gas; bỏ trống giữ hành vi cũ (tính vỏ cho mọi bình). */
+export function withShellCounts(lines: readonly OrderLine[], specs: readonly { shellCount?: number }[]): OrderLine[] {
+  return lines.map((line, index) => {
+    const count = specs[index]?.shellCount
+    return line.shell && count !== undefined ? { ...line, shell: { ...line.shell, soldQuantity: count } } : line
+  })
 }
 
 /**
- * Tạo đơn nháp mới: tính sẵn tiền gas + tiền vỏ, chưa thanh toán, chưa xác nhận vỏ, chưa có nợ.
+ * Tạo đơn nháp mới: tính sẵn tiền gas + tiền vỏ bán (snapshot giá tại thời điểm tạo), chưa thanh toán (paidAmount = 0,
+ * paymentConfirmedAt = null), chưa xác nhận vỏ, chưa có nợ, chưa có hóa đơn chính thức (invoice = null).
  * Đơn được thêm vào kho chung nên Danh sách đơn thấy ngay.
  */
 export function createDraftOrder(store: OrderStore, input: DraftOrderInput): OrderDetail {
@@ -31,9 +45,10 @@ export function createDraftOrder(store: OrderStore, input: DraftOrderInput): Ord
   const id = `ord-${dayKey}-${seq}`
   const creator = input.creator ?? MOCK_STAFF.manager
 
-  const lines = buildOrderLines(customer, store.products, input.lines.map((line) => ({ product: line.productId, qty: line.quantity })), store.config.shellPricing, id, dateKey)
-  const shipperRef = input.shipperId ? store.shippers.find((item) => item.id === input.shipperId && item.status === 'DANG_LAM') : undefined
-  const shipper: StaffRef | null = shipperRef ? { id: shipperRef.id, fullName: shipperRef.fullName } : null
+  const lines = input.prebuiltLines
+    ? input.prebuiltLines.map((line, index) => ({ ...line, id: `${id}-l${index + 1}` }))
+    : withShellCounts(buildOrderLines(customer, store.products, input.lines.map((line) => ({ product: line.productId, qty: line.quantity })), store.config.shellPricing, id, dateKey), input.lines)
+  const fulfillment: FulfillmentType = input.deliveryMode === 'DELIVERY' ? 'GIAO_TAN_NOI' : 'TAI_CUA_HANG'
   const shellQuantity = shellQuantityOf(lines)
   const goodsAmount = lines.reduce((sum, line) => sum + line.lineAmount - line.discountAmount, 0)
 
@@ -43,31 +58,34 @@ export function createDraftOrder(store: OrderStore, input: DraftOrderInput): Ord
     itemsSummary: summarizeLines(lines),
     shellStatus: shellQuantity > 0 ? 'CHUA_XAC_NHAN' : null,
     shellQuantity,
-    totalAmount: 0, paidAmount: 0, debtAmount: 0,
+    totalAmount: 0, paidAmount: 0, debtAmount: 0, storePayoutAmount: 0, storePayoutConfirmedAt: null,
     seller: creator,
-    shipper,
-    fulfillment: shipper ? 'GIAO_TAN_NOI' : 'TAI_CUA_HANG',
+    shipper: input.shipper ?? null,
+    fulfillment,
     status: 'NHAP',
     paymentStatus: null,
     paymentConfirmedAt: null,
     customerAddress: customer.address ?? '',
-    deliveryAddress: shipper ? (customer.address ?? null) : null,
+    deliveryAddress: fulfillment === 'GIAO_TAN_NOI' ? (customer.address ?? null) : null,
     note: input.note,
     lines,
     subtotalAmount: lines.reduce((sum, line) => sum + line.lineAmount, 0),
     goodsAmount,
     discountAmount: 0,
     shellChargeAmount: shellChargeOf(lines),
-    shell: shellQuantity > 0 ? { status: 'CHUA_XAC_NHAN', quantity: shellQuantity, confirmedAt: null, confirmedBy: null, buybacks: [] } : null,
+    shell: shellQuantity > 0 ? { status: 'CHUA_XAC_NHAN', quantity: shellQuantity, confirmedAt: null, confirmedBy: null, allocations: [], borrowedQuantity: 0, buybacks: [] } : null,
     shellAdjustments: [],
+    storePayout: null,
     payments: [],
     debtDueDate: null,
     debtPeriodDays: null,
+    invoiceNumber: nextInvoiceNumber(store.orders, dateKey),
+    revisions: [{ revision: 1, at: createdAt, by: creator, totalAmount: goodsAmount + shellChargeOf(lines), lines }],
+    supplementOf: input.supplementOf,
     invoice: null,
     cancellation: null,
     events: [
       { id: `${id}-e1`, type: 'TAO_DON', at: createdAt, actor: creator, description: `Tạo đơn nháp ${code} (tính sẵn tiền gas + tiền vỏ)` },
-      ...(shipper ? [{ id: `${id}-e2`, type: 'PHAN_CONG_GIAO' as const, at: createdAt, actor: creator, description: `Phân công người giao: ${shipper.fullName}` }] : []),
     ],
   }, { group: customer.group, paymentTermDays: customer.paymentTermDays, debtPeriodDays: customer.debtPeriodDays })
 

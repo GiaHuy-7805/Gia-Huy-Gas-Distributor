@@ -1,5 +1,5 @@
 import { TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { getErrorMessage, getFieldErrors } from '../../../shared/api/errors'
 import {
   Button,
@@ -18,6 +18,7 @@ import { formatQuantity } from '../../../shared/utils/format'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryItem, StockBucket } from '../types'
 import { MIN_REASON_LENGTH, validateAdjustment, type AdjustDirection } from '../utils/inventory'
+import { createRequestKeyHolder } from '../utils/requestKey'
 
 interface AdjustStockDialogProps {
   item: InventoryItem | null
@@ -49,8 +50,8 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 }
 
 /**
- * Điều chỉnh kho (UC-08) là hành động nhạy cảm: bắt buộc lý do, xem trước tác động, rồi xác nhận ở bước riêng.
- * Không có ô "đặt tồn thành X": người dùng chỉ nhập lượng tăng/giảm, hệ thống ghi thành một dòng phát sinh (BR-03).
+ * Điều chỉnh kho là hành động nhạy cảm: bắt buộc lý do, xem trước tác động, rồi xác nhận ở bước riêng.
+ * Không có ô "đặt tồn thành X": người dùng chỉ nhập lượng tăng/giảm, hệ thống ghi thành một dòng phát sinh.
  */
 export function AdjustStockDialog({ item, onClose, onAdjusted }: AdjustStockDialogProps) {
   return (
@@ -72,6 +73,8 @@ function AdjustForm({ item, onClose, onAdjusted }: { item: InventoryItem; onClos
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({})
+  // Cùng nội dung điều chỉnh thì cùng khóa: bấm đúp hoặc thử lại sau lỗi mạng không ghi hai phát sinh.
+  const requestKeys = useRef(createRequestKeyHolder()).current
 
   const { errors, delta, preview } = validateAdjustment(item, bucket, direction, quantity, reason)
   const hasErrors = Object.keys(errors).length > 0
@@ -89,7 +92,12 @@ function AdjustForm({ item, onClose, onAdjusted }: { item: InventoryItem; onClos
     setServerError(null)
     setServerFieldErrors({})
     try {
-      await inventoryService.adjustStock({ productId: item.productId, bucket, delta, reason: reason.trim() })
+      const trimmedReason = reason.trim()
+      await inventoryService.adjustStock({
+        productId: item.productId, bucket, delta, reason: trimmedReason,
+        requestId: requestKeys.keyFor(JSON.stringify([item.productId, bucket, delta, trimmedReason])),
+      })
+      requestKeys.release()
       onAdjusted(`${title}: ${bucketLabel} ${delta > 0 ? '+' : ''}${delta}`)
       onClose()
     } catch (error) {
@@ -207,9 +215,6 @@ function AdjustForm({ item, onClose, onAdjusted }: { item: InventoryItem; onClos
             <p className="text-xs text-muted-foreground">Tối thiểu {MIN_REASON_LENGTH} ký tự. Lý do được lưu vào lịch sử phát sinh.</p>
           )}
         </div>
-        {item.hasShell && bucket === 'EMPTY' ? (
-          <p className="text-xs text-muted-foreground">Vỏ rỗng thường tăng nhờ bán (V1, V4) và thu hồi vỏ. Chỉ điều chỉnh tay khi kiểm kê thực tế lệch sổ.</p>
-        ) : null}
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>

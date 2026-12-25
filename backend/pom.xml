@@ -11,10 +11,10 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.tiem</groupId>
+    <groupId>com.giahuygas</groupId>
     <artifactId>backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>tiem-backend</name>
+    <name>GiaHuyGas-backend</name>
 
     <properties>
         <java.version>21</java.version>

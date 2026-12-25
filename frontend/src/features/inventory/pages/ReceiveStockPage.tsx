@@ -1,16 +1,13 @@
 import { CheckCircle2, Plus, Trash2, TriangleAlert } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
-import { env } from '../../../shared/config/env'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
 import {
-  Badge,
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   cn,
@@ -38,6 +35,7 @@ import { canWriteInventory } from '../permissions'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryItem, StockMovement } from '../types'
 import { parsePositiveInt, validateReceive, type ReceiveDraftLine } from '../utils/inventory'
+import { createRequestKeyHolder } from '../utils/requestKey'
 
 let lineCounter = 0
 const newLine = (productId = ''): ReceiveDraftLine => {
@@ -49,7 +47,7 @@ const productLabel = (item: InventoryItem) => `${item.name} · ${item.brand}`
 
 /**
  * UC-07 Nhập kho. Chỉ cộng bình đầy (hàng có vỏ) hoặc số lượng (hàng khác); KHÔNG có ô nhập vỏ rỗng,
- * vì vỏ rỗng tăng nhờ bán/thu hồi vỏ (BR-03, BR-02). Nguồn tài liệu chưa có trường giá nhập nên form không có ô này.
+ * vì vỏ rỗng tăng nhờ bán/thu hồi vỏ. Nguồn tài liệu chưa có trường giá nhập nên form không có ô này.
  */
 export function ReceiveStockPage() {
   const { user } = useAuth()
@@ -69,6 +67,8 @@ export function ReceiveStockPage() {
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [received, setReceived] = useState<readonly StockMovement[] | null>(null)
+  // Cùng nội dung phiếu thì cùng khóa: bấm đúp hoặc thử lại sau lỗi mạng không nhập kho hai lần.
+  const requestKeys = useRef(createRequestKeyHolder()).current
 
   const validation = validateReceive(lines, documentDate, today)
   const byId = useMemo(() => new Map(items.map((item) => [item.productId, item])), [items])
@@ -87,12 +87,15 @@ export function ReceiveStockPage() {
     setSubmitting(true)
     setServerError(null)
     try {
+      const payloadLines = lines.map((line) => ({ productId: line.productId, quantity: parsePositiveInt(line.quantity) ?? 0 }))
       const created = await inventoryService.receiveStock({
         documentDate,
         reference,
         note,
-        lines: lines.map((line) => ({ productId: line.productId, quantity: parsePositiveInt(line.quantity) ?? 0 })),
+        lines: payloadLines,
+        requestId: requestKeys.keyFor(JSON.stringify([documentDate, reference.trim(), note.trim(), payloadLines])),
       })
+      requestKeys.release()
       setReceived(created)
       setConfirming(false)
       reload()
@@ -120,9 +123,7 @@ export function ReceiveStockPage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Nhập kho</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Ghi nhập hàng vào kho. Mỗi dòng tạo một phát sinh trong lịch sử.</p>
         </div>
-        {env.useMock ? <Badge variant="warning">Dữ liệu demo</Badge> : null}
       </header>
       <InventoryTabs canWrite={canWrite} />
 
@@ -163,7 +164,6 @@ export function ReceiveStockPage() {
           <Card>
             <CardHeader>
               <CardTitle>Thông tin phiếu nhập</CardTitle>
-              <CardDescription>Người thực hiện lấy từ tài khoản đăng nhập, không nhập tay.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-2">
@@ -189,7 +189,6 @@ export function ReceiveStockPage() {
           <Card>
             <CardHeader>
               <CardTitle>Hàng nhập</CardTitle>
-              <CardDescription>Với gas, số lượng là bình đầy nhập về. Vỏ rỗng không nhập ở đây: vỏ tăng khi bán (V1, V4) và thu hồi vỏ.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {validation.formError && touched ? <p className="text-sm font-medium text-destructive">{validation.formError}</p> : null}

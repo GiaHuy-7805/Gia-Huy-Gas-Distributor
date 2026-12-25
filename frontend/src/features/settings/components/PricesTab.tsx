@@ -10,7 +10,7 @@ import type { ProductPriceRow } from '../types'
 import { PriceHistoryDialog } from './PriceHistoryDialog'
 import { SchedulePriceDialog } from './SchedulePriceDialog'
 
-/** Bảng giá mặc định (UC-28, BR-25). Giá thỏa thuận theo khách chỉnh ở trang Khách hàng. */
+/** Bảng giá mặc định. Giá thỏa thuận theo khách chỉnh ở trang Khách hàng. */
 export function PricesTab() {
   const { state, reload, setData } = useLoadState(() => settingsService.listProductPrices())
   const [query, setQuery] = useState('')
@@ -30,10 +30,6 @@ export function PricesTab() {
 
   return (
     <div className="space-y-4">
-      <InlineNotice variant="info">
-        Đổi giá bằng cách đặt <strong>giá mới kèm ngày áp dụng</strong>; giá cũ được giữ trong lịch sử (BR-25). Hóa đơn đã phát hành không bị ảnh hưởng.
-        Giá thỏa thuận theo từng khách chỉnh ở trang Khách hàng.
-      </InlineNotice>
       {notice ? <InlineNotice variant="success" onDismiss={() => setNotice(null)}>{notice}</InlineNotice> : null}
 
       <Card>

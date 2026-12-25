@@ -3,7 +3,7 @@
  * Backend CHƯA có API công nợ: đây là hợp đồng dự kiến cho service/mock, cần đối chiếu lại với OpenAPI.
  * Số tiền còn lại và trạng thái do backend tính; frontend chỉ hiển thị.
  */
-export type CustomerGroup = 'LE' | 'QUAN'
+export type CustomerGroup = 'LE' | 'QUAN' | 'VANG_LAI'
 
 /** PERIOD: kỳ thu nợ gộp nhiều đơn của khách LE (BR-11). ORDER: một đơn của khách QUAN (BR-12). */
 export type ReceivableKind = 'PERIOD' | 'ORDER'
@@ -13,23 +13,26 @@ export type ReceivableStatus = 'CHUA_DEN_HAN' | 'DEN_HAN' | 'QUA_HAN' | 'DA_THAN
 /** `ATTENTION` = đến hạn hoặc quá hạn (cần thu ngay). */
 export type ReceivableStatusFilter = ReceivableStatus | 'ALL' | 'ATTENTION'
 
-/**
- * Phạm vi dữ liệu. SHIPPER chỉ thấy khoản nợ của đơn giao cho mình. Backend phải tự suy ra phạm vi từ token;
- * `shipperId` ở đây chỉ phục vụ mock.
- */
-export type DebtScope = { kind: 'ALL' } | { kind: 'MY_DELIVERIES'; shipperId: string }
-
 export interface ReceivableOrder {
   orderId: string
   orderCode: string
+  /** Ngày lập đơn, `yyyy-MM-dd`. */
   orderDate: string
+  /** Tổng khách phải trả của đơn (sau điều chỉnh vỏ). */
   amount: number
+  /** Số còn nợ của riêng đơn này. */
+  remaining: number
   deliveryType: 'TAI_CUA_HANG' | 'GIAO_TAN_NOI'
+  /** Tên người giao được gán vào đơn (danh sách tên, không phải tài khoản). */
   shipperName: string | null
 }
 
 export interface ReceivablePayment {
   id: string
+  /** Mã đơn mà khoản thu này gắn vào (khoản nợ theo kỳ gộp nhiều đơn). */
+  orderCode: string
+  /** `true`: thu nợ sau khi xác nhận tiền; `false`: tiền người giao mang về lúc xác nhận tiền của đơn. */
+  isDebtCollection: boolean
   /** Ngày thu, `yyyy-MM-dd`. */
   paidAt: string
   amount: number
@@ -71,7 +74,6 @@ export interface ReceivableDetail extends ReceivableSummary {
 }
 
 export interface ReceivableQuery {
-  scope: DebtScope
   q: string
   group: CustomerGroup | 'ALL'
   status: ReceivableStatusFilter
@@ -83,9 +85,8 @@ export interface ReceivableQuery {
 }
 
 export interface DebtSummaryQuery {
-  scope: DebtScope
   group: CustomerGroup | 'ALL'
-  /** Khoảng ngày tính "đã thu trong kỳ" (theo ngày thu). */
+  /** Khoảng ngày tính "đã thu trong kỳ" = các lần THU NỢ (theo ngày thu). */
   collectedFrom: string
   collectedTo: string
 }
@@ -117,8 +118,14 @@ export interface PaymentMethod {
 
 export interface PaymentInput {
   amount: number
+  /** Chỉ có tiền mặt (`TIEN_MAT`); chuyển khoản để giai đoạn sau. */
   methodCode: string
   /** Ngày thu, `yyyy-MM-dd`. */
   paidAt: string
   note: string
+  /**
+   * Khóa chống trùng, tạo một lần cho mỗi ý định thu (mỗi lần mở hộp thoại). Gửi lại cùng khóa + cùng số tiền (bấm đúp, thử lại)
+   * không ghi thêm lần thu nào; khoản thu theo kỳ được phân bổ vào các đơn của kỳ với cùng khóa.
+   */
+  idempotencyKey: string
 }

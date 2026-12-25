@@ -11,11 +11,25 @@ describe('route matrix + guard', () => {
   it('prints matrix and checks guard blocks each role', async () => {
     vi.stubEnv('VITE_ENFORCE_ROUTE_GUARD', 'true')
     const { MODULE_ROUTES, canAccessRoute } = await import('../src/app/routes')
-    const rows = MODULE_ROUTES.map((r) => `${r.path.padEnd(14)} ${['ADMIN','MANAGER','STAFF','SHIPPER'].map((role) => (canAccessRoute(user(role) as never, r) ? '✓' : '–')).join(' ')}  ${r.screenCode}`)
+    const rows = MODULE_ROUTES.map((r) => `${r.path.padEnd(14)} ${['ADMIN','MANAGER'].map((role) => (canAccessRoute(user(role) as never, r) ? '✓' : '–')).join(' ')}  ${r.screenCode}`)
     console.log('\n' + rows.join('\n'))
     expect(canAccessRoute(null, MODULE_ROUTES[0])).toBe(false)
     const settings = MODULE_ROUTES.find((r) => r.path === '/settings')!
-    expect(['MANAGER','STAFF','SHIPPER'].some((role) => canAccessRoute(user(role) as never, settings))).toBe(false)
+    expect(canAccessRoute(user('MANAGER') as never, settings)).toBe(false)
+    expect(canAccessRoute(user('ADMIN') as never, settings)).toBe(true)
+  })
+
+  it('chỉ còn 2 vai trò; STAFF/SHIPPER (phiên cũ) không vào được route nào; không có route Giao hàng/Khách hàng hôm nay', async () => {
+    vi.stubEnv('VITE_ENFORCE_ROUTE_GUARD', 'true')
+    const { MODULE_ROUTES, canAccessRoute } = await import('../src/app/routes')
+    const { ROLES } = await import('../src/features/auth/types')
+    expect(ROLES).toEqual(['ADMIN', 'MANAGER'])
+    for (const legacy of ['STAFF', 'SHIPPER']) {
+      expect(MODULE_ROUTES.some((route) => canAccessRoute({ ...user(legacy), permissions: ['ORDER_READ', 'INVOICE_READ', 'MY_DELIVERY_READ'] } as never, route))).toBe(false)
+    }
+    for (const route of MODULE_ROUTES) expect(route.roles.every((role) => ROLES.includes(role))).toBe(true)
+    const paths = MODULE_ROUTES.map((route) => route.path)
+    expect(paths.some((path) => path.startsWith('/deliveries') || path.startsWith('/customers/today'))).toBe(false)
   })
 
   it('guard ON: non-admin sees 403 on /settings; admin sees page', async () => {
@@ -43,27 +57,40 @@ describe('route matrix + guard', () => {
     render(tree({ status: 'authenticated', user: { ...user('ADMIN'), mustChangePassword: true } })); expect(screen.getByText('CHANGEPW')).toBeTruthy()
   })
 
-  it('VITE_USE_MOCK=false: settings load reports NOT_IMPLEMENTED, no fake data', async () => {
+  it('VITE_USE_MOCK=false: settings load gọi /api/v1/settings/store-profile và không hiển thị dữ liệu demo', async () => {
     vi.stubEnv('VITE_USE_MOCK', 'false')
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.com')
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({
+        success: true,
+        data: { name: 'Gas Gia Huy Live', address: '18/1 Cầu Bè', phone: '02583891018', taxCode: '', invoiceFooter: '', paperSize: 'A5' },
+        message: 'OK',
+        timestamp: '2026-12-25T00:00:00Z',
+      })),
+    )
+    vi.stubGlobal('fetch', fetchMock)
     const { createMemoryRouter, RouterProvider } = await import('react-router-dom')
     const { SettingsPage } = await import('../src/features/settings/pages/SettingsPage')
     render(<RouterProvider router={createMemoryRouter([{ path: '/settings', element: <SettingsPage /> }], { initialEntries: ['/settings'] })} />)
-    expect(await screen.findByText(/Chức năng này chưa được hỗ trợ/, undefined, { timeout: 3000 })).toBeTruthy()
+    expect(((await screen.findByLabelText(/Tên cửa hàng/, undefined, { timeout: 3000 })) as HTMLInputElement).value).toBe('Gas Gia Huy Live')
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/v1/settings/store-profile')
     expect(screen.queryByText('Đang xem dữ liệu demo')).toBeNull()
-    expect(screen.queryByLabelText(/Tên cửa hàng/)).toBeNull()
+    vi.unstubAllGlobals()
   })
 
-  it('auth service: mock trả token, live gọi /api/auth/login', async () => {
+  it('auth service: mock trả token, live gọi /api/v1/auth/login', async () => {
     vi.resetModules(); vi.stubEnv('VITE_USE_MOCK', 'true')
     const mock = (await import('../src/features/auth/services/authService')).authService
     await expect(mock.login({ username: 'ltc', password: 'Demo@1234' })).resolves.toHaveProperty('accessToken')
 
     vi.resetModules(); vi.stubEnv('VITE_USE_MOCK', 'false')
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, code: 'OK', message: 'm', data: { accessToken: 'a' } })))
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ success: true, data: { accessToken: 'a', user: user('MANAGER') }, message: 'OK', timestamp: '2026-12-25T00:00:00Z' })),
+    )
     vi.stubGlobal('fetch', fetchMock)
     const live = (await import('../src/features/auth/services/authService')).authService
-    await expect(live.login({ username: 'a', password: 'b' })).resolves.toEqual({ accessToken: 'a' })
-    expect(fetchMock.mock.calls[0][0]).toContain('/api/auth/login')
+    await expect(live.login({ username: 'a', password: 'b' })).resolves.toMatchObject({ accessToken: 'a' })
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/v1/auth/login')
     vi.unstubAllGlobals()
   })
 })

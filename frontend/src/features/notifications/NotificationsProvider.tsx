@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { hasPermission } from '../auth/permissions'
 import { useAuth } from '../auth/useAuth'
+import { setNotificationMockUser } from './mocks/notificationMock'
 import { notificationService } from './services/notificationService'
 import { NOTIFICATION_PERMISSION, type AppNotification } from './types'
 
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 interface NotificationsContextValue {
-  /** `false` khi người dùng không có quyền xem thông báo (ví dụ SHIPPER): không tải và không hiện chuông. */
+  /** `false` khi người dùng không có quyền xem thông báo (không có NOTIFICATION_READ): không tải và không hiện chuông. */
   enabled: boolean
   status: LoadStatus
   error: unknown
@@ -34,6 +35,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [reloadToken, setReloadToken] = useState(0)
 
   useEffect(() => {
+    setNotificationMockUser(userId)
     if (!enabled) {
       setItems([])
       setStatus('idle')

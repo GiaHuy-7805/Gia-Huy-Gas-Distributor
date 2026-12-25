@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { ForbiddenPage } from '../../../shared/components/StatusPages'
@@ -34,7 +33,6 @@ export function CustomerEditPage() {
   return (
     <div className="space-y-4">
       <PageHeader title={customer ? `Sửa: ${customer.name}` : 'Sửa khách hàng'} back={{ to: detailPath, label: 'Chi tiết khách hàng' }} description={customer ? <span className="font-mono">{customer.code}</span> : undefined} />
-      <DemoDataNotice scope="Biểu mẫu khách hàng" />
       {!customer ? (
         status === 'error' ? <ErrorState error={error} onRetry={reload} /> : <LoadingBlock label="Đang tải thông tin khách…" />
       ) : (

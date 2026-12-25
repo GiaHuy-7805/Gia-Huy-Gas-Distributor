@@ -26,16 +26,19 @@ export interface Delta {
 }
 
 /**
- * Doanh thu = tiền hàng của đơn HOAN_THANH, ghi nhận lúc hoàn thành đơn (BR-17).
- * KHÔNG gồm tiền cọc vỏ (khoản phải hoàn, BR-05b) và KHÔNG gồm đơn HUY.
- * Doanh thu ghi nhận kể cả phần khách ghi nợ (giả định theo BR-17, cần backend xác nhận).
+ * Doanh thu = tiền hàng (`goodsAmount`) của đơn HOAN_THANH, ghi nhận lúc hoàn thành đơn (BR-17).
+ * KHÔNG gồm tiền vỏ và KHÔNG gồm đơn NHAP hay HUY. Ghi nhận kể cả phần khách ghi nợ; công nợ không phải doanh thu và tiền thu nợ
+ * về sau không cộng thêm.
+ *
+ * OPEN QUESTION (chưa được chủ dự án chốt, giữ nguyên công thức): tiền bán vỏ có tính vào doanh thu không, và khoản cửa hàng trả
+ * khách khi thu mua vỏ (`storePayoutAmount`) được tính thế nào trong báo cáo thu chi/doanh thu.
+ *
+ * Không còn chỉ số cọc vỏ thu/hoàn theo kỳ: đơn mới không tạo cọc, và dữ liệu cọc cũ chỉ để xem ở trang Vỏ bình, không có
+ * nguồn theo ngày trong kho đơn chuẩn để tổng hợp.
  */
 export interface RevenueTotals {
   revenue: number
   orderCount: number
-  /** Cọc vỏ thu trong kỳ. Tách riêng, không nằm trong `revenue`. */
-  depositCollected: number
-  depositRefunded: number
   cancelledOrders: number
 }
 

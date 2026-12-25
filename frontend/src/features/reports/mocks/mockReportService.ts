@@ -1,6 +1,10 @@
+import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import { addDaysIso, todayIsoDate } from '../../../shared/utils/date'
-import { createSeedCustomers } from '../../customers/mocks/customerMockData'
+import { inventoryItemOf } from '../../inventory/stockItems'
+import { getOrderStore } from '../../orders/mocks/orderStore'
+import type { OrderDetail } from '../../orders/types'
 import { buildBuckets, previousRange, rangeLengthDays } from '../dateRange'
+import { cancelledDayOf, completedOrdersOf, debtRecordsOf } from '../readModel/orderReadModel'
 import type { ReportService } from '../services/reportService'
 import type {
   CustomerGroup,
@@ -16,69 +20,33 @@ import type {
 } from '../types'
 
 /**
- * DỮ LIỆU DEMO, sinh ngẫu nhiên có hạt giống từ ngày (cùng ngày luôn ra cùng số). Không phải số liệu của
- * Gas Gia Huy. Mock đóng vai backend: tự tổng hợp và tính chênh lệch để giao diện chỉ hiển thị.
+ * MOCK ADAPTER báo cáo (CHỈ khi `VITE_USE_MOCK=true`), đóng vai backend: tự tổng hợp và tính chênh lệch để giao diện chỉ hiển thị.
+ *
+ * KHÔNG có dữ liệu riêng và KHÔNG sinh số ngẫu nhiên: mọi con số được dẫn xuất từ kho đơn chuẩn (`getOrderStore()`) qua read-model
+ * dùng chung với Dashboard (`reports/readModel/orderReadModel.ts`). Đơn hoàn thành, hủy, xác nhận tiền, thu nợ ở màn Đơn hàng
+ * đổi thì báo cáo đổi theo ở lần tải kế tiếp. Dữ liệu nằm trong bộ nhớ, tải lại trang là về dữ liệu mẫu (vẫn gắn nhãn DEMO).
  */
 const LATENCY_MS = 300
 const delay = <T>(compute: () => T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(compute()), LATENCY_MS))
 
-function unitHash(text: string): number {
-  let h = 2166136261
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i)
-    h = Math.imul(h, 16777619)
+const groupsOf = (group: CustomerGroup | 'ALL'): readonly ('LE' | 'QUAN' | 'VANG_LAI')[] =>
+  group === 'ALL' ? ['LE', 'QUAN', 'VANG_LAI'] : [group]
+const inRange = (day: string, range: DateRange) => day >= range.from && day <= range.to
+
+/**
+ * Tổng của một khoảng ngày. Doanh thu / số đơn: đơn HOAN_THANH theo ngày hoàn thành (`revenueOf` ở read-model: tiền hàng, không gồm
+ * tiền vỏ, không trừ công nợ). Số đơn hủy: đơn HUY theo ngày hủy. Đơn nháp không vào chỉ số nào.
+ */
+function totals(orders: readonly OrderDetail[], range: DateRange, groups: readonly ('LE' | 'QUAN' | 'VANG_LAI')[]): RevenueTotals {
+  const result: RevenueTotals = { revenue: 0, orderCount: 0, cancelledOrders: 0 }
+  for (const entry of completedOrdersOf(orders)) {
+    if (!groups.includes(entry.order.customer.group) || !inRange(entry.day, range)) continue
+    result.revenue += entry.revenue
+    result.orderCount += 1
   }
-  h ^= h >>> 15
-  h = Math.imul(h, 2246822507)
-  h ^= h >>> 13
-  return (h >>> 0) / 4294967296
-}
-
-interface DayRow {
-  revenue: Record<CustomerGroup, number>
-  orders: Record<CustomerGroup, number>
-  cancelled: Record<CustomerGroup, number>
-  depositCollected: Record<CustomerGroup, number>
-  depositRefunded: Record<CustomerGroup, number>
-}
-
-const roundThousand = (value: number) => Math.round(value / 1000) * 1000
-const cache = new Map<string, DayRow>()
-
-function dayRow(date: string): DayRow {
-  const cached = cache.get(date)
-  if (cached) return cached
-  const [year, month, day] = date.split('-').map(Number)
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
-  const weekendFactor = weekday === 0 ? 0.7 : weekday === 6 ? 1.15 : 1
-  const r = (salt: string) => unitHash(`${date}:${salt}`)
-  const leOrders = Math.round((8 + r('le') * 9) * weekendFactor)
-  const quanOrders = Math.round((2 + r('quan') * 4) * weekendFactor)
-  const row: DayRow = {
-    orders: { LE: leOrders, QUAN: quanOrders },
-    revenue: {
-      LE: roundThousand(leOrders * (700_000 + r('le-t') * 900_000)),
-      QUAN: roundThousand(quanOrders * (2_900_000 + r('quan-t') * 3_100_000)),
-    },
-    cancelled: { LE: Math.floor(r('le-c') * 2.2), QUAN: Math.floor(r('quan-c') * 1.4) },
-    depositCollected: { LE: Math.floor(r('le-d') * 3) * 800_000, QUAN: Math.floor(r('quan-d') * 2) * 800_000 },
-    depositRefunded: { LE: Math.floor(r('le-r') * 2.5) * 800_000, QUAN: Math.floor(r('quan-r') * 1.5) * 800_000 },
-  }
-  cache.set(date, row)
-  return row
-}
-
-function totals(range: DateRange, groups: readonly CustomerGroup[]): RevenueTotals {
-  const result: RevenueTotals = { revenue: 0, orderCount: 0, depositCollected: 0, depositRefunded: 0, cancelledOrders: 0 }
-  for (let date = range.from; date <= range.to; date = addDaysIso(date, 1)) {
-    const row = dayRow(date)
-    for (const group of groups) {
-      result.revenue += row.revenue[group]
-      result.orderCount += row.orders[group]
-      result.depositCollected += row.depositCollected[group]
-      result.depositRefunded += row.depositRefunded[group]
-      result.cancelledOrders += row.cancelled[group]
-    }
+  for (const order of orders) {
+    const day = cancelledDayOf(order)
+    if (day && groups.includes(order.customer.group) && inRange(day, range)) result.cancelledOrders += 1
   }
   return result
 }
@@ -87,112 +55,117 @@ function makeDelta(current: number, previous: number): Delta {
   return { amount: current - previous, percent: previous === 0 ? null : Math.round(((current - previous) / previous) * 1000) / 10 }
 }
 
-const INVENTORY_ROWS: readonly InventoryRow[] = [
-  { productId: 'demo-sp-gas-lon', name: 'Gas bình lớn', unit: 'bình', hasShell: true, stockQty: 18, emptyShellQty: 12, minStock: 10 },
-  { productId: 'demo-sp-gas-nho', name: 'Gas bình nhỏ', unit: 'bình', hasShell: true, stockQty: 6, emptyShellQty: 9, minStock: 8 },
-  { productId: 'demo-sp-gao', name: 'Gạo (bao)', unit: 'bao', hasShell: false, stockQty: 25, emptyShellQty: null, minStock: 10 },
-  { productId: 'demo-sp-nuoc', name: 'Nước uống (bình)', unit: 'bình', hasShell: false, stockQty: 4, emptyShellQty: null, minStock: 10 },
-].map((item) => ({
-  ...item,
-  belowMin: item.stockQty < item.minStock,
-  shortfall: Math.max(0, item.minStock - item.stockQty),
-}))
+export function buildRevenueReport(orders: readonly OrderDetail[], filter: Parameters<ReportService['revenue']>[0], now: Date = new Date()): RevenueReport {
+  const groups = groupsOf(filter.group)
+  const prev = previousRange(filter.range)
+  const shift = rangeLengthDays(filter.range)
+  const current = totals(orders, filter.range, groups)
+  const previous = totals(orders, prev, groups)
+  return {
+    range: filter.range,
+    previousRange: prev,
+    granularity: filter.granularity,
+    group: filter.group,
+    current,
+    previous,
+    revenueDelta: makeDelta(current.revenue, previous.revenue),
+    orderDelta: makeDelta(current.orderCount, previous.orderCount),
+    revenueByGroup: {
+      LE: groups.includes('LE') ? totals(orders, filter.range, ['LE']).revenue : 0,
+      QUAN: groups.includes('QUAN') ? totals(orders, filter.range, ['QUAN']).revenue : 0,
+    },
+    buckets: buildBuckets(filter.range, filter.granularity).map((bucket) => {
+      const now = totals(orders, bucket, groups)
+      return {
+        ...bucket,
+        revenue: now.revenue,
+        previousRevenue: totals(orders, { from: addDaysIso(bucket.from, -shift), to: addDaysIso(bucket.to, -shift) }, groups).revenue,
+        orderCount: now.orderCount,
+      }
+    }),
+    generatedAt: now.toISOString(),
+    isDemo: SEED_SAMPLE_DATA,
+  }
+}
+
+export function buildInventoryReport(now: Date = new Date()): InventoryReport {
+  const rows: InventoryRow[] = getOrderStore().products.map(inventoryItemOf).map((item) => ({
+    productId: item.productId,
+    name: `${item.name} · ${item.brand}`,
+    unit: item.unit,
+    hasShell: item.hasShell,
+    stockQty: item.fullQuantity,
+    emptyShellQty: item.emptyShells,
+    minStock: item.minStock,
+    belowMin: item.fullQuantity < item.minStock,
+    shortfall: Math.max(0, item.minStock - item.fullQuantity),
+  }))
+  return {
+    totalFullContainers: rows.filter((row) => row.hasShell).reduce((sum, row) => sum + row.stockQty, 0),
+    totalEmptyShells: rows.reduce((sum, row) => sum + (row.emptyShellQty ?? 0), 0),
+    otherItemCount: rows.filter((row) => !row.hasShell).length,
+    belowMinCount: rows.filter((row) => row.belowMin).length,
+    rows,
+    asOf: now.toISOString(),
+    isDemo: SEED_SAMPLE_DATA,
+  }
+}
+
+/**
+ * Công nợ tiền còn mở theo khách, dẫn xuất từ `debtAmount` của từng đơn nên tổng luôn bằng tổng nợ trên các đơn chưa hủy.
+ * Khoản không xác định được hạn thanh toán (`dueDate` null) được xếp vào "chưa đến hạn": không có hạn thì không thể quá hạn,
+ * và vẫn nằm trong tổng nợ. Cách xác định hạn của khách lẻ xem OPEN QUESTION ở `dueDateOf` (read-model).
+ */
+export function buildDebtReport(orders: readonly OrderDetail[], group: CustomerGroup | 'ALL', now: Date = new Date()): DebtReport {
+  const today = todayIsoDate(now)
+  const customers = getOrderStore().customers
+  const bucket = (): { amount: number; ids: Set<string> } => ({ amount: 0, ids: new Set() })
+  const overdue = bucket()
+  const dueToday = bucket()
+  const notDue = bucket()
+  const byGroup: DebtReport['byGroup'] = { LE: { total: 0, overdue: 0, customerCount: 0 }, QUAN: { total: 0, overdue: 0, customerCount: 0 } }
+  const perCustomer = new Map<string, DebtCustomerRow>()
+
+  for (const record of debtRecordsOf(orders)) {
+    if (record.group === 'VANG_LAI') continue
+    if (group !== 'ALL' && record.group !== group) continue
+    const recordGroup: CustomerGroup = record.group
+    const isLate = record.dueDate !== null && record.dueDate < today
+    const target = isLate ? overdue : record.dueDate === today ? dueToday : notDue
+    target.amount += record.amount
+    target.ids.add(record.customerId)
+    const existing = perCustomer.get(record.customerId)
+    const earliest = [existing?.earliestDueDate ?? null, record.dueDate].filter((value): value is string => value !== null).sort()[0] ?? null
+    perCustomer.set(record.customerId, {
+      customerId: record.customerId,
+      code: customers.find((customer) => customer.id === record.customerId)?.code ?? '',
+      name: record.customerName,
+      group: recordGroup,
+      totalDebt: (existing?.totalDebt ?? 0) + record.amount,
+      overdueDebt: (existing?.overdueDebt ?? 0) + (isLate ? record.amount : 0),
+      earliestDueDate: earliest,
+    })
+    byGroup[recordGroup].total += record.amount
+    if (isLate) byGroup[recordGroup].overdue += record.amount
+  }
+  for (const row of perCustomer.values()) byGroup[row.group].customerCount += 1
+
+  const toBucket = (value: { amount: number; ids: Set<string> }): DebtBucket => ({ amount: value.amount, customerCount: value.ids.size })
+  return {
+    group,
+    totalDebt: overdue.amount + dueToday.amount + notDue.amount,
+    overdue: toBucket(overdue),
+    dueToday: toBucket(dueToday),
+    notDue: toBucket(notDue),
+    byGroup,
+    topCustomers: [...perCustomer.values()].sort((a, b) => b.totalDebt - a.totalDebt || a.name.localeCompare(b.name, 'vi')).slice(0, 10),
+    asOf: now.toISOString(),
+    isDemo: SEED_SAMPLE_DATA,
+  }
+}
 
 export const mockReportService: ReportService = {
-  revenue(filter) {
-    return delay<RevenueReport>(() => {
-      const groups: readonly CustomerGroup[] = filter.group === 'ALL' ? ['LE', 'QUAN'] : [filter.group]
-      const prev = previousRange(filter.range)
-      const shift = rangeLengthDays(filter.range)
-      const current = totals(filter.range, groups)
-      const previous = totals(prev, groups)
-      return {
-        range: filter.range,
-        previousRange: prev,
-        granularity: filter.granularity,
-        group: filter.group,
-        current,
-        previous,
-        revenueDelta: makeDelta(current.revenue, previous.revenue),
-        orderDelta: makeDelta(current.orderCount, previous.orderCount),
-        revenueByGroup: {
-          LE: groups.includes('LE') ? totals(filter.range, ['LE']).revenue : 0,
-          QUAN: groups.includes('QUAN') ? totals(filter.range, ['QUAN']).revenue : 0,
-        },
-        buckets: buildBuckets(filter.range, filter.granularity).map((bucket) => ({
-          ...bucket,
-          revenue: totals(bucket, groups).revenue,
-          previousRevenue: totals({ from: addDaysIso(bucket.from, -shift), to: addDaysIso(bucket.to, -shift) }, groups).revenue,
-          orderCount: totals(bucket, groups).orderCount,
-        })),
-        generatedAt: new Date().toISOString(),
-        isDemo: true,
-      }
-    })
-  },
-
-  inventory() {
-    return delay<InventoryReport>(() => ({
-      totalFullContainers: INVENTORY_ROWS.filter((row) => row.hasShell).reduce((sum, row) => sum + row.stockQty, 0),
-      totalEmptyShells: INVENTORY_ROWS.reduce((sum, row) => sum + (row.emptyShellQty ?? 0), 0),
-      otherItemCount: INVENTORY_ROWS.filter((row) => !row.hasShell).length,
-      belowMinCount: INVENTORY_ROWS.filter((row) => row.belowMin).length,
-      rows: INVENTORY_ROWS.map((row) => ({ ...row })),
-      asOf: new Date().toISOString(),
-      isDemo: true,
-    }))
-  },
-
-  debt(group) {
-    return delay<DebtReport>(() => {
-      const today = todayIsoDate()
-      const customers = createSeedCustomers()
-      const bucket = (): { amount: number; ids: Set<string> } => ({ amount: 0, ids: new Set() })
-      const overdue = bucket()
-      const dueToday = bucket()
-      const notDue = bucket()
-      const byGroup: DebtReport['byGroup'] = { LE: { total: 0, overdue: 0, customerCount: 0 }, QUAN: { total: 0, overdue: 0, customerCount: 0 } }
-      const rows: DebtCustomerRow[] = []
-
-      for (const customer of customers) {
-        if (group !== 'ALL' && customer.group !== group) continue
-        const open = customer.debts.filter((item) => item.remaining > 0)
-        if (open.length === 0) continue
-        let total = 0
-        let late = 0
-        for (const item of open) {
-          const target = item.dueDate < today ? overdue : item.dueDate === today ? dueToday : notDue
-          target.amount += item.remaining
-          target.ids.add(customer.id)
-          total += item.remaining
-          if (item.dueDate < today) late += item.remaining
-        }
-        byGroup[customer.group].total += total
-        byGroup[customer.group].overdue += late
-        byGroup[customer.group].customerCount += 1
-        rows.push({
-          customerId: customer.id,
-          code: customer.code,
-          name: customer.name,
-          group: customer.group,
-          totalDebt: total,
-          overdueDebt: late,
-          earliestDueDate: open.map((item) => item.dueDate).sort()[0] ?? null,
-        })
-      }
-
-      const toBucket = (value: { amount: number; ids: Set<string> }): DebtBucket => ({ amount: value.amount, customerCount: value.ids.size })
-      return {
-        group,
-        totalDebt: overdue.amount + dueToday.amount + notDue.amount,
-        overdue: toBucket(overdue),
-        dueToday: toBucket(dueToday),
-        notDue: toBucket(notDue),
-        byGroup,
-        topCustomers: rows.sort((a, b) => b.totalDebt - a.totalDebt).slice(0, 10),
-        asOf: new Date().toISOString(),
-        isDemo: true,
-      }
-    })
-  },
+  revenue: (filter) => delay(() => buildRevenueReport(getOrderStore().orders, filter)),
+  inventory: () => delay(() => buildInventoryReport()),
+  debt: (group) => delay(() => buildDebtReport(getOrderStore().orders, group)),
 }

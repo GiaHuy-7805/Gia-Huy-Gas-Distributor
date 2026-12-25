@@ -1,24 +1,21 @@
 flowchart TD
-  A([Bắt đầu: khách cần mua gas]) --> B[Chọn hoặc tạo khách hàng]
-  B --> C[Chọn sản phẩm và số lượng]
-  C --> D{Còn đủ bình đầy?}
-  D -- Không --> D1[Báo hết hàng, kết thúc hoặc đổi sản phẩm] --> Z([Kết thúc])
-  D -- Có --> E[Hệ thống tự áp giá: giá thỏa thuận nếu có, ngược lại giá mặc định]
-  E --> F{Tình huống vỏ}
-  F -- V1 Đổi vỏ --> V1[Thu vỏ rỗng, tiền = giá gas]
-  F -- V2 Mượn vỏ --> V2[Ghi nợ vỏ +1, tiền = giá gas]
-  F -- V3 Khách mới chưa có vỏ --> V3[Thu giá gas + tiền cọc vỏ]
-  F -- V4 Khách mới có vỏ --> G{Vỏ còn dùng được?}
-  G -- Có --> V4[Nhận vỏ, không cọc, tiền = giá gas]
-  G -- Không --> V3
-  G -- Chưa mang theo --> V2
-  V1 & V2 & V3 & V4 --> H{Giao tận nơi?}
-  H -- Có --> H1[Chọn nhân viên giao] --> I
-  H -- Không --> I{Thanh toán}
-  I -- Trả đủ --> J[Ghi nhận thanh toán]
-  I -- Nợ --> K{Trong hạn mức nợ?}
-  K -- Không --> K1[ADMIN hoặc MANAGER duyệt hoặc thu thêm] --> J
-  K -- Có --> K2[Ghi công nợ theo kỳ hoặc theo đơn] --> L
-  J --> L[Hoàn thành đơn: trừ tồn, cập nhật vỏ, ghi doanh thu]
-  L --> M[Xuất và in hóa đơn]
+  A([Bắt đầu: khách đặt hàng]) --> B[Chọn hoặc tạo khách hàng LE / QUAN / VANG_LAI]
+  B --> C[Chọn sản phẩm, số lượng và số vỏ kèm theo mặc định 0]
+  C --> D[Hệ thống tự áp giá thỏa thuận hoặc giá mặc định]
+  D --> E{Giao tận nơi?}
+  E -- Có --> E1[Chọn người giao từ danh bạ delivery_persons] --> F
+  E -- Không --> F[Lưu đơn NHÁP + cấp số hóa đơn tạm tính YYYYMMDD-001]
+  F --> G[In hóa đơn tạm tính / Sửa nháp / Hủy nháp]
+  F --> H[Mở hộp Xác nhận đơn 1 bước]
+  H --> I{Kho đủ bình đầy?}
+  I -- Hết toàn bộ --> I0[Chặn xác nhận] --> Z([Kết thúc])
+  I -- Thiếu một phần --> I1[Quản lý duyệt giảm + ghi lý do; tách phần thiếu thành đơn nháp bổ sung] --> J
+  I -- Đủ --> J[Xác nhận vỏ từng dòng: mua / đổi / nợ vỏ và vỏ khách bán lại nếu có]
+  J --> K{Tiền thu mua vỏ vượt tổng tiền hàng + vỏ?}
+  K -- Có --> K1[Tổng khách trả = 0đ; bắt buộc xác nhận đã chi phần chênh trả khách] --> M
+  K -- Không --> L[Nhập tiền mặt khách trả; phần thiếu ghi công nợ TUNG_DON hoặc THEO_KY]
+  L --> L1{Vượt hạn mức chung hoặc ngưỡng số đơn nợ?}
+  L1 -- Có --> L2[Hiển thị cảnh báo, không chặn] --> M
+  L1 -- Không --> M
+  M[HOÀN THÀNH đơn: trừ kho, cập nhật vỏ rỗng/vỏ mượn, ghi doanh thu tiền hàng, hóa đơn OFFICIAL]
   M --> Z

@@ -17,7 +17,7 @@ interface SetPriceDialogProps {
   onSaved: (product: ProductDetail) => void
 }
 
-/** Đặt mức giá mới kèm ngày bắt đầu (BR-25). Hiển thị rõ tác động trước khi xác nhận; chỉ ADMIN mở được. */
+/** Đặt mức giá mới kèm ngày bắt đầu. Hiển thị rõ tác động trước khi xác nhận; chỉ ADMIN mở được. */
 export function SetPriceDialog({ open, product, onOpenChange, onSaved }: SetPriceDialogProps) {
   const today = getVietnamDateKey()
   const id = useId()
@@ -83,8 +83,8 @@ export function SetPriceDialog({ open, product, onOpenChange, onSaved }: SetPric
                 {price > 0 ? <> → <strong className="text-foreground">{formatVnd(price)}</strong></> : null}
                 {' '}{immediate ? 'có hiệu lực ngay hôm nay.' : `giữ nguyên đến hết ngày ${formatDateKey(validFrom)}, mức mới áp dụng từ ${formatDateKey(validFrom)}.`}
               </li>
-              <li>Mức giá cũ được giữ trong lịch sử giá, không bị ghi đè (BR-25).</li>
-              <li>Đơn và hóa đơn đã tạo giữ nguyên giá đã chụp (BR-09). Giá thỏa thuận của khách vẫn ưu tiên hơn giá mặc định.</li>
+              <li>Mức giá cũ được giữ trong lịch sử giá, không bị ghi đè.</li>
+              <li>Đơn và hóa đơn đã tạo giữ nguyên giá đã chụp. Giá thỏa thuận của khách vẫn ưu tiên hơn giá mặc định.</li>
             </ul>
           </div>
         </div>

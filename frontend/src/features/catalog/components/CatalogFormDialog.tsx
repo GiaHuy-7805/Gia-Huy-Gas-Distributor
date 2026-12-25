@@ -23,13 +23,15 @@ import {
 import {
   CATALOG_LIMITS,
   CATALOG_STATUS_LABELS,
+  WAREHOUSE_LABELS,
   type CatalogInput,
   type CatalogItem,
   type CatalogService,
   type CatalogStatus,
+  type WarehouseCode,
 } from '../types'
 
-type FormField = 'code' | 'name' | 'description'
+type FormField = 'code' | 'name' | 'description' | 'warehouse'
 type FormErrors = Partial<Record<FormField, string>>
 
 interface CatalogFormDialogProps {
@@ -38,6 +40,8 @@ interface CatalogFormDialogProps {
   /** `thương hiệu` hoặc `loại hàng`. */
   noun: string
   service: CatalogService
+  /** Loại hàng: bắt buộc chọn kho khi tạo, khóa khi sửa. */
+  withWarehouse?: boolean
   onClose: () => void
   onSaved: () => void
 }
@@ -59,10 +63,10 @@ function validate(values: CatalogInput, noun: string): FormErrors {
   return errors
 }
 
-const FIELD_ORDER: readonly FormField[] = ['code', 'name', 'description']
+const FIELD_ORDER: readonly FormField[] = ['code', 'name', 'warehouse', 'description']
 
 /** Form thêm/sửa dùng chung cho thương hiệu và loại hàng. Lỗi trùng mã/tên lấy từ phản hồi của service. */
-export function CatalogFormDialog({ item, noun, service, onClose, onSaved }: CatalogFormDialogProps) {
+export function CatalogFormDialog({ item, noun, service, withWarehouse = false, onClose, onSaved }: CatalogFormDialogProps) {
   const notify = useNotify()
   const isEdit = item !== null
   const inUse = (item?.productCount ?? 0) > 0
@@ -71,6 +75,7 @@ export function CatalogFormDialog({ item, noun, service, onClose, onSaved }: Cat
   const [name, setName] = useState(item?.name ?? '')
   const [description, setDescription] = useState(item?.description ?? '')
   const [status, setStatus] = useState<CatalogStatus>(item?.status ?? 'ACTIVE')
+  const [warehouse, setWarehouse] = useState<WarehouseCode | ''>(item?.warehouse ?? '')
   const [errors, setErrors] = useState<FormErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -78,7 +83,8 @@ export function CatalogFormDialog({ item, noun, service, onClose, onSaved }: Cat
 
   const focusFirstError = (found: FormErrors) => {
     const first = FIELD_ORDER.find((field) => found[field])
-    if (first) fieldRefs.current[first]?.focus()
+    if (first === 'warehouse') document.getElementById('catalog-warehouse')?.focus()
+    else if (first) fieldRefs.current[first]?.focus()
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -89,8 +95,10 @@ export function CatalogFormDialog({ item, noun, service, onClose, onSaved }: Cat
       name: name.trim(),
       description: description.trim(),
       status,
+      ...(withWarehouse && warehouse ? { warehouse } : {}),
     }
     const found = validate(values, noun)
+    if (withWarehouse && !item && !warehouse) found.warehouse = 'Chọn kho.'
     setErrors(found)
     setFormError(null)
     if (Object.keys(found).length > 0) {
@@ -131,18 +139,11 @@ export function CatalogFormDialog({ item, noun, service, onClose, onSaved }: Cat
         <DialogHeader>
           <DialogTitle>{isEdit ? `Sửa ${noun}` : `Thêm ${noun}`}</DialogTitle>
           <DialogDescription>
-            {isEdit ? `Cập nhật thông tin ${noun}.` : `Nhập thông tin ${noun} mới. Mã và tên không được trùng với mục đã có.`}
+            {isEdit ? `Cập nhật thông tin ${noun}.` : `Nhập thông tin ${noun} mới.`}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
-          {inUse ? (
-            <p role="note" className="rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning">
-              Đang có {item?.productCount} sản phẩm sử dụng {noun} này. Mã được khóa để không làm mất liên kết; đổi tên sẽ hiển thị tên mới ở các sản phẩm đó.
-              {status === 'INACTIVE' ? ' Chuyển sang “Ngừng dùng” không xóa liên kết của sản phẩm hiện có.' : ''}
-            </p>
-          ) : null}
-
           {formError ? (
             <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
               {formError}
@@ -184,6 +185,28 @@ export function CatalogFormDialog({ item, noun, service, onClose, onSaved }: Cat
             />
             {errors.name ? <p id="name-error" className="text-sm text-destructive">{errors.name}</p> : null}
           </div>
+
+          {withWarehouse ? (
+            <div className="space-y-2">
+              <Label htmlFor="catalog-warehouse">Kho <span className="text-destructive" aria-hidden="true">*</span></Label>
+              <Select value={warehouse} onValueChange={(value) => setWarehouse(value as WarehouseCode)} disabled={isEdit || submitting}>
+                <SelectTrigger
+                  id="catalog-warehouse"
+                  aria-required="true"
+                  aria-invalid={errors.warehouse ? true : undefined}
+                  aria-describedby={describedBy('warehouse')}
+                >
+                  <SelectValue placeholder="Chọn kho" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(WAREHOUSE_LABELS) as WarehouseCode[]).map((value) => (
+                    <SelectItem key={value} value={value}>{WAREHOUSE_LABELS[value]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.warehouse ? <p id="warehouse-error" className="text-sm text-destructive">{errors.warehouse}</p> : null}
+            </div>
+          ) : null}
 
           <div className="space-y-2">
             <Label htmlFor="catalog-description">Mô tả</Label>

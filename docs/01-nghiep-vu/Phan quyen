@@ -1,45 +1,53 @@
-# Actor và ma trận phân quyền
+# Actor và ma trận phân quyền — GasGiaHuy
 
 ## 1. Actor
 
-| Vai trò | Mô tả |
-|---|---|
-| ADMIN | Chủ cửa hàng. Toàn quyền, cấu hình danh mục, giá, người dùng. |
-| MANAGER | Quản lý. Điều hành kho, khách hàng, công nợ, xem báo cáo. |
-| STAFF | Nhân viên bán hàng. Lập đơn, thu tiền, in hóa đơn. |
-| SHIPPER | Nhân viên giao hàng. Được phân công đơn, xác nhận thu vỏ, thu tiền khi giao. |
+| Vai trò | Có tài khoản? | Phạm vi |
+|---|---:|---|
+| ADMIN | Có | Chủ cửa hàng, quản trị và cấu hình toàn hệ thống |
+| MANAGER | Có | Điều hành bán hàng, khách hàng, kho, công nợ, giao hàng và báo cáo |
+| Người giao hàng | Không | Chỉ là danh bạ để gán vào đơn; báo tình trạng qua điện thoại/miệng |
 
-## 2. Ma trận
+Không còn role STAFF hoặc SHIPPER. Frontend không được giả lập các role này như tài khoản backend.
 
-Ký hiệu: **X** xem, **T** thêm, **S** sửa, **H** hủy/xóa, **–** không có quyền. (*) = chỉ trên dữ liệu của mình.
+## 2. Ma trận quyền
 
-| Chức năng | ADMIN | MANAGER | STAFF | SHIPPER |
-|---|---|---|---|---|
-| Người dùng, vai trò | X T S H | – | – | – |
-| Nhân viên (vào làm, nghỉ việc) | X T S | X | – | – |
-| Cài đặt thông số hệ thống | X T S | – | – | – |
-| Bảng giá, lịch sử giá | X T S | X | X | – |
-| Thông tin cửa hàng, mẫu hóa đơn | X T S | – | – | – |
-| Thương hiệu, loại hàng | X T S H | X T S | X | – |
-| Sản phẩm | X T S H | X T S | X | – |
-| Nhóm khách, bảng giá, giá thỏa thuận | X T S H | X | X | – |
-| Khách hàng | X T S H | X T S | X T S | X (*) |
-| Nhập kho, điều chỉnh kho | X T S H | X T S | – | – |
-| Xem tồn kho | X | X | X | – |
-| Danh mục trạng thái vỏ | X T S H | X | X | – |
-| Theo dõi vỏ (mượn, thu hồi) | X T S | X T S | X T S | X S (*) |
-| Đơn hàng | X T S H | X T S H | X T S | X (*) |
-| Phân công giao hàng | X T S | X T S | X T | – |
-| Thanh toán, thu nợ | X T S | X T S | X T | X T (*) |
-| Hoàn cọc vỏ | X T | X T | X | – |
-| Xem đơn giao trong ngày | X | X | – | X (*) |
-| Hóa đơn, in | X T | X T | X T | X (*) |
-| Thông báo nhắc nợ | X | X | X | – |
-| Báo cáo doanh thu, tồn kho | X | X | – | – |
-| Nhật ký thao tác | X | – | – | – |
+Các mã quyền trong bảng là permission code do backend seed tại V2. UI chỉ ẩn/hiện chức năng; backend phải kiểm tra quyền thật.
 
-## 3. Nguyên tắc
+| Nhóm chức năng | Permission | ADMIN | MANAGER |
+|---|---|:---:|:---:|
+| Xem người dùng | USER_READ | X | X |
+| Tạo/sửa/khóa người dùng | USER_WRITE | X | – |
+| Xem cài đặt | SETTING_READ | X | X |
+| Sửa cài đặt, hạn mức nợ chung | SETTING_WRITE | X | – |
+| Xem/sửa thông tin cửa hàng | STORE_PROFILE_READ / STORE_PROFILE_WRITE | X | X / – |
+| Xem/sửa giá vỏ 8 ô | SHELL_PRICE_READ / SHELL_PRICE_WRITE | X | X / – |
+| Xem/đổi giá bán mặc định | PRICE_READ / PRICE_WRITE | X | X / – |
+| Xem/đổi giá thỏa thuận khách | CUSTOMER_PRICE_READ / CUSTOMER_PRICE_WRITE | X | X |
+| Xem danh mục | CATALOG_READ | X | X |
+| Tạo/sửa/xóa loại hàng và gán kho | CATEGORY_WRITE | X | – |
+| Tạo/sửa thương hiệu | BRAND_WRITE | X | X |
+| Xóa thương hiệu | BRAND_DELETE | X | – |
+| Tạo/sửa sản phẩm | PRODUCT_WRITE | X | X |
+| Xóa sản phẩm | PRODUCT_DELETE | X | – |
+| Xem/sửa thông tin khách hàng | CUSTOMER_READ / CUSTOMER_WRITE | X | X |
+| Gán chế độ kỳ nợ THEO_KY | CUSTOMER_DEBT_MODE_WRITE | X | – |
+| Xem/nhập/điều chỉnh kho | INVENTORY_READ / INVENTORY_WRITE | X | X |
+| Xem/xác nhận vỏ | SHELL_READ / SHELL_WRITE | X | X |
+| Quản lý danh bạ người giao | DELIVERY_PERSON_READ / DELIVERY_PERSON_WRITE | X | X / – |
+| Phân công người giao | DELIVERY_ASSIGN | X | X |
+| Xem/lập/hủy đơn DRAFT | ORDER_READ / ORDER_WRITE / ORDER_CANCEL | X | X |
+| Xem/ghi nhận thanh toán và thu nợ | PAYMENT_READ / PAYMENT_WRITE | X | X |
+| Xem/in hóa đơn | INVOICE_READ / INVOICE_PRINT | X | X |
+| Xem báo cáo | REPORT_READ | X | X |
+| Xem nhật ký audit | AUDIT_READ | X | – |
+| Xem thông báo | NOTIFICATION_READ | X | X |
 
-- Quyền được kiểm tra ở **backend**; giao diện chỉ ẩn/hiện menu cho gọn.
-- Chỉ ADMIN được sửa giá, thông số hệ thống, hồ sơ nhân viên, giá thỏa thuận, hạn mức nợ và danh mục trạng thái vỏ.
-- Hủy đơn đã hoàn thành: chỉ ADMIN, MANAGER.
+Lưu ý: `DELIVERY_PERSON_WRITE` chỉ ADMIN có; MANAGER được xem danh bạ và phân công người giao, không tạo/sửa hồ sơ người giao.
+
+## 3. Quy tắc bảo mật
+
+- Backend là nguồn quyết định cuối cùng cho mọi quyền. Không dựa vào menu hoặc route guard của frontend.
+- Chỉ ADMIN/MANAGER được cấp tài khoản.
+- Người giao hàng không nhận JWT, không có endpoint đăng nhập và không xuất hiện trong user_roles.
+- Hủy đơn chỉ áp dụng DRAFT; đơn COMPLETED không có quyền hủy kể cả ADMIN.

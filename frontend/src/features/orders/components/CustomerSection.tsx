@@ -1,9 +1,10 @@
 import { Phone, Repeat2, UserRound } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { SearchPicker } from '../../../shared/components/SearchPicker'
 import { useAsyncSearch } from '../../../shared/hooks/useAsyncSearch'
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
 import { formatVnd } from '../../../shared/utils/format'
+import { QuickCustomerForm } from './QuickCustomerForm'
 import { orderService } from '../services/orderService'
 import type { Customer } from '../types'
 
@@ -11,30 +12,37 @@ interface CustomerSectionProps {
   customer: Customer | null
   onSelect: (customer: Customer) => void
   onClear: () => void
+  error?: string
 }
 
-export function CustomerSection({ customer, onSelect, onClear }: CustomerSectionProps) {
+export function CustomerSection({ customer, onSelect, onClear, error }: CustomerSectionProps) {
+  const id = useId()
+  const errorId = error && !customer ? id : undefined
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle>1. Khách hàng</CardTitle>
-        <CardDescription>Tìm theo mã, tên hoặc số điện thoại. Nhóm khách quyết định cách tính giá và thu nợ.</CardDescription>
       </CardHeader>
       <CardContent>
-        {customer ? <SelectedCustomer customer={customer} onClear={onClear} /> : <CustomerSearch onSelect={onSelect} />}
+        {customer ? <SelectedCustomer customer={customer} onClear={onClear} /> : <CustomerSearch onSelect={onSelect} errorId={errorId} />}
+        {errorId ? <p id={errorId} role="alert" className="mt-2 text-sm font-medium text-destructive">{error}</p> : null}
       </CardContent>
     </Card>
   )
 }
 
-function CustomerSearch({ onSelect }: { onSelect: (customer: Customer) => void }) {
+function CustomerSearch({ onSelect, errorId }: { onSelect: (customer: Customer) => void; errorId?: string }) {
   const [query, setQuery] = useState('')
   const search = useCallback((value: string) => orderService.searchCustomers(value), [])
   const { results, loading, error } = useAsyncSearch(search, query)
+  const [creating, setCreating] = useState(false)
+
+  if (creating) return <QuickCustomerForm initialName={query.trim()} onCreated={onSelect} onCancel={() => setCreating(false)} />
 
   return (
     <SearchPicker<Customer>
       label="Tìm khách hàng"
+      errorId={errorId}
       placeholder="Gõ mã KH, tên hoặc số điện thoại…"
       query={query}
       onQueryChange={setQuery}
@@ -44,7 +52,11 @@ function CustomerSearch({ onSelect }: { onSelect: (customer: Customer) => void }
       getKey={(item) => item.id}
       onSelect={onSelect}
       emptyMessage="Không tìm thấy khách phù hợp."
-      helperText={query.trim() === '' ? 'Bấm vào ô để xem khách gần đây.' : undefined}
+      footer={
+        <button type="button" className="font-semibold text-primary" onMouseDown={(event) => event.preventDefault()} onClick={() => setCreating(true)}>
+          + Tạo khách mới
+        </button>
+      }
       renderItem={(item) => (
         <div className="flex items-center gap-3">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
@@ -65,9 +77,6 @@ function CustomerSearch({ onSelect }: { onSelect: (customer: Customer) => void }
 }
 
 function SelectedCustomer({ customer, onClear }: { customer: Customer; onClear: () => void }) {
-  const available = customer.creditLimit - customer.currentDebt
-  const overLimit = customer.allowCredit && available < 0
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start gap-3">
@@ -91,14 +100,8 @@ function SelectedCustomer({ customer, onClear }: { customer: Customer; onClear: 
         </Button>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3 text-sm sm:grid-cols-3 xl:grid-cols-4">
         <Stat label="Công nợ hiện tại" value={formatVnd(customer.currentDebt)} tone={customer.currentDebt > 0 ? 'warning' : undefined} />
-        <Stat
-          label="Hạn mức nợ"
-          value={customer.allowCredit ? formatVnd(customer.creditLimit) : 'Không cho nợ'}
-          hint={customer.allowCredit ? (overLimit ? `Đã vượt ${formatVnd(-available)}` : `Còn được nợ ${formatVnd(available)}`) : undefined}
-          tone={!customer.allowCredit || overLimit ? 'destructive' : undefined}
-        />
         <Stat label="Vỏ đang mượn" value={`${customer.borrowedContainers} vỏ`} tone={customer.borrowedContainers > 0 ? 'warning' : undefined} />
         <Stat label="Tiền cọc vỏ đang giữ" value={formatVnd(customer.depositHeld)} hint="Khoản phải hoàn" />
         <Stat

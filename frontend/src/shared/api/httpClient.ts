@@ -1,6 +1,6 @@
 import { env } from '../config/env'
 import { API_ERROR_CODES, ApiError, CLIENT_ERROR_CODES } from './ApiError'
-import type { ApiEnvelope, FieldErrors } from './types'
+import type { ApiEnvelope, ApiErrorEnvelope, ApiSuccessEnvelope, FieldErrors } from './types'
 
 type AccessTokenProvider = () => string | null
 
@@ -46,22 +46,35 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   return queryString ? `${url}?${queryString}` : url
 }
 
-function isEnvelope(payload: unknown): payload is ApiEnvelope<unknown> {
+function isSuccessEnvelope(payload: unknown): payload is ApiSuccessEnvelope<unknown> {
   if (typeof payload !== 'object' || payload === null) return false
   const candidate = payload as Record<string, unknown>
-  return (
-    typeof candidate.success === 'boolean' &&
-    typeof candidate.code === 'string' &&
-    typeof candidate.message === 'string'
-  )
+  return candidate.success === true && typeof candidate.message === 'string' && 'data' in candidate
 }
 
-function toFieldErrors(data: unknown): FieldErrors | undefined {
-  if (typeof data !== 'object' || data === null || Array.isArray(data)) return undefined
-  const entries = Object.entries(data).filter(
-    (entry): entry is [string, string] => typeof entry[1] === 'string',
-  )
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined
+function isErrorEnvelope(payload: unknown): payload is ApiErrorEnvelope {
+  if (typeof payload !== 'object' || payload === null) return false
+  const candidate = payload as Record<string, unknown>
+  if (candidate.success !== false || typeof candidate.error !== 'object' || candidate.error === null) return false
+  const error = candidate.error as Record<string, unknown>
+  return typeof error.code === 'string' && typeof error.message === 'string'
+}
+
+function isEnvelope(payload: unknown): payload is ApiEnvelope<unknown> {
+  return isSuccessEnvelope(payload) || isErrorEnvelope(payload)
+}
+
+function toFieldErrors(details: unknown): FieldErrors | undefined {
+  if (!Array.isArray(details)) return undefined
+  const result: FieldErrors = {}
+  for (const item of details) {
+    if (typeof item !== 'object' || item === null) continue
+    const { field, message } = item as Record<string, unknown>
+    if (typeof field === 'string' && field.trim() !== '' && typeof message === 'string' && !(field in result)) {
+      result[field] = message
+    }
+  }
+  return Object.keys(result).length > 0 ? result : undefined
 }
 
 /** Gọi backend thật và trả về `data` của envelope; mọi lỗi được chuẩn hóa thành `ApiError`. */
@@ -132,12 +145,20 @@ async function send<T>(path: string, options: RequestOptions, freshToken?: strin
     })
   }
 
-  if (!response.ok || !payload.success) {
+  if (!payload.success) {
     throw new ApiError({
       status: response.status,
-      code: payload.code,
-      message: payload.message,
-      fieldErrors: toFieldErrors(payload.data),
+      code: payload.error.code,
+      message: payload.error.message,
+      fieldErrors: toFieldErrors(payload.error.details),
+    })
+  }
+
+  if (!response.ok) {
+    throw new ApiError({
+      status: response.status,
+      code: CLIENT_ERROR_CODES.invalidResponse,
+      message: 'Máy chủ trả về dữ liệu không đúng định dạng.',
     })
   }
 

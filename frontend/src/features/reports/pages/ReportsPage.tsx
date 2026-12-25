@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { ForbiddenPage } from '../../../shared/components/StatusPages'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui'
@@ -10,12 +9,11 @@ import { DebtTab } from '../components/DebtTab'
 import { InventoryTab } from '../components/InventoryTab'
 import { ReportFilterBar } from '../components/ReportFilterBar'
 import { RevenueTab } from '../components/RevenueTab'
-import { StaffTab } from '../components/StaffTab'
 import { defaultRange, validateRange } from '../dateRange'
 import { getReportCapabilities } from '../permissions'
 import type { Granularity, ReportFilter } from '../types'
 
-const TABS = ['revenue', 'inventory', 'debt', 'staff'] as const
+const TABS = ['revenue', 'inventory', 'debt'] as const
 type TabId = (typeof TABS)[number]
 
 function parseFilter(params: URLSearchParams): ReportFilter {
@@ -32,7 +30,7 @@ function parseFilter(params: URLSearchParams): ReportFilter {
   }
 }
 
-/** UC-20, UC-21, UC-23 (WF-14). Bộ lọc nằm trong URL nên các tab dùng chung và chia sẻ được. */
+/** UC-20, UC-21, UC-23. Bộ lọc nằm trong URL nên các tab dùng chung và chia sẻ được. */
 export function ReportsPage() {
   const capabilities = getReportCapabilities(useActor())
   const [params, setParams] = useSearchParams()
@@ -64,8 +62,7 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Báo cáo" description="Doanh thu so với kỳ trước, tồn kho và công nợ. Chỉ ADMIN, MANAGER xem được." />
-      <DemoDataNotice scope="Báo cáo" />
+      <PageHeader title="Báo cáo" />
 
       <ReportFilterBar
         filter={filter}
@@ -78,12 +75,10 @@ export function ReportsPage() {
           <TabsTrigger value="revenue">Doanh thu</TabsTrigger>
           <TabsTrigger value="inventory">Kho</TabsTrigger>
           <TabsTrigger value="debt">Công nợ</TabsTrigger>
-          <TabsTrigger value="staff">Hiệu suất nhân viên</TabsTrigger>
         </TabsList>
         <TabsContent value="revenue"><RevenueTab filter={filter} /></TabsContent>
         <TabsContent value="inventory"><InventoryTab /></TabsContent>
         <TabsContent value="debt"><DebtTab group={filter.group} /></TabsContent>
-        <TabsContent value="staff"><StaffTab /></TabsContent>
       </Tabs>
     </div>
   )

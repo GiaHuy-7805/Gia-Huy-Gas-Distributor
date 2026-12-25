@@ -1,23 +1,8 @@
 import { RefreshCw, TriangleAlert } from 'lucide-react'
-import { ApiError, CLIENT_ERROR_CODES } from '../../../shared/api/ApiError'
 import { getErrorMessage } from '../../../shared/api/errors'
-import { Badge, Button, Card, CardContent } from '../../../shared/ui'
-
-/** Báo rõ số liệu trên trang là mô phỏng, không phải số liệu cửa hàng. */
-export function SimulatedDataNotice() {
-  return (
-    <div role="note" className="mb-6 flex items-start gap-3 rounded-lg border border-warning/40 bg-warning-soft/40 p-3 text-sm">
-      <Badge variant="warning" className="shrink-0">DEMO</Badge>
-      <p className="text-muted-foreground">
-        Mọi số liệu trên trang này là <strong className="text-foreground">dữ liệu mô phỏng</strong>, không phải số liệu của cửa hàng.
-        Backend chưa có API dashboard.
-      </p>
-    </div>
-  )
-}
+import { Button, Card, CardContent } from '../../../shared/ui'
 
 export function DashboardError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  const notImplemented = error instanceof ApiError && error.code === CLIENT_ERROR_CODES.notImplemented
   return (
     <Card role="alert">
       <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
@@ -27,9 +12,6 @@ export function DashboardError({ error, onRetry }: { error: unknown; onRetry: ()
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-semibold">Không tải được số liệu tổng quan</p>
           <p className="text-sm text-muted-foreground">{getErrorMessage(error)}</p>
-          {notImplemented ? (
-            <p className="text-sm text-muted-foreground">Backend chưa có API dashboard. Đặt <code className="font-mono text-xs">VITE_USE_MOCK=true</code> để xem dữ liệu mô phỏng.</p>
-          ) : null}
         </div>
         <Button type="button" variant="outline" onClick={onRetry}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -40,7 +22,7 @@ export function DashboardError({ error, onRetry }: { error: unknown; onRetry: ()
   )
 }
 
-/** Người dùng không có quyền xem dashboard nào (không nên xảy ra với 4 vai trò chuẩn). */
+/** Người dùng không có quyền xem dashboard (không nên xảy ra với ADMIN và MANAGER). */
 export function NoDashboardAccess() {
   return (
     <Card>

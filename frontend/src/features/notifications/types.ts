@@ -1,13 +1,14 @@
-/** Mã quyền xem thông báo do backend cấp (V2): ADMIN, MANAGER, STAFF có; SHIPPER không. */
+/** Mã quyền xem thông báo do backend cấp (V2): chỉ ADMIN, MANAGER có tài khoản và nhận thông báo. */
 export const NOTIFICATION_PERMISSION = 'NOTIFICATION_READ'
 
 /**
  * Loại thông báo theo BR-14 (nợ đến hạn, quá hạn) và BR-22 (tồn kho dưới mức tối thiểu).
  * Danh sách loại có thể đổi khi backend chốt API thông báo.
  */
-export type NotificationKind = 'DEBT_DUE' | 'DEBT_OVERDUE' | 'LOW_STOCK'
+export type NotificationKind = 'DEBT_UPCOMING' | 'DEBT_DUE' | 'DEBT_OVERDUE' | 'LOW_STOCK'
 
 export const NOTIFICATION_KIND_LABELS: Record<NotificationKind, string> = {
+  DEBT_UPCOMING: 'Nợ sắp đến hạn',
   DEBT_DUE: 'Nợ đến hạn',
   DEBT_OVERDUE: 'Nợ quá hạn',
   LOW_STOCK: 'Tồn kho thấp',

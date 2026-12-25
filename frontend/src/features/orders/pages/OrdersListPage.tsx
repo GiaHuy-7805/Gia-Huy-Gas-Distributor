@@ -1,38 +1,41 @@
 import { PackageSearch, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Pagination } from '../../../shared/components/Pagination'
-import { ROUTE_PATHS } from '../../../shared/config/paths'
+import { orderDetailPath } from '../../../shared/config/paths'
 import { Button, Card, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
-import { AssignShipperDialog } from '../components/AssignShipperDialog'
-import { CompleteOrderFromList } from '../components/CompleteOrderFromList'
-import { ConfirmPaymentDialog } from '../components/ConfirmPaymentDialog'
-import { ConfirmShellDialog } from '../components/ConfirmShellDialog'
-import { ReturnShellDialog } from '../components/ReturnShellDialog'
+import { ConfirmOrderDialog } from '../components/ConfirmOrderDialog'
+import { DeleteDraftDialog } from '../components/DeleteDraftDialog'
+import { InvoiceDialog } from '../components/InvoiceDialog'
 import { OrderFilters } from '../components/OrderFilters'
-import type { OrderRowAction } from '../components/OrderRowActions'
-import { OrdersTable, OrdersTableSkeleton } from '../components/OrdersTable'
+import { OrderForm } from '../components/OrderForm'
+import { OrdersTable, OrdersTableSkeleton, type OrderRowAction } from '../components/OrdersTable'
 import { PreviewViewerSwitch } from '../../auth/preview/PreviewViewerSwitch'
 import { useCurrentViewer } from '../../auth/preview/useCurrentViewer'
 import { useOrderList } from '../hooks/useOrderList'
+import { useVietnamToday } from '../hooks/useVietnamToday'
 import { orderPolicy } from '../permissions'
 import { countActiveFilters, DEFAULT_ORDER_QUERY, PAGE_SIZE_OPTIONS, parseOrderQuery, toOrderSearchParams } from '../services/orderQuery'
 import { orderRecordsService } from '../services/orderRecordsService'
-import { formatVnd } from '../../../shared/utils/format'
 import type { OrderFilterOptions, OrderListQuery, OrderSortField, OrderSummary } from '../types'
 
-/** WF-10 · Danh sách đơn (UC-13, UC-19, UC-25). */
+/** Trang Đơn hàng: tạo, tra cứu, xác nhận. `?create=1` mở form tạo, `?edit=<id>` sửa nháp. */
 export function OrdersListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const query = useMemo(() => parseOrderQuery(searchParams), [searchParams])
+  const today = useVietnamToday()
+  // Chưa đụng bộ lọc ngày thì luôn là hôm nay (tự nhảy ngày qua nửa đêm).
+  const query = useMemo(() => {
+    const parsed = parseOrderQuery(searchParams)
+    return searchParams.has('from') || searchParams.has('to') ? parsed : { ...parsed, dateFrom: today, dateTo: today }
+  }, [searchParams, today])
+  const navigate = useNavigate()
+  const creating = searchParams.get('create') === '1'
+  const editId = searchParams.get('edit')
   const { user, viewer, isPreview, previewKey } = useCurrentViewer()
   const { state, reload } = useOrderList(query, viewer)
   const [options, setOptions] = useState<OrderFilterOptions | null>(null)
 
-  const ownScope = orderPolicy.isOwnDeliveryScope(user)
   const showPayments = orderPolicy.canViewPayments(user)
-  const canManage = orderPolicy.canManageFulfillment(user)
   const [rowAction, setRowAction] = useState<{ action: OrderRowAction; order: OrderSummary } | null>(null)
   const [toast, setToast] = useState<{ title: string; description: string } | null>(null)
 
@@ -51,29 +54,43 @@ export function OrdersListPage() {
 
   const update = useCallback(
     (patch: Partial<OrderListQuery>, resetPage = true) => {
-      setSearchParams((previous) => toOrderSearchParams({ ...parseOrderQuery(previous), ...patch, ...(resetPage ? { page: 1 } : {}) }), { replace: false })
+      setSearchParams((previous) => {
+        const next = { ...parseOrderQuery(previous), ...patch, ...(resetPage ? { page: 1 } : {}) }
+        const params = toOrderSearchParams(next)
+        const touchesDate = 'dateFrom' in patch || 'dateTo' in patch
+        if (touchesDate || previous.has('from') || previous.has('to')) {
+          const current = previous.has('from') || previous.has('to') ? parseOrderQuery(previous) : { dateFrom: today, dateTo: today }
+          params.set('from', patch.dateFrom ?? current.dateFrom)
+          params.set('to', patch.dateTo ?? current.dateTo)
+        }
+        return params
+      })
     },
-    [setSearchParams],
+    [setSearchParams, today],
   )
+  /** Xóa bộ lọc: trở về mặc định, ngày lại là hôm nay. */
   const clearFilters = useCallback(() => {
-    update({ ...DEFAULT_ORDER_QUERY, sortBy: query.sortBy, sortDir: query.sortDir, pageSize: query.pageSize })
-  }, [update, query.sortBy, query.sortDir, query.pageSize])
+    setSearchParams(toOrderSearchParams({ ...DEFAULT_ORDER_QUERY, sortBy: query.sortBy, sortDir: query.sortDir, pageSize: query.pageSize }))
+  }, [setSearchParams, query.sortBy, query.sortDir, query.pageSize])
 
   const changeSort = (field: OrderSortField) => {
     update({ sortBy: field, sortDir: query.sortBy === field && query.sortDir === 'desc' ? 'asc' : 'desc' })
   }
 
-  const openAction = useCallback((action: OrderRowAction, order: OrderSummary) => setRowAction({ action, order }), [])
+  const openAction = useCallback((action: OrderRowAction, order: OrderSummary) => {
+    if (action === 'view') navigate(orderDetailPath(order.id))
+    else if (action === 'edit') setSearchParams({ edit: order.id })
+    else setRowAction({ action, order })
+  }, [navigate, setSearchParams])
   const closeAction = useCallback(() => setRowAction(null), [])
-  /** Sau mỗi thao tác: đóng hộp thoại, báo kết quả và tải lại danh sách để số liệu khớp với kho. */
   const finishAction = (title: string, description: string) => {
     setRowAction(null)
     setToast({ title, description })
     reload()
   }
-  const showLoadError = useCallback((message: string) => setToast({ title: 'Không mở được hộp thoại', description: message }), [])
+  const closeForm = () => setSearchParams({})
 
-  const filtersActive = countActiveFilters(query) > 0
+  const filtersActive = countActiveFilters(parseOrderQuery(searchParams)) > 0
   const result = state.phase === 'ready' ? state.result : null
 
   // Về trang cuối hợp lệ nếu URL trỏ vượt số trang (ví dụ sau khi lọc).
@@ -88,26 +105,27 @@ export function OrdersListPage() {
     <div className="space-y-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Danh sách đơn</h1>
-          <p className="text-sm text-muted-foreground">
-            {ownScope ? 'Các đơn được giao cho bạn.' : 'Tra cứu đơn theo khách, thời gian, người bán, người giao, vỏ và thanh toán.'}
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">Đơn hàng</h1>
         </div>
-        {orderPolicy.canCreate(user) ? (
-          <Button asChild>
-            <Link to={ROUTE_PATHS.orderCreate}><Plus className="h-4 w-4" aria-hidden="true" />Tạo đơn mới</Link>
-          </Button>
+        {orderPolicy.canCreate(user) && !creating && !editId ? (
+          <Button type="button" onClick={() => setSearchParams({ create: '1' })}><Plus className="h-4 w-4" aria-hidden="true" />Tạo đơn</Button>
         ) : null}
       </header>
 
-      <DemoDataNotice>Danh sách đơn dưới đây là dữ liệu mẫu; gán người giao, xác nhận vỏ, xác nhận tiền, hoàn thành và hủy đơn chỉ thay đổi trong phiên này và mất khi tải lại trang.</DemoDataNotice>
       {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}
 
       {!viewer ? (
         <Card className="p-8 text-center text-sm text-muted-foreground">Bạn cần đăng nhập để xem danh sách đơn hàng.</Card>
+      ) : (creating || editId) && orderPolicy.canCreate(user) ? (
+        <OrderForm key={editId ?? 'new'} viewer={viewer} orderId={editId} onClose={closeForm}
+          onSaved={(order) => {
+            closeForm()
+            setToast(editId ? { title: 'Đã lưu đơn nháp', description: order.code } : { title: 'Đã tạo đơn nháp', description: `${order.code} · hóa đơn ${order.invoiceNumber} (tạm tính)` })
+            reload()
+          }} />
       ) : (
         <Card className="overflow-hidden">
-          <OrderFilters query={query} options={options} showShipperFilter={!ownScope} onChange={update} onClear={clearFilters} />
+          <OrderFilters query={query} options={options} showCancelled={user?.roles.includes('ADMIN') ?? false} activeCount={countActiveFilters(parseOrderQuery(searchParams))} showShipperFilter onChange={update} onClear={clearFilters} />
           <div className="border-t">
             {state.phase === 'loading' ? <OrdersTableSkeleton /> : null}
 
@@ -123,9 +141,9 @@ export function OrdersListPage() {
             {result && result.total === 0 ? (
               <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-muted-foreground"><PackageSearch className="h-5 w-5" aria-hidden="true" /></span>
-                <p className="font-semibold">{filtersActive ? 'Không có đơn nào khớp bộ lọc' : ownScope ? 'Chưa có đơn nào được giao cho bạn' : 'Chưa có đơn hàng nào'}</p>
+                <p className="font-semibold">{filtersActive ? 'Không có đơn nào khớp bộ lọc' : 'Chưa có đơn hàng nào'}</p>
                 <p className="max-w-md text-sm text-muted-foreground">
-                  {filtersActive ? 'Thử bỏ bớt điều kiện lọc hoặc đổi từ khóa tìm kiếm.' : ownScope ? 'Đơn sẽ xuất hiện khi cửa hàng phân công người giao cho bạn.' : 'Đơn mới sẽ xuất hiện ở đây sau khi được lập.'}
+                  {filtersActive ? 'Thử bỏ bớt điều kiện lọc hoặc đổi từ khóa tìm kiếm.' : 'Đơn mới sẽ xuất hiện ở đây sau khi được lập.'}
                 </p>
                 {filtersActive ? <Button variant="outline" onClick={clearFilters}>Xóa bộ lọc</Button> : null}
               </div>
@@ -133,7 +151,7 @@ export function OrdersListPage() {
 
             {state.phase === 'ready' && result && result.items.length > 0 ? (
               <>
-                <OrdersTable orders={result.items} query={query} onSort={changeSort} showPayments={showPayments} refreshing={state.refreshing} onAction={canManage ? openAction : undefined} />
+                <OrdersTable orders={result.items} query={query} onSort={changeSort} showPayments={showPayments} refreshing={state.refreshing} onAction={openAction} />
                 <Pagination
                   page={query.page}
                   pageSize={query.pageSize}
@@ -148,25 +166,19 @@ export function OrdersListPage() {
         </Card>
       )}
 
-      {viewer && rowAction?.action === 'assign' ? (
-        <AssignShipperDialog key={rowAction.order.id} order={rowAction.order} viewer={viewer} onClose={closeAction}
-          onAssigned={(updated) => finishAction('Đã lưu người giao', updated.shipper ? `Đơn ${updated.code} giao bởi ${updated.shipper.fullName}.` : `Đơn ${updated.code} chuyển sang bán tại cửa hàng.`)} />
+      {viewer && rowAction?.action === 'confirm' ? (
+        <ConfirmOrderDialog key={rowAction.order.id} orderId={rowAction.order.id} viewer={viewer} onClose={closeAction}
+          onConfirmed={(order, supplement, warnings) => finishAction('Đã xác nhận đơn', [
+            `Đơn ${order.code} đã hoàn thành, hóa đơn ${order.invoiceNumber}.`,
+            supplement ? `Phần thiếu: đơn ${supplement.code}.` : '',
+            ...warnings,
+          ].filter(Boolean).join(' '))} />
       ) : null}
-      {viewer && rowAction?.action === 'shell' ? (
-        <ConfirmShellDialog key={rowAction.order.id} order={rowAction.order} viewer={viewer} onClose={closeAction}
-          onConfirmed={(updated) => finishAction('Đã xác nhận vỏ', `Đơn ${updated.code}: tổng phải thu ${formatVnd(updated.totalAmount)}.`)} />
+      {viewer && rowAction?.action === 'delete' ? (
+        <DeleteDraftDialog order={rowAction.order} viewer={viewer} onClose={closeAction} onDeleted={(order) => finishAction('Đã xóa đơn nháp', order.code)} />
       ) : null}
-      {viewer && rowAction?.action === 'return' ? (
-        <ReturnShellDialog key={rowAction.order.id} order={rowAction.order} viewer={viewer} onClose={closeAction}
-          onReturned={(updated) => finishAction('Đã thu hồi vỏ', `Đơn ${updated.code} đã được cập nhật.`)} />
-      ) : null}
-      {viewer && rowAction?.action === 'payment' ? (
-        <ConfirmPaymentDialog key={rowAction.order.id} order={rowAction.order} viewer={viewer} onClose={closeAction}
-          onConfirmed={(updated) => finishAction('Đã xác nhận tiền', updated.debtAmount > 0 ? `Đơn ${updated.code}: đã thu ${formatVnd(updated.paidAmount)}, còn nợ ${formatVnd(updated.debtAmount)}.` : `Đơn ${updated.code}: đã thu đủ ${formatVnd(updated.paidAmount)}.`)} />
-      ) : null}
-      {viewer && rowAction?.action === 'complete' ? (
-        <CompleteOrderFromList key={rowAction.order.id} order={rowAction.order} viewer={viewer} onClose={closeAction} onLoadError={showLoadError}
-          onCompleted={(updated) => finishAction('Đã hoàn thành đơn', `Đơn ${updated.code} đã hoàn thành${updated.invoice ? `, hóa đơn ${updated.invoice.number}` : ''}.`)} />
+      {viewer && rowAction?.action === 'print' ? (
+        <InvoiceDialog orderId={rowAction.order.id} viewer={viewer} open autoPrint onOpenChange={(open) => { if (!open) closeAction() }} />
       ) : null}
     </div>
     <Toast open={toast !== null} onOpenChange={(open) => !open && setToast(null)}>

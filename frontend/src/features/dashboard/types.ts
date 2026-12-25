@@ -5,10 +5,12 @@ import type { DateKey } from './utils/dates'
  * HỢP ĐỒNG DỮ LIỆU DASHBOARD (frontend). Backend CHƯA có API dashboard/order/report nên đây là đề xuất để
  * thống nhất sau, KHÔNG phải hợp đồng đã có: dữ liệu hiện chỉ đến từ mock adapter và được đánh dấu mô phỏng.
  * Mọi số tiền là VND nguyên (BR-21) và do nguồn dữ liệu tính; giao diện chỉ hiển thị, không tự cộng/suy ra.
+ *
+ * Chỉ có MỘT dashboard (quản lý) dùng chung cho ADMIN và MANAGER. Không còn bản riêng theo vai trò: người giao hàng
+ * không có tài khoản nên không có dashboard của người giao.
  */
 
 export type DashboardPeriod = 'day' | 'week' | 'month'
-export type DashboardView = 'management' | 'staff' | 'shipper'
 
 export interface DashboardMeta {
   /** `true`: số liệu mô phỏng (mock), không phải số liệu cửa hàng. */
@@ -27,7 +29,7 @@ export interface TrendValue {
 
 export interface RevenueBucket {
   label: string
-  /** Doanh thu kỳ này (chỉ đơn HOAN_THANH, KHÔNG gồm tiền cọc vỏ; BR-17, BR-05b). */
+  /** Doanh thu kỳ này (tiền hàng của đơn HOAN_THANH, không gồm tiền vỏ; BR-17). */
   amount: number
   /** Doanh thu cùng vị trí ở kỳ trước. */
   previousAmount: number
@@ -53,6 +55,7 @@ export interface DueDebtItem {
   customerName: string
   /** Hạn thanh toán (`yyyy-MM-dd`, giờ Việt Nam). */
   dueDate: DateKey
+  /** Tổng nợ của khách có cùng hạn này (VND). */
   amount: number
 }
 
@@ -69,31 +72,28 @@ export interface RecentOrderItem {
   code: string
   customerName: string
   createdAt: string
-  status: Extract<StatusCode, 'MOI' | 'HOAN_THANH' | 'HUY'>
-  /** Tổng tiền trên hóa đơn (gồm cọc vỏ nếu có), KHÔNG phải doanh thu. */
+  status: Extract<StatusCode, 'NHAP' | 'HOAN_THANH' | 'HUY'>
+  /** Tổng khách phải trả trên đơn (gồm tiền vỏ nếu có), KHÔNG phải doanh thu. */
   totalAmount: number
 }
 
-export interface TodayCustomerItem {
-  customerId: string
-  customerName: string
-  group: Extract<StatusCode, 'LE' | 'QUAN'>
-  orderCount: number
-  lastOrderAt: string
-}
-
 export interface DebtSummary {
+  /** Số khách có nợ đã quá hạn hoặc sắp đến hạn. */
   customerCount: number
+  /** Số khách trong đó đã quá hạn. */
   overdueCount: number
   totalAmount: number
 }
 
 export interface ManagementDashboard {
-  view: 'management'
   meta: DashboardMeta
   /** Doanh thu hôm nay so với hôm qua CÙNG GIỜ (không so nửa ngày với cả ngày). */
   todayRevenue: TrendValue
-  todayOrders: { total: number; delivery: number; counter: number }
+  /**
+   * Đơn tạo hôm nay, không gồm đơn hủy. `total` = `completed` + `draft`; chỉ `completed` là đơn hoàn thành.
+   * `delivery` + `counter` = `total` (giao tận nơi / tại cửa hàng).
+   */
+  todayOrders: { total: number; completed: number; draft: number; delivery: number; counter: number }
   stock: { fullCylinders: number; emptyShells: number; belowMinimumCount: number }
   debts: DebtSummary
   /** Chỉ có các kỳ mà nguồn dữ liệu cung cấp; bộ lọc chỉ bật kỳ có số liệu. */
@@ -102,45 +102,4 @@ export interface ManagementDashboard {
   dueDebts: DueDebtItem[]
   borrowedShells: BorrowedShellItem[]
   recentOrders: RecentOrderItem[]
-}
-
-/** STAFF: thao tác nhanh, KHÔNG có doanh thu/biểu đồ/báo cáo quản lý. */
-export interface StaffDashboard {
-  view: 'staff'
-  meta: DashboardMeta
-  todayOrderCount: number
-  todayCustomers: TodayCustomerItem[]
-  debts: DebtSummary
-  borrowedShellTotal: number
-  dueDebts: DueDebtItem[]
-  borrowedShells: BorrowedShellItem[]
-  recentOrders: RecentOrderItem[]
-}
-
-export interface ShipperOrderItem {
-  orderId: string
-  code: string
-  customerName: string
-  createdAt: string
-  status: Extract<StatusCode, 'MOI' | 'HOAN_THANH' | 'HUY'>
-  /** Tiền shipper đã thu trên đơn này (gồm cọc vỏ nếu có). */
-  collectedAmount: number
-  shellsReturned: number
-}
-
-/** SHIPPER: CHỈ dữ liệu của chính người dùng (UC-25, BR-16). */
-export interface ShipperDashboard {
-  view: 'shipper'
-  meta: DashboardMeta
-  deliveredCount: number
-  /** Tổng tiền mặt đã thu trên các đơn đã giao (gồm cọc vỏ nếu có): KHÔNG phải doanh thu. */
-  collectedAmount: number
-  shellsReturned: number
-  orders: ShipperOrderItem[]
-}
-
-export type DashboardData = ManagementDashboard | StaffDashboard | ShipperDashboard
-
-export interface DashboardRequest {
-  view: DashboardView
 }

@@ -4,7 +4,6 @@ import type { FieldErrors } from '../../../shared/api/types'
 import { LoadErrorNotice, LoadingBlock } from '../../../shared/components/AsyncState'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { FormField } from '../../../shared/components/FormField'
-import { InlineNotice } from '../../../shared/components/InlineNotice'
 import { NumberInput } from '../../../shared/components/NumberInput'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
 import { MAX_DEBT_CYCLE_DAYS } from '../constants'
@@ -104,28 +103,23 @@ function ParametersForm({ initial, onDirtyChange }: { initial: SystemParameters;
   return (
     <div>
       <div className="space-y-6">
-        <InlineNotice variant="info">
-          Thay đổi thông số <strong>không làm đổi dữ liệu đã phát sinh</strong> (đơn, hóa đơn, nợ đã ghi); chỉ áp dụng cho giao dịch từ lúc lưu trở đi (BR-28).
-          Hạn mức nợ và kỳ thu nợ riêng của từng khách chỉnh ở trang Khách hàng.
-        </InlineNotice>
-
         <ShellPricingSection value={draft.shellPricing} errors={errors} onSaleChange={editSalePrice} onBuybackChange={editBuybackPrice} />
 
-        <SettingsSection title="Công nợ" description="Giá trị mặc định cho khách mới; từng khách có thể được thiết lập riêng.">
+        <SettingsSection title="Công nợ">
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="param-debt-limit" label="Hạn mức nợ mặc định" required helper="Đơn làm tổng nợ vượt hạn mức sẽ bị chặn, trừ khi ADMIN/MANAGER duyệt." error={errors.defaultDebtLimit} className="sm:col-span-2">
+            <FormField id="param-debt-limit" label="Hạn mức nợ mặc định" required error={errors.defaultDebtLimit} className="sm:col-span-2">
               {(control) => <NumberInput {...control} value={draft.defaultDebtLimit} suffix="đ" onChange={(value) => edit({ defaultDebtLimit: value }, 'defaultDebtLimit')} />}
             </FormField>
             <FormField id="param-debt-cycle" label="Kỳ thu nợ mặc định" required helper={`Tối đa ${MAX_DEBT_CYCLE_DAYS} ngày (áp dụng cho khách lẻ).`} error={errors.defaultDebtCycleDays}>
               {(control) => <NumberInput {...control} value={draft.defaultDebtCycleDays} suffix="ngày" maxDigits={3} onChange={(value) => edit({ defaultDebtCycleDays: value }, 'defaultDebtCycleDays')} />}
             </FormField>
-            <FormField id="param-debt-reminder" label="Báo trước khi đến hạn" required helper="Số ngày báo nợ trước hạn trên chuông thông báo. Nhập 0 để chỉ báo khi đến hạn." error={errors.debtReminderDays}>
+            <FormField id="param-debt-reminder" label="Báo trước khi đến hạn" required helper="Nhập 0 để chỉ báo khi đến hạn." error={errors.debtReminderDays}>
               {(control) => <NumberInput {...control} value={draft.debtReminderDays} suffix="ngày" maxDigits={3} onChange={(value) => edit({ debtReminderDays: value }, 'debtReminderDays')} />}
             </FormField>
           </div>
         </SettingsSection>
 
-        <SettingsSection title="Kho" description="Mức tồn tối thiểu mặc định theo loại hàng. Mặt hàng dưới mức này được cảnh báo để gợi ý nhập hàng.">
+        <SettingsSection title="Kho">
           <div className="grid gap-4 sm:grid-cols-2">
             {draft.minStockByCategory.map((rule) => (
               <FormField key={rule.categoryId} id={`param-min-${rule.categoryId}`} label={`Tồn tối thiểu · ${rule.categoryName}`} required error={errors[`minStock:${rule.categoryId}`]}>
@@ -157,7 +151,6 @@ function ParametersForm({ initial, onDirtyChange }: { initial: SystemParameters;
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted-foreground">Mỗi thay đổi được máy chủ ghi nhật ký gồm giá trị cũ, giá trị mới và người đổi (BR-27).</p>
       </ConfirmDialog>
     </div>
   )

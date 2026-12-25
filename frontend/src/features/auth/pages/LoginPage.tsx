@@ -3,15 +3,13 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { getErrorMessage, getFieldErrors } from '../../../shared/api/errors'
 import { LoadingScreen } from '../../../shared/components/StatusPages'
-import { env } from '../../../shared/config/env'
 import { Alert, Button, Input, Label } from '../../../shared/ui'
 import { getPostLoginTarget } from '../authRouting'
 import { AuthScreen } from '../components/AuthScreen'
 import { PasswordField } from '../components/PasswordField'
-import { DEMO_LOGINS } from '../mocks/authMock'
 import { useAuth } from '../useAuth'
 
-/** WF-01 · Đăng nhập (UC-01). */
+/** WF-01 · Đăng nhập. */
 export function LoginPage() {
   const { status, user, login } = useAuth()
   const location = useLocation()
@@ -82,18 +80,6 @@ export function LoginPage() {
           Đăng nhập
         </Button>
       </form>
-      {env.useMock ? (
-        <section className="rounded-lg border bg-muted p-3 text-xs text-muted-foreground">
-          <p className="font-semibold">Chế độ demo (dữ liệu giả lập)</p>
-          <ul className="mt-1 space-y-0.5">
-            {DEMO_LOGINS.map((demo) => (
-              <li key={demo.username}>
-                <code>{demo.username}</code> / <code>{demo.password}</code> · {demo.note}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </AuthScreen>
   )
 }

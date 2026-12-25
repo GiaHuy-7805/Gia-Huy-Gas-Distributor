@@ -5,13 +5,12 @@ import { getErrorMessage, getFieldErrors } from '../../../shared/api/errors'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
 import { useToastHost } from '../../../shared/hooks/useToastHost'
-import { Alert, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
+import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
 import { getVietnamDateKey } from '../../../shared/utils/format'
 import { DeleteProductDialog } from '../components/DeleteProductDialog'
 import { PriceHistoryCard } from '../components/PriceHistoryCard'
 import { ProductForm } from '../components/ProductForm'
 import { ProductStatusDialog } from '../components/ProductStatusDialog'
-import { ProductsDemoBanner } from '../components/ProductsDemoBanner'
 import { StockInfoCard } from '../components/StockInfoCard'
 import { UnsavedChangesDialog } from '../components/UnsavedChangesDialog'
 import { useProductCapabilities } from '../hooks/useProductCapabilities'
@@ -27,7 +26,7 @@ const focusFirstInvalid = () => {
   })
 }
 
-/** WF-07 · Chi tiết / sửa sản phẩm (UC-04). Route: /products/:productId. */
+/** WF-07 · Chi tiết / sửa sản phẩm. Route: /products/:productId. */
 export function ProductDetailPage() {
   const { productId = '' } = useParams()
   const capabilities = useProductCapabilities()
@@ -42,7 +41,6 @@ export function ProductDetailPage() {
           <Link to={ROUTE_PATHS.products}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Danh sách sản phẩm</Link>
         </Button>
       </div>
-      <ProductsDemoBanner />
       {!capabilities.canView ? (
         <Alert variant="destructive" title="Bạn không có quyền xem sản phẩm">
           <p>Vai trò hiện tại không được truy cập danh mục sản phẩm.</p>
@@ -190,13 +188,10 @@ function ProductDetailView({ initial, catalog, capabilities }: { initial: Produc
             <Card className="border-destructive/40">
               <CardHeader className="pb-3">
                 <CardTitle className="text-destructive">Vùng nguy hiểm</CardTitle>
-                <CardDescription>Ưu tiên “Ngừng kinh doanh” để giữ lịch sử. Xóa chỉ dành cho sản phẩm tạo nhầm.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {product.hasTransactions ? (
-                  <Alert variant="info" title="Không thể xóa sản phẩm đã có giao dịch">
-                    Sản phẩm đã xuất hiện trong đơn hàng hoặc kho; xóa sẽ làm mất lịch sử. Hãy dùng “Ngừng kinh doanh”.
-                  </Alert>
+                  <p className="text-sm text-muted-foreground">Đã có giao dịch nên không xóa được.</p>
                 ) : null}
                 <Button type="button" variant="destructive" disabled={!mayDelete} onClick={() => setDeleteOpen(true)}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" /> Xóa sản phẩm

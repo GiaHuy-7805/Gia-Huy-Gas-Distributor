@@ -1,5 +1,5 @@
 import { formatQuantity, formatVnd } from '../../../shared/utils/format'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
+import { Card, CardContent, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
 import { BUYBACK_CONDITION_LABELS, SHELL_SIZE_LABELS } from '../lib/shellPricing'
 import type { OrderDetail } from '../types'
 
@@ -22,7 +22,6 @@ export function OrderLinesCard({ order }: { order: OrderDetail }) {
     <Card>
       <CardHeader>
         <CardTitle>Hàng hóa</CardTitle>
-        <CardDescription>Đơn giá là giá đã chụp lúc tạo đơn; đổi bảng giá sau này không làm đổi đơn này.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 p-0">
         <Table className="min-w-[640px]">
@@ -60,7 +59,7 @@ export function OrderLinesCard({ order }: { order: OrderDetail }) {
           {order.shellAdjustments.map((item) => (
             <TotalRow
               key={item.id}
-              label={item.kind === 'BO_TIEN_VO' ? 'Bỏ tiền vỏ (khách đã có vỏ)' : `Thu vỏ mới${item.condition ? ` · ${BUYBACK_CONDITION_LABELS[item.condition].toLowerCase()}` : ''}`}
+              label={item.kind === 'BO_TIEN_VO' ? 'Bỏ tiền vỏ (khách đã có vỏ)' : item.kind === 'THEM_TIEN_VO' ? 'Thêm tiền vỏ khách mua' : `Thu vỏ mới${item.condition ? ` · ${BUYBACK_CONDITION_LABELS[item.condition].toLowerCase()}` : ''}`}
               value={`−${formatVnd(-item.amount)}`}
             />
           ))}

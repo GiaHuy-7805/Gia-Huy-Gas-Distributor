@@ -13,7 +13,7 @@ const CLIENT_MESSAGES: Record<string, string> = {
 export function getErrorMessage(error: unknown, fallback: string = FALLBACK_MESSAGE): string {
   if (error instanceof ApiError) {
     return error.code === CLIENT_ERROR_CODES.notImplemented
-      ? `${CLIENT_MESSAGES[error.code]} (${error.message})`
+      ? CLIENT_MESSAGES[error.code]
       : (CLIENT_MESSAGES[error.code] ?? (error.message || fallback))
   }
   return fallback

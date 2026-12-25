@@ -1,37 +1,36 @@
-import { Lock } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { EmptyState } from '../../../shared/components/StateBlocks'
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
+import { Badge, Card, CardContent, CardHeader, CardTitle, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
 import { formatDate, formatDateTime, formatVnd } from '../../../shared/utils/format'
 import { todayIsoDate } from '../../../shared/utils/date'
 import { isOverdue } from '../rules'
-import type { CustomerDetail, DepositItem, ShellDebtItem } from '../types'
+import type { CustomerDetail, CustomerOrderShellStatus, DepositItem } from '../types'
 
 const DELIVERY_LABELS = { TAI_CUA_HANG: 'Tại cửa hàng', GIAO_TAN_NOI: 'Giao tận nơi' } as const
 
-function Section({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+function OrderShellBadge({ status }: { status: CustomerOrderShellStatus | null }) {
+  if (status === null) return <span className="text-muted-foreground">—</span>
+  // MUA_VO = giữ tiền vỏ (mặc định sau khi xác nhận), chưa có mã riêng trong StatusBadge.
+  if (status === 'MUA_VO') return <Badge variant="secondary">Giữ tiền vỏ</Badge>
+  return <StatusBadge status={status} />
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent className="px-0 pb-0">{children}</CardContent>
     </Card>
   )
 }
 
-/** Lịch sử mua hàng. Chỉ đọc: đơn giá là snapshot lúc tạo đơn (BR-09), không có thao tác sửa giá. */
+/** Lịch sử mua hàng. Chỉ đọc: đơn giá là snapshot lúc tạo đơn, không có thao tác sửa giá. */
 export function OrdersTab({ customer }: { customer: CustomerDetail }) {
   return (
     <Section
       title="Lịch sử mua hàng"
-      description={
-        <span className="inline-flex items-start gap-1.5">
-          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Đơn giá trên mỗi đơn là giá đã chụp lại lúc tạo đơn (BR-09); đổi bảng giá hay giá thỏa thuận sau này không làm đổi đơn cũ. Hóa đơn đã phát hành không sửa (BR-20).
-        </span>
-      }
     >
       {customer.orders.length === 0 ? (
         <EmptyState title="Chưa có đơn hàng" description="Đơn của khách sẽ xuất hiện ở đây sau khi lập đơn." />
@@ -42,7 +41,7 @@ export function OrdersTab({ customer }: { customer: CustomerDetail }) {
               <TableHead>Đơn</TableHead>
               <TableHead>Hàng (đơn giá đã chụp)</TableHead>
               <TableHead>Vỏ</TableHead>
-              <TableHead className="text-right">Cọc vỏ</TableHead>
+              <TableHead className="text-right">Tiền vỏ</TableHead>
               <TableHead className="text-right">Tổng</TableHead>
               <TableHead className="text-right">Đã trả</TableHead>
               <TableHead className="text-right">Còn nợ</TableHead>
@@ -66,15 +65,15 @@ export function OrdersTab({ customer }: { customer: CustomerDetail }) {
                     ))}
                   </ul>
                 </TableCell>
-                <TableCell className="align-top">{order.shellCase ? <StatusBadge status={order.shellCase} showDescription /> : <span className="text-muted-foreground">—</span>}</TableCell>
+                <TableCell className="align-top"><OrderShellBadge status={order.shellStatus} /></TableCell>
                 <TableCell className="whitespace-nowrap text-right align-top tabular-nums">
-                  {order.deposit > 0 ? (
-                    <>
-                      {formatVnd(order.deposit)}
-                      <p className="text-xs text-muted-foreground">phải hoàn, không phải doanh thu</p>
-                    </>
-                  ) : (
+                  {order.shellStatus === null ? (
                     <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <>
+                      {formatVnd(order.shellAmount)}
+                      <p className="text-xs text-muted-foreground">Tiền vỏ (nếu có)</p>
+                    </>
                   )}
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-right align-top font-semibold tabular-nums">{formatVnd(order.total)}</TableCell>
@@ -92,13 +91,8 @@ export function OrdersTab({ customer }: { customer: CustomerDetail }) {
 
 export function DebtsTab({ customer }: { customer: CustomerDetail }) {
   const today = todayIsoDate()
-  const periodNote =
-    customer.group === 'LE'
-      ? `Khách LE: thu nợ theo kỳ${customer.credit.collectionPeriodDays ? ` (${customer.credit.collectionPeriodDays} ngày)` : ''}; các đơn nợ trong kỳ được gộp (BR-11).`
-      : `Khách QUAN: thu nợ theo từng đơn${customer.credit.paymentDueDays ? `, hạn ${customer.credit.paymentDueDays} ngày/đơn` : ''} (BR-12).`
-
   return (
-    <Section title="Công nợ" description={periodNote}>
+    <Section title="Công nợ">
       {customer.debts.length === 0 ? (
         <EmptyState title="Không có công nợ" description={customer.credit.allowCredit ? 'Khách đang không nợ khoản nào.' : 'Khách này không được ghi nợ.'} />
       ) : (
@@ -108,7 +102,7 @@ export function DebtsTab({ customer }: { customer: CustomerDetail }) {
               <TableHead>{customer.group === 'LE' ? 'Kỳ / đơn' : 'Đơn'}</TableHead>
               <TableHead>Ngày đơn</TableHead>
               <TableHead>Hạn thanh toán</TableHead>
-              <TableHead className="text-right">Phát sinh</TableHead>
+              <TableHead className="text-right">Tổng đơn</TableHead>
               <TableHead className="text-right">Đã trả</TableHead>
               <TableHead className="text-right">Còn nợ</TableHead>
               <TableHead>Tình trạng</TableHead>
@@ -119,7 +113,10 @@ export function DebtsTab({ customer }: { customer: CustomerDetail }) {
               const late = item.remaining > 0 && isOverdue(item.dueDate, today)
               return (
                 <TableRow key={item.id}>
-                  <TableCell className="font-mono text-xs">{item.orderCode}</TableCell>
+                  <TableCell>
+                    <p className="text-sm font-semibold">{item.label}</p>
+                    <p className="font-mono text-xs text-muted-foreground">{item.orderCode}</p>
+                  </TableCell>
                   <TableCell className="whitespace-nowrap">{formatDate(item.orderDate)}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatDate(item.dueDate)}</TableCell>
                   <TableCell className="whitespace-nowrap text-right tabular-nums">{formatVnd(item.amount)}</TableCell>
@@ -140,7 +137,7 @@ export function DebtsTab({ customer }: { customer: CustomerDetail }) {
 
 export function PaymentsTab({ customer }: { customer: CustomerDetail }) {
   return (
-    <Section title="Lịch sử thanh toán" description="Mỗi khoản thanh toán gắn với một đơn hoặc kỳ thu nợ; được phép trả một phần (BR-13). Thu nợ thực hiện ở module Công nợ.">
+    <Section title="Lịch sử thanh toán">
       {customer.payments.length === 0 ? (
         <EmptyState title="Chưa có thanh toán" />
       ) : (
@@ -171,12 +168,6 @@ export function PaymentsTab({ customer }: { customer: CustomerDetail }) {
   )
 }
 
-function ShellDebtStatus({ item }: { item: ShellDebtItem }) {
-  if (item.status === 'CHUA_THU_HOI' || item.status === 'DA_THU_HOI') return <StatusBadge status={item.status} />
-  // Trạng thái do ADMIN thêm trong danh mục (ví dụ MAT_VO, QUY_DOI_TIEN): hiển thị nguyên mã.
-  return <Badge variant="secondary">{item.status}</Badge>
-}
-
 function DepositStatus({ item }: { item: DepositItem }) {
   return <StatusBadge status={item.status} />
 }
@@ -184,7 +175,7 @@ function DepositStatus({ item }: { item: DepositItem }) {
 export function ShellsTab({ customer }: { customer: CustomerDetail }) {
   return (
     <div className="space-y-4">
-      <Section title="Vỏ đang mượn" description="Mỗi khoản nợ vỏ có trạng thái và ngày mượn. Thu hồi vỏ thực hiện ở module Vỏ bình.">
+      <Section title="Vỏ đang mượn">
         {customer.shellDebts.length === 0 ? (
           <EmptyState title="Không có nợ vỏ" description="Khách không mượn vỏ nào." />
         ) : (
@@ -193,10 +184,10 @@ export function ShellsTab({ customer }: { customer: CustomerDetail }) {
               <TableRow>
                 <TableHead>Đơn</TableHead>
                 <TableHead>Loại</TableHead>
-                <TableHead className="text-right">Số vỏ</TableHead>
+                <TableHead className="text-right">Đã mượn</TableHead>
+                <TableHead className="text-right">Đã trả</TableHead>
+                <TableHead className="text-right">Còn nợ</TableHead>
                 <TableHead>Mượn từ ngày</TableHead>
-                <TableHead>Trạng thái</TableHead>
-                <TableHead>Ngày thu hồi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -204,10 +195,10 @@ export function ShellsTab({ customer }: { customer: CustomerDetail }) {
                 <TableRow key={item.id}>
                   <TableCell className="font-mono text-xs">{item.orderCode}</TableCell>
                   <TableCell>{item.productName}</TableCell>
-                  <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
+                  <TableCell className="text-right tabular-nums">{item.borrowedQuantity}</TableCell>
+                  <TableCell className="text-right tabular-nums">{item.returnedQuantity}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{item.outstandingQuantity}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatDate(item.since)}</TableCell>
-                  <TableCell><ShellDebtStatus item={item} /></TableCell>
-                  <TableCell className="whitespace-nowrap">{formatDate(item.recoveredAt)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -215,9 +206,9 @@ export function ShellsTab({ customer }: { customer: CustomerDetail }) {
         )}
       </Section>
 
-      <Section title="Cọc vỏ" description="Cọc là khoản phải hoàn cho khách, không tính vào doanh thu (BR-05b). Chỉ ADMIN, MANAGER duyệt hoàn cọc ở module Vỏ bình.">
+      <Section title="Cọc vỏ (dữ liệu cũ)">
         {customer.deposits.length === 0 ? (
-          <EmptyState title="Không có cọc vỏ" />
+          <EmptyState title="Không có cọc vỏ ở đây" description="Cọc vỏ cũ của khách (nếu có) xem ở trang Vỏ bình." />
         ) : (
           <Table>
             <TableHeader>

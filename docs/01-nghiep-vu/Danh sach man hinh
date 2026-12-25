@@ -1,5 +1,8 @@
 # Wireframe – Danh sách màn hình
 
+> [!NOTE]
+> **Tài liệu lưu trữ giai đoạn v1**: Bảng màn hình dưới đây thuộc thiết kế ban đầu (4 vai trò `ADMIN/MANAGER/STAFF/SHIPPER`, tách riêng Giao hàng / Vỏ bình / Công nợ / Hóa đơn). Thiết kế **hiện hành (Workflow v2)** chỉ còn 2 vai trò `ADMIN`/`MANAGER`, đã gộp Giao hàng & Hóa đơn vào **Đơn hàng**, gộp Công nợ & Vỏ bình vào **Khách hàng** — xem nguồn chuẩn tại `docs/01-nghiep-vu/Business rules`, `docs/01-nghiep-vu/Phan quyen` và `frontend/src/app/routes.ts`.
+
 Các wireframe đã vẽ: `WF-01-dang-nhap.png`, `WF-02-khung-chinh.png`, `WF-03-trang-chu.png`, `WF-04-cai-dat.png` (nguồn: `wireframe.html`).
 
 ## 1. Menu theo vai trò (dùng cho khung chính WF-02)

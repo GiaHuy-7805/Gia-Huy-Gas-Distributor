@@ -3,21 +3,17 @@ import type { CustomerGroup, CustomerRef, StaffRef } from '../../shared/types/di
 export type { CustomerGroup, CustomerRef, StaffRef }
 
 /**
- * Kiểu dữ liệu của luồng Tạo đơn. Nguồn nghiệp vụ: docs/01-nghiep-vu/Business rules (BR-02…BR-21).
+ * Kiểu dữ liệu của module Đơn hàng. Nguồn nghiệp vụ: `01_BUSINESS_RULES_LOCKED.md` (quy trình đã chốt).
  *
  * LƯU Ý: backend CHƯA có API đơn hàng. Các interface dưới đây là HỢP ĐỒNG ĐỀ XUẤT phía frontend,
  * cần đối chiếu với backend khi API xuất hiện. Số tiền là VND số nguyên.
+ *
+ * Quy trình mới: tạo đơn NHÁP (chỉ gas + tiền vỏ bán tính sẵn) → quản lý xác nhận vỏ và tiền (hai việc độc lập)
+ * ở Danh sách đơn → hoàn thành, hóa đơn tạm tính thành hóa đơn chính thức. Không còn tình huống vỏ V1–V4.
  */
-
-/** Tình huống vỏ khi bán sản phẩm có vỏ (BR-05, BR-05b). */
-export type ContainerSituation = 'V1' | 'V2' | 'V3' | 'V4'
-
-/** Tình trạng vỏ khách mang đến — chỉ áp dụng cho V4 (BR-05: `tinh_trang_vo`). */
-export type CustomerContainerCondition = 'USABLE' | 'DEFECTIVE' | 'NOT_BROUGHT'
 
 /**
  * Loại hàng theo BR-01. Quy ước kích cỡ: GAS_LON = bình 45kg (lớn), GAS_NHO = bình 12kg (nhỏ).
- * (Trước đây mock gọi 12kg là "Gas lớn"; đã đảo lại cho đúng.)
  */
 export type ProductCategory = 'GAS_LON' | 'GAS_NHO' | 'GAO' | 'NUOC'
 
@@ -42,17 +38,22 @@ export interface Customer {
   phone: string
   address?: string
   group: CustomerGroup
-  /** Khách chưa có lịch sử mua/vỏ: gợi ý V3/V4 thay cho V1/V2. */
+  /** Khách chưa có lịch sử mua. Chỉ để hiển thị; không còn quyết định cách tính vỏ. */
   isNew: boolean
-  /** `cho_phep_no` */
+  /** Thông tin tham khảo. Tạo đơn nháp KHÔNG kiểm tra hạn mức nợ và không phát sinh công nợ. */
   allowCredit: boolean
-  /** `han_muc_no` (VND). */
   creditLimit: number
+  /** Chế độ nợ (TUNG_DON mặc định hoặc THEO_KY do ADMIN bật cho LE/QUAN). */
+  debtMode?: 'TUNG_DON' | 'THEO_KY'
+  /** Ngưỡng số đơn nợ đồng thời (bắt đầu từ 1, +1 sau mỗi 2 lần trả đủ đúng hạn liên tiếp). */
+  concurrentDebtThreshold?: number
+  /** Số lần trả đủ, đúng hạn liên tiếp hiện tại. */
+  consecutiveFullOntimePayments?: number
   /** Tổng nợ hiện tại (VND). */
   currentDebt: number
-  /** Số vỏ đang mượn (V2 chưa thu hồi). */
+  /** Số vỏ đang mượn. */
   borrowedContainers: number
-  /** Tiền cọc vỏ đang giữ cho khách (VND), khoản phải hoàn. */
+  /** Tiền cọc vỏ cũ đang giữ (dữ liệu cũ, chỉ xem). Đơn mới không tạo cọc. */
   depositHeld: number
   /** LE: `ky_thu_no_ngay` (tối đa 30). */
   debtPeriodDays?: number
@@ -78,47 +79,52 @@ export interface Product {
   stockEmpty: number | null
 }
 
-export interface PaymentMethod {
-  code: string
-  label: string
+/* ------------------------------------------------------------------ */
+/* Người giao hàng: danh sách tên, KHÔNG phải tài khoản/vai trò.        */
+/* ------------------------------------------------------------------ */
+
+export const DELIVERY_PERSON_STATUSES = ['DANG_LAM', 'DA_NGHI'] as const
+export type DeliveryPersonStatus = (typeof DELIVERY_PERSON_STATUSES)[number]
+
+/**
+ * Một người giao hàng trong danh sách của cửa hàng. Không có username, mật khẩu, vai trò, quyền hay phiên đăng nhập:
+ * người giao mang đơn đi giao rồi báo lại, ADMIN/MANAGER nhập xác nhận vào hệ thống.
+ */
+export interface DeliveryPerson {
+  id: string
+  fullName: string
+  status: DeliveryPersonStatus
+  phone?: string
 }
 
-export interface Shipper {
+/** Ảnh chụp người giao lưu trên đơn: lịch sử đơn vẫn giữ tên kể cả khi người đó ngừng hoạt động. */
+export interface DeliveryPersonRef {
   id: string
   fullName: string
 }
 
-/** Cấu hình lấy từ danh mục hệ thống (BR-27), không cứng trong giao diện. */
-export interface OrderConfig {
-  paymentMethods: readonly PaymentMethod[]
-  /** Tiền cọc vỏ theo loại bình (BR-05b). Loại không có khóa = không có cọc. */
-  containerDepositByCategory: Partial<Record<ProductCategory, number>>
-  /** Bảng giá vỏ theo quy trình mới (8 ô, chỉnh ở Cài đặt). Thay dần `containerDepositByCategory`. */
-  shellPricing: ShellPricing
+export interface DeliveryPersonInput {
+  fullName: string
+  phone?: string
 }
 
-/** Một dòng đang soạn trong giao diện. */
+/** Cấu hình lấy từ Cài đặt, không cứng trong giao diện. */
+export interface OrderConfig {
+  shellPricing: ShellPricing
+  /** Hạn mức nợ chung (VND), mặc định 1.000.000đ. */
+  defaultDebtLimit?: number
+  /** Số ngày nhắc nợ trước hạn, mặc định 3 ngày. */
+  debtReminderDays?: number
+}
+
+/** Một dòng đang soạn trong giao diện (dữ liệu form, chưa lưu). */
 export interface DraftLine {
   /** Khóa cục bộ cho React, không gửi lên backend. */
   key: string
   product: Product
   quantity: number
-  /** Chỉ dùng khi `product.hasContainer`. */
-  situation: ContainerSituation | null
-  /** Chỉ dùng khi situation = V4. */
-  customerContainer: CustomerContainerCondition
-  note: string
-}
-
-export type PaymentInput =
-  | { mode: 'FULL' }
-  | { mode: 'CUSTOM'; amount: number }
-
-export interface CreditApproval {
-  /** Tổng nợ sau đơn tại thời điểm duyệt; đổi đơn làm nợ tăng thêm thì phải duyệt lại. */
-  approvedDebtAfter: number
-  approverRole: 'ADMIN' | 'MANAGER'
-  note: string
+  /** Ô "Vỏ kèm theo": số vỏ bán kèm dòng gas. */
+  shellCount?: number
 }
 
 /* ------------------------------------------------------------------ */
@@ -136,65 +142,31 @@ export interface AppliedPrice {
   negotiatedSkipped?: 'EXPIRED' | 'NOT_STARTED'
 }
 
-export interface SituationEffect {
-  /** Số vỏ rỗng khách giao lại cửa hàng, nhập vào kho vỏ rỗng. */
-  emptiesReceived: number
-  /** Thay đổi số vỏ khách đang mượn (V2: +). */
-  containerDebtDelta: number
-  /** Tiền cọc thu thêm (V3), phải hoàn — không phải doanh thu. */
-  deposit: number
-}
-
 export interface LinePreview {
   key: string
   price: AppliedPrice
   goodsTotal: number
-  effect: SituationEffect
-  /** Số bình đầy xuất kho của dòng này. */
+  /** Kích cỡ vỏ; `null` với hàng không có vỏ. */
+  shellSize: ShellSize | null
+  /** Tiền vỏ cộng sẵn = số lượng × giá vỏ bán theo cỡ. 0 với hàng không có vỏ. */
+  shellCharge: number
+  /** Số bình đầy sẽ xuất kho khi hoàn thành đơn. */
   stockOut: number
 }
 
 export interface OrderPreview {
   lines: readonly LinePreview[]
-  /** Tiền hàng — là doanh thu. */
+  /** Tiền hàng (gas và hàng khác). */
   goodsTotal: number
-  /** Tổng cọc vỏ — khoản phải hoàn, KHÔNG phải doanh thu. */
-  depositTotal: number
-  /** Khách phải trả = tiền hàng + cọc. */
+  /** Tổng tiền vỏ cộng sẵn, ghi chú "Tiền vỏ (nếu có)" trên hóa đơn. */
+  shellChargeTotal: number
+  /** Số vỏ có trong đơn. */
+  shellQuantity: number
+  /** Tổng tạm tính = tiền hàng + tiền vỏ cộng sẵn. */
   grandTotal: number
-  paid: number
-  /** Còn nợ = khách phải trả − đã thu. */
-  debt: number
-  emptiesReceived: number
-  containerDebtDelta: number
 }
 
-export type CreditStatus = 'NONE' | 'OK' | 'NOT_ALLOWED' | 'EXCEEDED'
-
-export interface CreditEvaluation {
-  status: CreditStatus
-  /** Công nợ phát sinh thêm từ đơn này. */
-  newDebt: number
-  debtAfter: number
-  limit: number
-  /** Phần vượt hạn mức (0 nếu không vượt). */
-  exceededBy: number
-  /** Số tiền thu tối thiểu để không vượt hạn mức; `null` nếu có thu đủ cũng vẫn vượt. */
-  minPaymentToFit: number | null
-}
-
-export type IssueCode =
-  | 'NO_CUSTOMER'
-  | 'NO_LINES'
-  | 'INVALID_QUANTITY'
-  | 'MISSING_SITUATION'
-  | 'INSUFFICIENT_STOCK'
-  | 'CONTAINER_NOT_ACCEPTED'
-  | 'MISSING_SHIPPER'
-  | 'OVERPAID'
-  | 'MISSING_PAYMENT_METHOD'
-  | 'CREDIT_NOT_ALLOWED'
-  | 'CREDIT_EXCEEDED'
+export type IssueCode = 'NO_CUSTOMER' | 'NO_LINES' | 'INVALID_QUANTITY' | 'INSUFFICIENT_STOCK'
 
 export interface OrderIssue {
   code: IssueCode
@@ -203,79 +175,35 @@ export interface OrderIssue {
   lineKey?: string
 }
 
-export interface OrderWarning {
-  code: 'SITUATION_MISMATCH' | 'ALREADY_BORROWING'
-  message: string
-  lineKey: string
-}
-
 /* ------------------------------------------------------------------ */
 /* Hợp đồng service (mock/live)                                       */
 /* ------------------------------------------------------------------ */
 
 /**
- * Yêu cầu tạo + hoàn thành đơn. KHÔNG gửi đơn giá hay thành tiền: backend tự áp giá (BR-08)
- * và tự tính tiền (BR-21), rồi chụp lại giá vào dòng đơn (BR-09).
+ * Yêu cầu tạo ĐƠN NHÁP. Chỉ gồm khách, hàng/số lượng, hình thức nhận hàng và ghi chú.
+ * KHÔNG có người giao (quản lý gán ở Danh sách đơn), KHÔNG có thanh toán, tình huống vỏ hay duyệt hạn mức.
+ * Cũng KHÔNG gửi đơn giá hay thành tiền: backend tự áp giá (BR-08) và chụp lại giá vào dòng đơn (BR-09).
  */
-export interface SubmitOrderRequest {
+export interface CreateDraftOrderRequest {
   customerId: string
   deliveryMode: DeliveryMode
-  /** Bắt buộc khi `deliveryMode = DELIVERY` (BR-16). */
-  shipperId: string | null
-  lines: readonly {
-    productId: string
-    quantity: number
-    containerSituation: ContainerSituation | null
-    /** Chỉ có nghĩa với V4. */
-    customerContainer: CustomerContainerCondition | null
-    note: string
-  }[]
-  /** Hình thức + số tiền thu ngay; để trống = ghi nợ toàn bộ. */
-  payment: { methodCode: string; amount: number } | null
-  /** Duyệt vượt hạn mức bởi ADMIN/MANAGER (BR-10). */
-  creditApproval: { approverRole: 'ADMIN' | 'MANAGER'; note: string } | null
-}
-
-export interface OrderInvoiceLine {
-  productName: string
-  productCode: string
-  quantity: number
-  unitPrice: number
-  priceSource: PriceSource
-  situation: ContainerSituation | null
-  goodsTotal: number
-  deposit: number
-}
-
-/** Kết quả đơn đã hoàn thành. */
-export interface SubmittedOrder {
-  orderCode: string
-  invoiceNumber: string
-  status: 'HOAN_THANH'
-  completedAt: string
-  customer: { code: string; name: string; phone: string; group: CustomerGroup }
-  sellerName: string
-  shipperName: string | null
-  deliveryMode: DeliveryMode
-  lines: readonly OrderInvoiceLine[]
-  goodsTotal: number
-  depositTotal: number
-  grandTotal: number
-  paid: number
-  debt: number
-  paymentMethodLabel: string | null
-  emptiesReceived: number
-  containerDebtDelta: number
-  /** `true` khi dữ liệu do mock tạo — hóa đơn không có giá trị thật. */
-  isDemo: boolean
+  /** `shellCount`: số "Vỏ kèm theo". Bỏ trống = tính vỏ cho mọi bình (hành vi cũ, chỉ dữ liệu mẫu/module khác còn dùng). */
+  lines: readonly { productId: string; quantity: number; shellCount?: number }[]
+  note: string
+  /** Bắt buộc khi giao tận nơi. */
+  shipperId?: string | null
 }
 
 /** Vòng đời đơn: nháp → hoàn thành, hoặc hủy. Đơn mới tạo luôn là nháp. */
 export const ORDER_STATUSES = ['NHAP', 'HOAN_THANH', 'HUY'] as const
 /** Thanh toán chỉ có tiền mặt; chuyển khoản làm sau. */
 export const PAYMENT_STATUSES = ['CHUA_THANH_TOAN', 'TRA_MOT_PHAN', 'DA_THANH_TOAN'] as const
-/** Trạng thái vỏ của đơn, quản lý xác nhận bằng nút "Vỏ" sau khi giao. */
-export const ORDER_SHELL_STATUSES = ['CHUA_XAC_NHAN', 'DA_THU', 'MUON_VO', 'THU_VO_MOI'] as const
+/**
+ * Trạng thái vỏ của đơn, quản lý xác nhận bằng nút "Vỏ" sau khi giao. Là bản TÓM TẮT theo thứ tự ưu tiên:
+ * có vỏ mượn → MUON_VO; không mượn nhưng có vỏ đổi → DA_THU; còn lại (giữ tiền vỏ, mặc định) → MUA_VO.
+ * Chi tiết số lượng từng loại nằm ở `OrderShellState.allocations`. Vỏ dư khách bán lại ghi riêng ở `buybacks`.
+ */
+export const ORDER_SHELL_STATUSES = ['CHUA_XAC_NHAN', 'MUA_VO', 'DA_THU', 'MUON_VO'] as const
 
 /* ------------------------------------------------------------------ */
 /* Tra cứu/quản lý đơn đã lập (danh sách, chi tiết, xác nhận, hủy).     */
@@ -305,10 +233,13 @@ export interface ShellPricing {
 export interface OrderLineShell {
   size: ShellSize
   chargePerUnit: number
+  /** Số vỏ bán kèm; bỏ trống = bằng số bình (dữ liệu cũ). */
+  soldQuantity?: number
 }
 
 export interface OrderLine {
   id: string
+  productId?: string
   productName: string
   categoryName: string
   quantity: number
@@ -320,13 +251,27 @@ export interface OrderLine {
   shell: OrderLineShell | null
 }
 
-/** Một lần thu vỏ mới: khách dư vỏ và bán lại cho đại lý. */
+/** Vỏ dư khách bán lại cho đại lý. Ghi riêng (tình trạng, số lượng), không phụ thuộc số bình đặt. */
 export interface ShellBuyback {
+  /** Phải là loại bình có trong đơn (đơn 12kg chỉ thu vỏ 12kg, 45kg chỉ thu vỏ 45kg). */
   size: ShellSize
   condition: ShellBuybackCondition
   quantity: number
   /** Giá thu mua mỗi vỏ, chụp lại lúc xác nhận. */
   unitPrice: number
+}
+
+/**
+ * Chia số bình đặt của MỘT loại bình: mua vỏ (giữ tiền vỏ) + đổi vỏ (bỏ tiền vỏ) + mượn vỏ (bỏ tiền vỏ, ghi nợ vỏ,
+ * chỉ khách quán) phải bằng đúng số bình loại đó trong đơn.
+ */
+export interface ShellAllocation {
+  /** Có khi xác nhận riêng từng dòng. */
+  lineId?: string
+  size: ShellSize
+  buy: number
+  exchange: number
+  borrow: number
 }
 
 /** Kết quả quản lý xác nhận vỏ cho cả đơn. `null` ở đơn không có hàng kèm vỏ. */
@@ -336,14 +281,18 @@ export interface OrderShellState {
   quantity: number
   confirmedAt: string | null
   confirmedBy: StaffRef | null
-  /** Chỉ có khi `THU_VO_MOI`. */
+  /** Chia số lượng theo từng loại bình trong đơn. Rỗng khi chưa xác nhận. */
+  allocations: readonly ShellAllocation[]
+  /** Số vỏ khách mượn (nợ vỏ, không nợ tiền vỏ). */
+  borrowedQuantity: number
+  /** Vỏ dư khách bán lại. Có thể có kèm bất kỳ trạng thái nào ở trên. */
   buybacks: readonly ShellBuyback[]
-  /** Số vỏ mượn đã thu lại (chỉ dùng với `MUON_VO`). */
+  /** Số vỏ mượn đã thu lại (chỉ dùng khi có vỏ mượn). */
   returnedQuantity?: number
   note?: string
 }
 
-export type ShellAdjustmentKind = 'BO_TIEN_VO' | 'TRU_THU_MUA_VO'
+export type ShellAdjustmentKind = 'BO_TIEN_VO' | 'TRU_THU_MUA_VO' | 'THEM_TIEN_VO'
 
 /**
  * Khoản điều chỉnh tiền vỏ sinh ra khi quản lý xác nhận vỏ. `amount` là số âm (giảm tiền đơn).
@@ -371,7 +320,7 @@ export interface OrderPayment {
   note?: string
 }
 
-export type OrderEventType = 'TAO_DON' | 'PHAN_CONG_GIAO' | 'XAC_NHAN_VO' | 'THANH_TOAN' | 'HOAN_THANH' | 'HUY'
+export type OrderEventType = 'TAO_DON' | 'PHAN_CONG_GIAO' | 'XAC_NHAN_VO' | 'SUA_DON' | 'THANH_TOAN' | 'TRA_TIEN_KHACH' | 'HOAN_THANH' | 'HUY'
 
 export interface OrderEvent {
   id: string
@@ -391,7 +340,7 @@ export interface OrderCancellation {
   reason: string
   cancelledAt: string
   cancelledBy: StaffRef
-  cancelledFrom: 'NHAP' | 'HOAN_THANH'
+  cancelledFrom: 'NHAP'
 }
 
 /** Danh tính tối thiểu dùng ở service danh sách/chi tiết đơn. */
@@ -400,7 +349,16 @@ export interface OrderViewer {
   roles: readonly string[]
 }
 
+export interface InvoiceRevision {
+  revision: number
+  at: string
+  by: StaffRef
+  totalAmount: number
+  lines: readonly OrderLine[]
+}
+
 export interface OrderSummary {
+  supplementOf?: { orderId: string; invoiceNumber: string }
   id: string
   code: string
   createdAt: string
@@ -412,13 +370,21 @@ export interface OrderSummary {
   shellQuantity: number
   /** Số vỏ khách còn nợ; 0 khi không mượn vỏ. */
   shellOutstanding?: number
+  /** Tổng khách phải trả, không âm. Tiền thu mua vỏ lớn hơn số phải trả làm tổng về 0 và phát sinh `storePayoutAmount`. */
   totalAmount: number
   paidAmount: number
   /** Chỉ phát sinh sau khi quản lý xác nhận tiền; trước đó luôn 0. */
   debtAmount: number
+  /**
+   * Tiền cửa hàng trả lại khách khi tiền thu mua vỏ lớn hơn số khách phải trả (không phải payment âm, không phải công nợ,
+   * không phải tiền cọc). 0 khi không có. Quản lý xác nhận đã trả (`storePayoutConfirmedAt`) thì mới hoàn thành được đơn.
+   */
+  storePayoutAmount: number
+  storePayoutConfirmedAt: string | null
   /** Người lập đơn (chủ cửa hàng hoặc quản lý). */
   seller: StaffRef
-  shipper: StaffRef | null
+  /** Ảnh chụp người giao được gán (không phải tài khoản). `null` = chưa gán / khách nhận tại quầy. */
+  shipper: DeliveryPersonRef | null
   fulfillment: FulfillmentType
   status: OrderStatus
   paymentStatus: PaymentStatus | null
@@ -438,9 +404,18 @@ export interface OrderDetail extends OrderSummary {
   shellChargeAmount: number
   shell: OrderShellState | null
   shellAdjustments: readonly ShellAdjustment[]
+  /** Bản ghi xác nhận đã trả tiền cho khách. `confirmedAmount` phải khớp `storePayoutAmount` hiện tại, nếu lệch thì xác nhận bị xóa. */
+  storePayout: { confirmedAmount: number; confirmedAt: string; confirmedBy: StaffRef } | null
   payments: readonly OrderPayment[]
   debtDueDate: string | null
   debtPeriodDays: number | null
+  /** `true` khi quản lý tự chọn `debtDueDate` trong hộp Xác nhận. */
+  debtDueDateChosen?: boolean
+  /** Số hóa đơn duy nhất `YYYYMMDD-001`, sinh khi tạo đơn và giữ nguyên. */
+  invoiceNumber: string
+  revisions: readonly InvoiceRevision[]
+  /** Đơn giao bù phần thiếu hàng của đơn gốc. */
+  supplementOf?: { orderId: string; invoiceNumber: string }
   invoice: OrderInvoiceRef | null
   cancellation: OrderCancellation | null
   events: readonly OrderEvent[]
@@ -466,7 +441,8 @@ export interface OrderListQuery {
 
 export interface OrderFilterOptions {
   sellers: readonly StaffRef[]
-  shippers: readonly StaffRef[]
+  /** Mọi người giao trong danh sách, kể cả người đã ngừng hoạt động (còn xuất hiện trong lịch sử đơn). */
+  shippers: readonly DeliveryPerson[]
 }
 
 export interface PageResult<T> {
@@ -480,11 +456,15 @@ export interface CancelOrderInput {
   reason: string
 }
 
-/** Quản lý xác nhận vỏ trên từng đơn (nút "Vỏ"). */
-export type ConfirmShellInput =
-  | { status: 'DA_THU'; note?: string }
-  | { status: 'MUON_VO'; note?: string }
-  | { status: 'THU_VO_MOI'; buybacks: readonly { size: ShellSize; condition: ShellBuybackCondition; quantity: number }[]; note?: string }
+/**
+ * Quản lý xác nhận vỏ trên từng đơn (nút "Vỏ"). `allocations` phải đủ từng loại bình có trong đơn với
+ * mua + đổi + mượn = số bình đặt; mặc định tất cả là "mua vỏ". `buybacks` là vỏ dư khách bán lại, không giới hạn số lượng.
+ */
+export interface ConfirmShellInput {
+  allocations: readonly { lineId?: string; size: ShellSize; buy: number; exchange: number; borrow: number }[]
+  buybacks: readonly { size: ShellSize; condition: ShellBuybackCondition; quantity: number }[]
+  note?: string
+}
 
 /** Quản lý xác nhận tiền: số tiền nhân viên giao hàng mang về (0 = khách chưa đưa). Chỉ tiền mặt. */
 export interface ConfirmPaymentInput {
@@ -495,4 +475,19 @@ export interface ConfirmPaymentInput {
 /** Gán người giao cho đơn; `null` = bỏ gán. Người giao không có tài khoản, chỉ là tên trong danh sách. */
 export interface AssignShipperInput {
   shipperId: string | null
+}
+/** Một lần bấm "Xác nhận": vỏ, tiền, hạn nợ và hoàn thành đơn. */
+export interface ConfirmOrderInput {
+  /** `null` khi đơn không có vỏ hoặc vỏ đã xác nhận trước đó. */
+  shell: ConfirmShellInput | null
+  /** Tiền mặt khách trả. `null` khi tiền đã xác nhận trước đó. */
+  amount: number | null
+  /** `yyyy-MM-dd`; bắt buộc khi còn nợ. */
+  debtDueDate: string | null
+  /** Đồng ý giảm số lượng theo tồn, phần thiếu thành đơn bổ sung. */
+  approveShortage: boolean
+  /** Lý do duyệt giảm số lượng khi thiếu hàng (khớp ràng buộc DB `quantity_adjustment_reason`). */
+  shortageReason?: string
+  /** Đã trả lại khách tiền thu mua vỏ (khi có). */
+  payoutConfirmed: boolean
 }

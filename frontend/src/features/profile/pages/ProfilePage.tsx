@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '../../../shared/ui'
 import { ROLE_LABELS, ROLES, type Role } from '../../auth/types'
 import { useAuth } from '../../auth/useAuth'
 
@@ -20,7 +20,7 @@ function groupPermissions(permissions: readonly string[]): [string, string[]][] 
   return [...groups.entries()]
 }
 
-/** Hồ sơ tài khoản của chính người đang đăng nhập (dữ liệu từ /api/auth/me). */
+/** Hồ sơ tài khoản của chính người đang đăng nhập (dữ liệu từ /api/v1/auth/me). */
 export function ProfilePage() {
   const { user, reloadProfile, logout } = useAuth()
   const navigate = useNavigate()
@@ -56,14 +56,12 @@ export function ProfilePage() {
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
           <UserRound className="h-6 w-6 text-primary" aria-hidden="true" /> Hồ sơ tài khoản
         </h1>
-        <p className="text-sm text-muted-foreground">Thông tin đăng nhập và quyền của bạn trong hệ thống.</p>
       </header>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Card>
           <CardHeader>
             <CardTitle>Thông tin</CardTitle>
-            <CardDescription>Hồ sơ nhân viên (số điện thoại, ngày vào làm) do chủ cửa hàng quản lý.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <dl className="grid gap-3 text-sm sm:grid-cols-[8rem_1fr]">
@@ -101,7 +99,6 @@ export function ProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" /> Quyền ({user.permissions.length})</CardTitle>
-            <CardDescription>Mã quyền do hệ thống cấp theo vai trò. Quyền thật luôn được máy chủ kiểm tra.</CardDescription>
           </CardHeader>
           <CardContent>
             {groups.length === 0 ? (

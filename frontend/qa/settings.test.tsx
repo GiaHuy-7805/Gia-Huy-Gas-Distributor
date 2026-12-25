@@ -28,12 +28,12 @@ function mount(initial = '/settings') {
 const wait = { timeout: 3000 }
 
 describe('Settings QA', () => {
-  it('demo banner + store form load, dirty, validation, save', async () => {
+  it('không có khung nhắc demo + store form load, dirty, validation, save', async () => {
     const user = userEvent.setup()
     mount()
-    expect(await screen.findByText('Đang xem dữ liệu demo')).toBeTruthy()
     const name = (await screen.findByLabelText(/Tên cửa hàng/, undefined, wait)) as HTMLInputElement
     expect(name.value).toContain('Gas Gia Huy')
+    expect(screen.queryByText('Đang xem dữ liệu demo')).toBeNull()
     expect((screen.getByRole('button', { name: 'Lưu thay đổi' }) as HTMLButtonElement).disabled).toBe(true)
     await user.type(name, ' 2')
     expect(screen.getByText('Có thay đổi chưa lưu')).toBeTruthy()
@@ -110,13 +110,13 @@ describe('Settings QA', () => {
     await screen.findByLabelText('Giá vỏ bán cho khách · bình nhỏ 12kg', undefined, wait)
     const expected: [string, string][] = [
       ['Giá vỏ bán cho khách · bình nhỏ 12kg', '250.000'],
-      ['Giá vỏ bán cho khách · bình lớn 45kg', '250.000'],
+      ['Giá vỏ bán cho khách · bình lớn 45kg', '1.500.000'],
       ['Thu mua vỏ: cùng hãng, còn mới · bình nhỏ 12kg', '150.000'],
-      ['Thu mua vỏ: cùng hãng, còn mới · bình lớn 45kg', '1.500.000'],
+      ['Thu mua vỏ: cùng hãng, còn mới · bình lớn 45kg', '1.200.000'],
       ['Thu mua vỏ: cùng hãng, đã cũ · bình nhỏ 12kg', '120.000'],
-      ['Thu mua vỏ: cùng hãng, đã cũ · bình lớn 45kg', '1.200.000'],
+      ['Thu mua vỏ: cùng hãng, đã cũ · bình lớn 45kg', '1.000.000'],
       ['Thu mua vỏ: khác hãng · bình nhỏ 12kg', '100.000'],
-      ['Thu mua vỏ: khác hãng · bình lớn 45kg', '1.000.000'],
+      ['Thu mua vỏ: khác hãng · bình lớn 45kg', '800.000'],
     ]
     for (const [label, value] of expected) expect(input(label).value).toBe(value)
     expect(screen.queryByLabelText(/Tiền cọc vỏ/)).toBeNull()
@@ -142,14 +142,14 @@ describe('Settings QA', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Lưu thông số' }))
     await screen.findByText(/Đã lưu thông số hệ thống lúc/, undefined, wait)
     expect(getOrderStore().config.shellPricing.salePrice.NHO).toBe(280_000)
-    expect(getOrderStore().config.shellPricing.salePrice.LON).toBe(250_000)
+    expect(getOrderStore().config.shellPricing.salePrice.LON).toBe(1_500_000)
   })
 
   it('prices: set new price keeps history, rejects past date and duplicate date', async () => {
     const user = userEvent.setup()
     mount('/settings?tab=prices')
-    await screen.findByText('Gas nhỏ (demo)', undefined, wait)
-    const row = screen.getByText('Gas nhỏ (demo)').closest('tr')!
+    await screen.findByText('Gas bình nhỏ', undefined, wait)
+    const row = screen.getByText('Gas bình nhỏ').closest('tr')!
     await user.click(within(row).getByRole('button', { name: /Đặt giá mới/ }))
     let dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Đặt giá mới' }))
@@ -162,8 +162,8 @@ describe('Settings QA', () => {
     expect(await within(dialog).findByText(/không được ở quá khứ/)).toBeTruthy()
     await user.clear(date); await user.type(date, '2027-02-01')
     await user.click(within(dialog).getByRole('button', { name: 'Đặt giá mới' }))
-    expect(await screen.findByText(/Đã đặt giá mới cho Gas nhỏ/, undefined, wait)).toBeTruthy()
-    const row2 = screen.getByText('Gas nhỏ (demo)').closest('tr')!
+    expect(await screen.findByText(/Đã đặt giá mới cho Gas bình nhỏ/, undefined, wait)).toBeTruthy()
+    const row2 = screen.getByText('Gas bình nhỏ').closest('tr')!
     expect(within(row2).getByText('210.000đ')).toBeTruthy()   // giá hiện tại không bị ghi đè
     expect(within(row2).getByText('230.000đ')).toBeTruthy()
     await user.click(within(row2).getByRole('button', { name: /Lịch sử giá/ }))
@@ -173,15 +173,23 @@ describe('Settings QA', () => {
     expect(within(dialog).getByText('195.000đ')).toBeTruthy()
   })
 
-  it('staff: filter + link to users', async () => {
+  it('delivery: tab Người giao hàng quản lý DeliveryPerson, không có tài khoản/vai trò, không cho đặt username/mật khẩu', async () => {
     const user = userEvent.setup()
-    mount('/settings?tab=staff')
-    await screen.findByText('Lê Thị C', undefined, wait)
-    expect(screen.queryByText('Phạm Văn D')).toBeNull()
+    mount('/settings?tab=delivery')
+    const seed = getOrderStore().deliveryPeople
+    const active = seed.find((person) => person.status === 'DANG_LAM')!
+    const inactive = seed.find((person) => person.status === 'DA_NGHI')
+    await screen.findByText(active.fullName, undefined, wait)
+    // Không phải trang tài khoản: không có cột vai trò/tài khoản, không có liên kết sang trang Người dùng.
+    expect(screen.queryByText(/Vai trò/)).toBeNull()
+    expect(screen.queryByRole('link', { name: /Mở trang Người dùng/ })).toBeNull()
+    if (inactive) expect(screen.queryByText(inactive.fullName)).toBeNull()
     await user.click(screen.getByRole('button', { name: /Đã nghỉ/ }))
-    expect(screen.getByText('Phạm Văn D')).toBeTruthy()
-    expect(screen.getAllByText(/đã khóa/).length).toBeGreaterThan(0)
-    expect((screen.getByRole('link', { name: /Mở trang Người dùng/ }) as HTMLAnchorElement).getAttribute('href')).toBe('/users')
+    expect(screen.queryByText(active.fullName)).toBeNull()
+    // Liên kết cũ ?tab=staff vẫn mở đúng tab mới.
+    cleanup()
+    mount('/settings?tab=staff')
+    expect(await screen.findByText(active.fullName, undefined, wait)).toBeTruthy()
   })
 
   it('catalogs: need ≥1 active method, duplicate name, add/remove, save', async () => {
@@ -197,7 +205,9 @@ describe('Settings QA', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
     expect(await screen.findByText(/Đã lưu danh mục lúc/, undefined, wait)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Xóa dòng mới/ })).toBeNull() // dòng đã lưu không xóa được
-    expect(screen.getByText(/chỉ ADMIN được sửa/)).toBeTruthy()
+    // Chuyển khoản bị khóa: không dùng cho thu tiền mới (chỉ tiền mặt).
+    expect(screen.getByText('Chưa dùng')).toBeTruthy()
+    expect(screen.queryByText(/Trạng thái vỏ/)).toBeNull()
   })
 
   it('tab keeps unsaved edits when switching tabs; dirty marker', async () => {

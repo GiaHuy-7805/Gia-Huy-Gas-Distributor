@@ -5,13 +5,15 @@ import type { OrderEvent, OrderEventType } from '../types'
 
 /**
  * Chỉ các sự kiện có trong nghiệp vụ: tạo đơn nháp, phân công người giao, xác nhận vỏ, xác nhận tiền, hoàn thành, hủy.
- * Không có mốc "đang giao/đã giao" vì giao hàng không phải trạng thái đơn (BR-15, BR-16).
+ * Không có mốc "đang giao/đã giao" vì giao hàng không phải trạng thái đơn.
  */
 const EVENT_STYLE: Record<OrderEventType, { icon: LucideIcon; tone: string }> = {
   TAO_DON: { icon: FilePlus2, tone: 'bg-status-new/10 text-status-new' },
   PHAN_CONG_GIAO: { icon: UserCheck, tone: 'bg-secondary text-secondary-foreground' },
   XAC_NHAN_VO: { icon: Container, tone: 'bg-warning-soft text-warning' },
+  SUA_DON: { icon: FilePlus2, tone: 'bg-secondary text-secondary-foreground' },
   THANH_TOAN: { icon: Banknote, tone: 'bg-success-soft text-success' },
+  TRA_TIEN_KHACH: { icon: Banknote, tone: 'bg-info-soft text-info' },
   HOAN_THANH: { icon: CircleCheck, tone: 'bg-status-completed/10 text-status-completed' },
   HUY: { icon: Ban, tone: 'bg-status-cancelled/10 text-status-cancelled' },
 }

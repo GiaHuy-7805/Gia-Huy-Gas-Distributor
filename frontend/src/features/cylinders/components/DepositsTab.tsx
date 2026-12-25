@@ -20,7 +20,7 @@ interface DepositsTabProps {
   onStartRefund: (depositId: string) => void
 }
 
-/** BR-05b: cọc vỏ V3 là khoản phải hoàn cho khách, không tính vào doanh thu. */
+/** Cọc vỏ CŨ (dữ liệu lịch sử): khoản phải hoàn cho khách, không tính vào doanh thu. Đơn mới không tạo cọc. */
 export function DepositsTab({ viewer, canRefund, onStartRefund }: DepositsTabProps) {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<DepositStatus | ''>('DANG_GIU')
@@ -44,7 +44,6 @@ export function DepositsTab({ viewer, canRefund, onStartRefund }: DepositsTabPro
             <p className="text-sm text-muted-foreground">Đang giữ của khách</p>
             <p className="text-2xl font-bold tabular-nums">{formatVnd(result.holdingAmount)} <span className="text-base font-medium text-muted-foreground">· {formatQuantity(result.holdingCount)} khoản</span></p>
           </div>
-          <p className="max-w-md text-sm text-muted-foreground">Tiền cọc là khoản phải hoàn cho khách, không tính vào doanh thu.</p>
         </Card>
       ) : null}
 
@@ -84,7 +83,7 @@ export function DepositsTab({ viewer, canRefund, onStartRefund }: DepositsTabPro
         <div className="border-t">
           {state.phase === 'loading' ? <LoadingRows label="Đang tải cọc vỏ" /> : null}
           {state.phase === 'error' ? <ErrorState title="Không tải được cọc vỏ" message={state.message} onRetry={reload} /> : null}
-          {result && result.total === 0 ? <EmptyState icon={Landmark} title="Không có khoản cọc nào" description="Cọc vỏ phát sinh khi bán cho khách mới chưa có vỏ (V3). Thử đổi bộ lọc nếu bạn đang tìm khoản đã hoàn." /> : null}
+          {result && result.total === 0 ? <EmptyState icon={Landmark} title="Không có khoản cọc nào" description="Chỉ còn dữ liệu cọc vỏ cũ; đơn mới không tạo cọc. Thử đổi bộ lọc nếu bạn đang tìm khoản đã hoàn." /> : null}
           {result && result.total > 0 ? (
             <>
               <div className={cn('transition-opacity', state.phase === 'ready' && state.refreshing && 'opacity-60')}>

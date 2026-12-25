@@ -57,7 +57,7 @@ export function buildSeedProducts(): ProductRecord[] {
     price: amount,
     validFrom,
     createdAt: `${validFrom}T08:00:00+07:00`,
-    createdBy: 'Chủ cửa hàng (demo)',
+    createdBy: 'Chủ cửa hàng',
     note,
   })
 

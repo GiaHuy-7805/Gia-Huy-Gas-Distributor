@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
+import { Badge, Card, CardContent, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
 import { formatDateTime, formatQuantity } from '../../../shared/utils/format'
 import { reportService } from '../services/reportService'
 import type { InventoryReport } from '../types'
@@ -12,7 +12,6 @@ import { ExportCsvButton, Kpi } from './ReportParts'
 
 function csvRows(report: InventoryReport) {
   return [
-    ...(report.isDemo ? [['DỮ LIỆU DEMO - không phải số liệu thực của cửa hàng']] : []),
     ['Báo cáo tồn kho', `Tại thời điểm ${formatDateTime(report.asOf)}`],
     [],
     ['Mặt hàng', 'Đơn vị', 'Loại', 'Tồn (bình đầy / số lượng)', 'Vỏ rỗng', 'Mức tối thiểu', 'Dưới mức tối thiểu', 'Thiếu so với mức tối thiểu'],
@@ -35,13 +34,13 @@ export function InventoryTab() {
 
   return (
     <div className="space-y-4" aria-busy={status === 'loading'}>
-      <p className="text-sm text-muted-foreground">Tồn kho là số liệu tại thời điểm {formatDateTime(data.asOf)}; không phụ thuộc khoảng ngày và nhóm khách ở bộ lọc phía trên.</p>
+      <p className="text-sm text-muted-foreground">Số liệu tại {formatDateTime(data.asOf)}.</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi icon={PackageCheck} label="Bình gas đầy" value={formatQuantity(data.totalFullContainers)}>Tồn bán được của sản phẩm có vỏ</Kpi>
-        <Kpi icon={Container} label="Vỏ rỗng" value={formatQuantity(data.totalEmptyShells)}>Tách riêng khỏi bình đầy (BR-01)</Kpi>
+        <Kpi icon={Container} label="Vỏ rỗng" value={formatQuantity(data.totalEmptyShells)}>Tách riêng khỏi bình đầy</Kpi>
         <Kpi icon={PackageX} label="Hàng khác" value={`${data.otherItemCount} mặt hàng`}>Gạo, nước... không có vỏ</Kpi>
         <Kpi icon={TriangleAlert} label="Dưới mức tối thiểu" value={`${data.belowMinCount} mặt hàng`} tone={data.belowMinCount > 0 ? 'danger' : undefined}>
-          Mức tối thiểu do ADMIN cấu hình (BR-22)
+          Mức tối thiểu do ADMIN cấu hình
         </Kpi>
       </div>
 
@@ -59,9 +58,8 @@ export function InventoryTab() {
         <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
           <div className="space-y-1.5">
             <CardTitle>Tồn so với mức tối thiểu</CardTitle>
-            <CardDescription>Bình đầy với sản phẩm có vỏ, số lượng với hàng khác.</CardDescription>
           </div>
-          <ExportCsvButton fileName={`bao-cao-ton-kho${data.isDemo ? '_demo' : ''}.csv`} buildRows={() => csvRows(data)} />
+          <ExportCsvButton fileName={`bao-cao-ton-kho.csv`} buildRows={() => csvRows(data)} />
         </CardHeader>
         <CardContent className="space-y-6 px-0 pb-0">
           <div className="px-6">

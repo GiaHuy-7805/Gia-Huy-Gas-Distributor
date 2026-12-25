@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { ForbiddenPage } from '../../../shared/components/StatusPages'
@@ -12,7 +11,7 @@ import { CustomerForm, type CustomerFormSubmission } from '../components/Custome
 import { getCustomerCapabilities } from '../permissions'
 import { customerService } from '../services/customerService'
 
-/** UC-05 · Thêm khách hàng. Ghi nhận vỏ khách khai báo (BR-05) nhưng không tự nhập kho vỏ. */
+/** UC-05 · Thêm khách hàng. Ghi nhận vỏ khách khai báo nhưng không tự nhập kho vỏ. */
 export function CustomerCreatePage() {
   const capabilities = getCustomerCapabilities(useActor())
   const navigate = useNavigate()
@@ -31,8 +30,7 @@ export function CustomerCreatePage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Thêm khách hàng" back={{ to: ROUTE_PATHS.customers, label: 'Danh sách khách hàng' }} description="Nhập thông tin khách, điều khoản công nợ và ghi nhận vỏ khách đang có." />
-      <DemoDataNotice scope="Biểu mẫu khách hàng" />
+      <PageHeader title="Thêm khách hàng" back={{ to: ROUTE_PATHS.customers, label: 'Danh sách khách hàng' }} />
       {products.status === 'error' && !products.data ? (
         <ErrorState error={products.error} onRetry={products.reload} />
       ) : !products.data ? (

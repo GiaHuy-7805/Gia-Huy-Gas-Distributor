@@ -1,7 +1,6 @@
-import type { CustomerRef, OrderLine, OrderStatus, PaymentStatus, StaffRef } from '../orders/types'
-import type { FulfillmentType } from '../orders/types'
+import type { CustomerRef, DeliveryPersonRef, FulfillmentType, OrderLine, OrderStatus, PaymentStatus, StaffRef } from '../orders/types'
 
-export type { CustomerRef, OrderLine, StaffRef }
+export type { CustomerRef, DeliveryPersonRef, OrderLine, StaffRef }
 
 /** Thông tin cửa hàng in trên hóa đơn; lấy từ Cài đặt (UC-29, BR-27) và được chụp lại lúc phát hành (BR-28). */
 export interface StoreInfo {
@@ -27,8 +26,9 @@ export interface InvoiceSummary {
   order: InvoiceOrderRef
   customer: CustomerRef
   seller: StaffRef
-  shipper: StaffRef | null
-  /** Tổng thanh toán gồm cả cọc vỏ nếu có; do backend tính (BR-21). */
+  /** Ảnh chụp người giao lúc gán (không phải tài khoản). */
+  shipper: DeliveryPersonRef | null
+  /** Tổng thanh toán gồm tiền vỏ tính sẵn và điều chỉnh vỏ nếu có; do backend tính (BR-21). */
   totalAmount: number
   paidAmount: number
   debtAmount: number
@@ -45,6 +45,8 @@ export interface InvoicePayment {
 }
 
 export interface InvoiceDetail extends InvoiceSummary {
+  /** Hóa đơn chính thức: chỉ có sau khi đơn hoàn thành, có số hóa đơn và ngày phát hành. */
+  kind: 'CHINH_THUC'
   store: StoreInfo
   customerAddress: string
   fulfillment: FulfillmentType
@@ -59,11 +61,51 @@ export interface InvoiceDetail extends InvoiceSummary {
   shellChargeAmount: number
   /** Tổng các khoản điều chỉnh tiền vỏ (số âm: bỏ tiền vỏ hoặc trừ tiền thu mua vỏ). */
   shellAdjustmentAmount: number
+  /** Tiền cửa hàng trả lại khách (tiền thu mua vỏ lớn hơn số phải trả). Không phải payment âm hay tiền cọc. */
+  storePayoutAmount: number
   payments: readonly InvoicePayment[]
   note?: string
   /** Có khi đơn gốc bị hủy sau khi hóa đơn đã phát hành; hóa đơn vẫn không sửa được (BR-20). */
   orderCancelledAt: string | null
 }
+
+/**
+ * HÓA ĐƠN TẠM TÍNH của đơn nháp. Khác hóa đơn chính thức: KHÔNG có số hóa đơn, KHÔNG có ngày phát hành (`issuedAt`),
+ * luôn in chữ "TẠM TÍNH" và chỉ có hiệu lực tham khảo cho tới khi đơn hoàn thành. Dữ liệu suy ra từ đơn nháp hiện tại.
+ */
+export interface ProvisionalInvoice {
+  kind: 'TAM_TINH'
+  /** Số hóa đơn đã sinh khi tạo đơn, giữ nguyên khi thành chính thức. */
+  number: string
+  order: InvoiceOrderRef
+  /** Thời điểm lập đơn nháp. Không phải ngày phát hành hóa đơn. */
+  preparedAt: string
+  store: StoreInfo
+  customer: CustomerRef
+  customerAddress: string
+  seller: StaffRef
+  shipper: DeliveryPersonRef | null
+  fulfillment: FulfillmentType
+  deliveryAddress: string | null
+  lines: readonly OrderLine[]
+  subtotalAmount: number
+  discountAmount: number
+  goodsAmount: number
+  /** Tiền vỏ cộng sẵn: ghi chú "Tiền vỏ (nếu có)" trên hóa đơn. */
+  shellChargeAmount: number
+  shellAdjustmentAmount: number
+  storePayoutAmount: number
+  totalAmount: number
+  /** `false` khi quản lý chưa xác nhận tiền: chưa có số đã thu/còn nợ để in. */
+  paymentConfirmed: boolean
+  paidAmount: number
+  debtAmount: number
+  payments: readonly InvoicePayment[]
+  note?: string
+}
+
+/** Tờ hóa đơn có thể hiển thị/in: chính thức hoặc tạm tính. */
+export type InvoiceDocument = InvoiceDetail | ProvisionalInvoice
 
 export type InvoiceSortField = 'issuedAt' | 'number' | 'totalAmount'
 export type SortDirection = 'asc' | 'desc'

@@ -1,33 +1,19 @@
 flowchart LR
-  subgraph S1[ADMIN - chủ cửa hàng]
+  subgraph S1[ADMIN - Chủ cửa hàng]
     direction LR
-    AD([ADMIN]) --> a1(Quản lý người dùng, vai trò)
-    AD --> a2(Quản lý thương hiệu, loại hàng, sản phẩm)
-    AD --> a3(Thiết lập giá mặc định, giá thỏa thuận)
-    AD --> a4(Báo cáo tồn kho, doanh thu)
-    AD --> a5(Xem nhật ký, thông báo nợ)
+    AD([ADMIN]) --> a1(Quản lý người dùng, phân quyền)
+    AD --> a2(Cấu hình cửa hàng, giá vỏ 8 ô, hạn mức chung, loại hàng/kho)
+    AD --> a3(Đặt giá bán mặc định, bật chế độ nợ THEO_KY)
+    AD --> a4(Quản lý danh bạ người giao hàng)
+    AD --> a5(Xem nhật ký audit & đơn đã hủy)
   end
-  subgraph S2[MANAGER - quản lý]
+  subgraph S2[ADMIN & MANAGER - Vận hành]
     direction LR
-    MG([MANAGER]) --> m1(Quản lý khách hàng)
-    MG --> m2(Nhập kho, điều chỉnh tồn)
-    MG --> m3(Thu nợ theo kỳ / theo đơn)
-    MG --> m4(Hủy đơn, hoàn cọc vỏ)
-    MG --> m5(Báo cáo tồn kho, doanh thu)
+    MG([ADMIN / MANAGER]) --> m1(Tạo/sửa/xóa đơn nháp, gán người giao, in tạm tính)
+    MG --> m2(Xác nhận đơn 1 bước: tồn kho, vỏ, tiền mặt, hẹn nợ)
+    MG --> m3(Quản lý khách hàng LE/QUAN/VANG_LAI & giá thỏa thuận)
+    MG --> m4(Thu nợ phân bổ & thu hồi vỏ mượn)
+    MG --> m5(Quản lý thương hiệu, sản phẩm, nhập/điều chỉnh kho)
+    MG --> m6(Xem báo cáo doanh thu, kho, công nợ & thông báo)
   end
-  subgraph S3[STAFF - bán hàng]
-    direction LR
-    ST([STAFF]) --> s1(Lập đơn hàng)
-    s1 -.include.-> s2(Xử lý vỏ V1-V4)
-    s1 -.include.-> s3(Thanh toán, ghi nợ)
-    ST --> s4(Phân công người giao)
-    ST --> s5(Hoàn thành đơn, in hóa đơn)
-    ST --> s6(Thu nợ, thu hồi vỏ)
-  end
-  subgraph S4[SHIPPER - giao hàng]
-    direction LR
-    SH([SHIPPER]) --> h1(Xem đơn giao trong ngày)
-    SH --> h2(Thu tiền khi giao)
-    SH --> h3(Thu hồi vỏ)
-  end
-  S1 ~~~ S2 ~~~ S3 ~~~ S4
+  S1 ~~~ S2

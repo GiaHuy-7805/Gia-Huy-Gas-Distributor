@@ -53,8 +53,6 @@ export function FormAlert({ message }: { message: string | null }) {
 const ROLE_DESCRIPTIONS: Record<Role, string> = {
   ADMIN: 'Toàn quyền, cấu hình danh mục, giá, người dùng.',
   MANAGER: 'Điều hành kho, khách hàng, công nợ, xem báo cáo.',
-  STAFF: 'Lập đơn, thu tiền, in hóa đơn.',
-  SHIPPER: 'Được phân công đơn, thu vỏ, thu tiền khi giao.',
 }
 
 interface RolePickerProps {

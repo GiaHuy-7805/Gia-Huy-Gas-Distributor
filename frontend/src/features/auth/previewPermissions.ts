@@ -2,7 +2,7 @@ import type { Role } from './types'
 
 /**
  * Bản sao tay của seed quyền backend (`backend/src/main/resources/db/migration/V2__seed_roles_permissions_admin.sql`)
- * để giao diện xem trước hoạt động giống vai trò thật. Khi có đăng nhập thật, quyền lấy từ `/api/auth/me`
+ * để giao diện xem trước hoạt động giống vai trò thật. Khi có đăng nhập thật, quyền lấy từ `/api/v1/auth/me`
  * và tệp này không còn được dùng. Nếu migration đổi quyền, cập nhật lại tại đây.
  */
 export const ALL_PERMISSION_CODES: readonly string[] = [
@@ -20,10 +20,4 @@ export const ROLE_PERMISSION_CODES: Record<Exclude<Role, 'ADMIN'>, readonly stri
     'ORDER_READ', 'ORDER_WRITE', 'ORDER_CANCEL', 'DELIVERY_ASSIGN', 'MY_DELIVERY_READ',
     'PAYMENT_READ', 'PAYMENT_WRITE', 'INVOICE_READ', 'INVOICE_PRINT', 'REPORT_READ', 'NOTIFICATION_READ',
   ],
-  STAFF: [
-    'PRICE_READ', 'CATALOG_READ', 'CUSTOMER_READ', 'CUSTOMER_WRITE', 'INVENTORY_READ',
-    'SHELL_READ', 'SHELL_WRITE', 'ORDER_READ', 'ORDER_WRITE', 'DELIVERY_ASSIGN',
-    'PAYMENT_READ', 'PAYMENT_WRITE', 'INVOICE_READ', 'INVOICE_PRINT', 'NOTIFICATION_READ',
-  ],
-  SHIPPER: ['CUSTOMER_READ', 'SHELL_READ', 'SHELL_WRITE', 'ORDER_READ', 'MY_DELIVERY_READ', 'PAYMENT_WRITE', 'INVOICE_READ'],
 }

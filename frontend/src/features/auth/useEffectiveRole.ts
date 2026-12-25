@@ -9,9 +9,9 @@ import { useAuth } from './useAuth'
  * và chưa có phiên đăng nhập; khi có phiên thật, vai trò lấy từ người dùng và công cụ này tự vô hiệu.
  * Không phải cơ chế bảo mật: backend vẫn là nơi kiểm tra quyền.
  */
-export const PREVIEW_ROLES: readonly Role[] = ['STAFF', 'MANAGER', 'ADMIN', 'SHIPPER']
+export const PREVIEW_ROLES: readonly Role[] = ['MANAGER', 'ADMIN']
 
-let previewRole: Role = 'STAFF'
+let previewRole: Role = 'MANAGER'
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void) {

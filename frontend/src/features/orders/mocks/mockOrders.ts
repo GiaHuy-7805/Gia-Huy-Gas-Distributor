@@ -1,9 +1,9 @@
 import { formatVnd, toVietnamDateKey } from '../../../shared/utils/format'
 import { MOCK_STAFF, type MockStaffKey } from '../../../shared/mocks/mockDirectory'
 import { refreshOrderAmounts } from '../lib/orderAmounts'
-import { buildShellConfirmation, categoryToShellSize, shellChargeForLine, shellQuantityOf } from '../lib/shellPricing'
+import { buildShellConfirmation, categoryToShellSize, defaultShellAllocations, shellChargeForLine, shellQuantityOf } from '../lib/shellPricing'
 import type {
-  ConfirmShellInput, Customer, OrderDetail, OrderEvent, OrderLine, OrderPayment, OrderStatus, Product, ShellPricing, StaffRef,
+  ConfirmShellInput, Customer, DeliveryPerson, DeliveryPersonRef, FulfillmentType, OrderDetail, OrderEvent, OrderLine, OrderPayment, OrderShellStatus, OrderStatus, Product, ShellPricing, StaffRef,
 } from '../types'
 
 /**
@@ -25,7 +25,7 @@ function startOfTodayVn(now: number): number {
 export interface OrderSeed {
   customers: readonly Customer[]
   products: readonly Product[]
-  shippers: readonly { id: string; fullName: string; status: 'DANG_LAM' | 'DA_NGHI' }[]
+  deliveryPeople: readonly DeliveryPerson[]
   pricing: ShellPricing
 }
 
@@ -44,22 +44,34 @@ interface OrderSpec {
   creator: Creator
   /** Mã người giao (`u-ship-*`); `null` = khách tự đến lấy. */
   shipper: string | null
+  /** Mặc định: có người giao = giao tận nơi, không có = tại cửa hàng. `'GIAO_TAN_NOI'` + shipper null = giao tận nơi chưa gán người. */
+  fulfillment?: FulfillmentType
   status: OrderStatus
   lines: readonly LineSpec[]
   /** Bỏ trống = quản lý chưa xác nhận vỏ. Bỏ qua với đơn không có vỏ. */
-  shell?: ConfirmShellInput
+  shell?: SeedShell
   /** Bỏ trống = quản lý chưa xác nhận tiền. `'FULL'` = thu đủ phần còn lại. */
   pay?: number | 'FULL'
-  cancel?: { from: 'NHAP' | 'HOAN_THANH'; by: Creator; reason: string }
+  cancel?: { from: 'NHAP'; by: Creator; reason: string }
   note?: string
 }
 
 const L = (product: string, qty: number): LineSpec => ({ product, qty })
-const DA_THU: ConfirmShellInput = { status: 'DA_THU' }
-const MUON: ConfirmShellInput = { status: 'MUON_VO' }
-const buyback = (condition: 'CUNG_HANG_MOI' | 'CUNG_HANG_CU' | 'KHAC_HANG', size: 'NHO' | 'LON' = 'NHO', quantity = 1): ConfirmShellInput => ({
-  status: 'THU_VO_MOI', buybacks: [{ size, condition, quantity }],
+/** Cách chia vỏ của đơn mẫu: toàn bộ đổi / toàn bộ mượn / toàn bộ mua (giữ tiền vỏ), kèm vỏ dư bán lại nếu có. */
+interface SeedShell { mode: 'DA_THU' | 'MUON' | 'MUA'; buybacks?: ConfirmShellInput['buybacks'] }
+const DA_THU: SeedShell = { mode: 'DA_THU' }
+const MUON: SeedShell = { mode: 'MUON' }
+const buyback = (condition: 'CUNG_HANG_MOI' | 'CUNG_HANG_CU' | 'KHAC_HANG', size: 'NHO' | 'LON' = 'NHO', quantity = 1): SeedShell => ({
+  mode: 'MUA', buybacks: [{ size, condition, quantity }],
 })
+
+function seedShellInput(shell: SeedShell, lines: readonly OrderLine[]): ConfirmShellInput {
+  const allocations = defaultShellAllocations(lines).map((item) => {
+    const ordered = item.buy
+    return shell.mode === 'DA_THU' ? { ...item, buy: 0, exchange: ordered } : shell.mode === 'MUON' ? { ...item, buy: 0, borrow: ordered } : item
+  })
+  return { allocations, buybacks: shell.buybacks ?? [] }
+}
 
 // Khóa khách: hoa mai thu hai my tai le (LE) · sau hoabinh lau79 coba (QUAN). Khóa sản phẩm: gas12 gas12sp gas45 rice water.
 const SPECS: readonly OrderSpec[] = [
@@ -70,12 +82,12 @@ const SPECS: readonly OrderSpec[] = [
   { daysAgo: 0, hour: 10, minute: 20, customer: 'hoabinh', creator: 'manager', shipper: 'u-ship-tai', status: 'NHAP', lines: [L('gas12', 2), L('rice', 1)], shell: MUON },
   { daysAgo: 0, hour: 10, minute: 45, customer: 'tai', creator: 'admin', shipper: 'u-ship-khoa', status: 'NHAP', lines: [L('gas12', 1)], shell: buyback('KHAC_HANG'), pay: 0 },
   { daysAgo: 0, hour: 11, minute: 10, customer: 'lau79', creator: 'admin', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 3)], shell: DA_THU, pay: 1_000_000 },
-  { daysAgo: 0, hour: 13, minute: 30, customer: 'coba', creator: 'manager', shipper: null, status: 'NHAP', lines: [L('gas45', 1)] },
+  { daysAgo: 0, hour: 13, minute: 30, customer: 'coba', creator: 'manager', shipper: null, fulfillment: 'GIAO_TAN_NOI', status: 'NHAP', lines: [L('gas45', 1)] },
   { daysAgo: 1, hour: 7, minute: 50, customer: 'hoa', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 1, hour: 8, minute: 30, customer: 'coba', creator: 'admin', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: DA_THU, pay: 0 },
   { daysAgo: 1, hour: 9, minute: 45, customer: 'sau', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 5), L('water', 3)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 1, hour: 14, minute: 0, customer: 'mai', creator: 'admin', shipper: null, status: 'HOAN_THANH', lines: [L('rice', 2)], pay: 'FULL' },
-  { daysAgo: 1, hour: 15, minute: 30, customer: 'hoa', creator: 'manager', shipper: 'u-ship-khoa', status: 'HUY', lines: [L('gas12sp', 1)], shell: DA_THU, pay: 'FULL', cancel: { from: 'HOAN_THANH', by: 'manager', reason: 'Khách đổi ý, trả lại bình chưa sử dụng.' } },
+  { daysAgo: 1, hour: 15, minute: 30, customer: 'hoa', creator: 'manager', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12sp', 1)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 2, hour: 8, minute: 10, customer: 'hoabinh', creator: 'admin', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: MUON, pay: 'FULL' },
   { daysAgo: 2, hour: 10, minute: 0, customer: 'hai', creator: 'manager', shipper: null, status: 'HOAN_THANH', lines: [L('gas12', 1)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 2, hour: 16, minute: 20, customer: 'lau79', creator: 'manager', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12', 4), L('gas45', 1)], shell: DA_THU, pay: 0 },
@@ -91,7 +103,7 @@ const SPECS: readonly OrderSpec[] = [
   { daysAgo: 7, hour: 10, minute: 0, customer: 'lau79', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: MUON, pay: 'FULL' },
   { daysAgo: 8, hour: 8, minute: 0, customer: 'mai', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12sp', 1), L('rice', 2)], shell: DA_THU, pay: 300_000 },
   { daysAgo: 9, hour: 14, minute: 25, customer: 'coba', creator: 'manager', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: DA_THU, pay: 'FULL' },
-  { daysAgo: 10, hour: 9, minute: 5, customer: 'sau', creator: 'manager', shipper: 'u-ship-tai', status: 'HUY', lines: [L('gas12', 7)], shell: DA_THU, pay: 0, cancel: { from: 'HOAN_THANH', by: 'manager', reason: 'Nhập sai số lượng, đã lập lại đơn mới.' } },
+  { daysAgo: 10, hour: 9, minute: 5, customer: 'sau', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 7)], shell: DA_THU, pay: 0 },
   { daysAgo: 11, hour: 11, minute: 0, customer: 'hoa', creator: 'admin', shipper: 'u-ship-khoa', status: 'HOAN_THANH', lines: [L('gas12', 1)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 12, hour: 8, minute: 20, customer: 'hoabinh', creator: 'admin', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 3)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 13, hour: 9, minute: 20, customer: 'le', creator: 'manager', shipper: 'u-ship-tai', status: 'HOAN_THANH', lines: [L('gas12', 2)], shell: buyback('KHAC_HANG', 'NHO', 2), pay: 'FULL' },
@@ -120,6 +132,7 @@ export function buildOrderLines(customer: Customer, products: readonly Product[]
     const size = product.hasContainer ? categoryToShellSize(product.category) : null
     return {
       id: `${orderId}-l${index + 1}`,
+      productId: product.id,
       productName: product.name,
       categoryName: product.category,
       quantity: spec.qty,
@@ -132,13 +145,20 @@ export function buildOrderLines(customer: Customer, products: readonly Product[]
   })
 }
 
+/** Số hóa đơn `YYYYMMDD-001`: một đơn một số, sinh khi tạo đơn. */
+export function nextInvoiceNumber(orders: readonly Pick<OrderDetail, 'invoiceNumber'>[], dateKey: string): string {
+  const prefix = `${dateKey.replaceAll('-', '')}-`
+  const used = orders.filter((order) => order.invoiceNumber.startsWith(prefix)).map((order) => Number(order.invoiceNumber.slice(prefix.length)))
+  return `${prefix}${String(Math.max(0, ...used) + 1).padStart(3, '0')}`
+}
+
 export function summarizeLines(lines: readonly OrderLine[]): string {
   const head = lines.slice(0, 2).map((line) => `${line.quantity} × ${line.productName}`).join(', ')
   return lines.length > 2 ? `${head} +${lines.length - 2} mặt hàng` : head
 }
 
 export function shellChargeOf(lines: readonly OrderLine[]): number {
-  return lines.reduce((sum, line) => sum + (line.shell ? line.shell.chargePerUnit * line.quantity : 0), 0)
+  return lines.reduce((sum, line) => sum + (line.shell ? line.shell.chargePerUnit * (line.shell.soldQuantity ?? line.quantity) : 0), 0)
 }
 
 export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): OrderDetail[] {
@@ -149,7 +169,6 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
   })).sort((a, b) => a.createdMs - b.createdMs)
 
   const perDaySeq = new Map<string, number>()
-  let invoiceSeq = 1200
   const orders: OrderDetail[] = []
 
   for (const { spec, createdMs } of timed) {
@@ -163,14 +182,15 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
     const customer = seed.customers.find((item) => item.id.endsWith(`-${spec.customer}`))
     if (!customer) throw new Error(`Mock: không có khách ${spec.customer}`)
     const creator: StaffRef = MOCK_STAFF[spec.creator]
-    const shipperRef = spec.shipper ? seed.shippers.find((item) => item.id === spec.shipper) : undefined
-    const shipper: StaffRef | null = shipperRef ? { id: shipperRef.id, fullName: shipperRef.fullName, ...(shipperRef.status === 'DA_NGHI' ? { employmentEnded: true } : {}) } : null
+    const shipperRef = spec.shipper ? seed.deliveryPeople.find((item) => item.id === spec.shipper) : undefined
+    const shipper: DeliveryPersonRef | null = shipperRef ? { id: shipperRef.id, fullName: shipperRef.fullName } : null
+    const fulfillment: FulfillmentType = spec.fulfillment ?? (shipper ? 'GIAO_TAN_NOI' : 'TAI_CUA_HANG')
     const lines = buildOrderLines(customer, seed.products, spec.lines, seed.pricing, id, dateKey)
 
     const goodsAmount = lines.reduce((sum, line) => sum + line.lineAmount - line.discountAmount, 0)
     const shellChargeAmount = shellChargeOf(lines)
     const shellQuantity = shellQuantityOf(lines)
-    const wasCompleted = spec.status === 'HOAN_THANH' || spec.cancel?.from === 'HOAN_THANH'
+    const wasCompleted = spec.status === 'HOAN_THANH'
     const createdAt = new Date(createdMs).toISOString()
 
     const events: OrderEvent[] = [
@@ -184,13 +204,13 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
     let shellAdjustments: OrderDetail['shellAdjustments'] = []
     if (shellQuantity > 0) {
       if (spec.shell) {
-        const result = buildShellConfirmation(spec.shell, { orderId: id, shellQuantity, shellChargeAmount, pricing: seed.pricing, now: confirmShellAt, by: creator })
+        const result = buildShellConfirmation(seedShellInput(spec.shell, lines), { orderId: id, lines, pricing: seed.pricing, customerGroup: customer.group, now: confirmShellAt, by: creator })
         if (!result.ok) throw new Error(`Mock: ${result.message}`)
         shell = result.state
         shellAdjustments = result.adjustments
         events.push({ id: `${id}-e-shell`, type: 'XAC_NHAN_VO', at: confirmShellAt, actor: creator, description: describeShellEvent(result.state.status, result.adjustments.reduce((sum, item) => sum + item.amount, 0)) })
       } else {
-        shell = { status: 'CHUA_XAC_NHAN', quantity: shellQuantity, confirmedAt: null, confirmedBy: null, buybacks: [] }
+        shell = { status: 'CHUA_XAC_NHAN', quantity: shellQuantity, confirmedAt: null, confirmedBy: null, allocations: [], borrowedQuantity: 0, buybacks: [] }
       }
     }
 
@@ -206,13 +226,14 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
       events.push({ id: `${id}-e-pay`, type: 'THANH_TOAN', at: confirmPaymentAt, actor: creator, description: collected > 0 ? `Xác nhận thu ${formatVnd(collected)} (Tiền mặt)` : 'Xác nhận chưa thu đồng nào, khách nợ toàn bộ' })
     }
 
+    const invoiceNumber = nextInvoiceNumber(orders, dateKey)
     const invoice = wasCompleted
-      ? { id: `inv-${id}`, number: `HD-2026-${String(++invoiceSeq).padStart(6, '0')}`, issuedAt: new Date(createdMs + 120 * MINUTE).toISOString() }
+      ? { id: `inv-${id}`, number: invoiceNumber, issuedAt: new Date(createdMs + 120 * MINUTE).toISOString() }
       : null
     if (invoice) events.push({ id: `${id}-e-done`, type: 'HOAN_THANH', at: invoice.issuedAt, actor: creator, description: `Hoàn thành đơn, phát hành hóa đơn chính thức ${invoice.number}` })
 
     const cancellation = spec.cancel
-      ? { reason: spec.cancel.reason, cancelledAt: new Date(createdMs + (spec.cancel.from === 'HOAN_THANH' ? 5 * HOUR : 25 * MINUTE)).toISOString(), cancelledBy: MOCK_STAFF[spec.cancel.by], cancelledFrom: spec.cancel.from }
+      ? { reason: spec.cancel.reason, cancelledAt: new Date(createdMs + 25 * MINUTE).toISOString(), cancelledBy: MOCK_STAFF[spec.cancel.by], cancelledFrom: spec.cancel.from }
       : null
     if (cancellation) {
       events.push({ id: `${id}-e-cancel`, type: 'HUY', at: cancellation.cancelledAt, actor: cancellation.cancelledBy, description: cancellation.reason ? `Hủy đơn: ${cancellation.reason}` : 'Hủy đơn nháp (chưa hoàn thành, không có hoàn tác tồn/vỏ)' })
@@ -225,15 +246,15 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
       itemsSummary: summarizeLines(lines),
       shellStatus: shell?.status ?? null,
       shellQuantity,
-      totalAmount: 0, paidAmount: 0, debtAmount: 0,
+      totalAmount: 0, paidAmount: 0, debtAmount: 0, storePayoutAmount: 0, storePayoutConfirmedAt: null,
       seller: creator,
       shipper,
-      fulfillment: shipper ? 'GIAO_TAN_NOI' : 'TAI_CUA_HANG',
+      fulfillment,
       status: spec.status,
       paymentStatus: null,
       paymentConfirmedAt: collected === null ? null : confirmPaymentAt,
       customerAddress: customer.address ?? '',
-      deliveryAddress: shipper ? (customer.address ?? null) : null,
+      deliveryAddress: fulfillment === 'GIAO_TAN_NOI' ? (customer.address ?? null) : null,
       note: spec.note,
       lines,
       subtotalAmount: lines.reduce((sum, line) => sum + line.lineAmount, 0),
@@ -242,9 +263,12 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
       shellChargeAmount,
       shell,
       shellAdjustments,
+      storePayout: null,
       payments,
       debtDueDate: null,
       debtPeriodDays: null,
+      invoiceNumber,
+      revisions: [{ revision: 1, at: createdAt, by: creator, totalAmount: Math.max(0, goodsAmount + shellChargeAmount), lines }],
       invoice,
       cancellation,
       events,
@@ -254,11 +278,11 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
   return orders
 }
 
-export function describeShellEvent(status: 'DA_THU' | 'MUON_VO' | 'THU_VO_MOI' | 'CHUA_XAC_NHAN', adjustmentTotal: number): string {
+export function describeShellEvent(status: OrderShellStatus, adjustmentTotal: number): string {
   switch (status) {
-    case 'DA_THU': return `Xác nhận vỏ: đã thu, bỏ tiền vỏ ${formatVnd(-adjustmentTotal)} đã tính sẵn`
-    case 'MUON_VO': return 'Xác nhận vỏ: khách mượn vỏ, ghi nhận nợ vỏ'
-    case 'THU_VO_MOI': return `Xác nhận vỏ: thu vỏ mới, trừ ${formatVnd(-adjustmentTotal)} vào đơn`
+    case 'MUA_VO': return adjustmentTotal < 0 ? `Xác nhận vỏ: mua vỏ (giữ tiền vỏ), thu vỏ dư trừ ${formatVnd(-adjustmentTotal)} vào đơn` : 'Xác nhận vỏ: mua vỏ, giữ tiền vỏ'
+    case 'DA_THU': return `Xác nhận vỏ: có đổi vỏ, điều chỉnh tiền đơn ${formatVnd(adjustmentTotal)}`
+    case 'MUON_VO': return `Xác nhận vỏ: khách mượn vỏ, ghi nhận nợ vỏ, điều chỉnh tiền đơn ${formatVnd(adjustmentTotal)}`
     default: return 'Chưa xác nhận vỏ'
   }
 }

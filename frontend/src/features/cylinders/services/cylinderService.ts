@@ -1,33 +1,105 @@
-import { createUnavailableAdapter, selectAdapter } from '../../../shared/api/serviceAdapter'
+import { ApiError } from '../../../shared/api/ApiError'
+import { apiRequest } from '../../../shared/api/httpClient'
+import { selectAdapter } from '../../../shared/api/serviceAdapter'
 import type { ViewerIdentity } from '../../auth/types'
 import { mockCylinderService } from './mockCylinderService'
 import type {
-  CreateShellStatusInput, DebtCustomerQuery, DebtCustomerSummary, DepositListQuery, DepositPage, PageResult,
-  RefundDepositInput, ShellDebt, ShellDeposit, ShellStatus, UpdateShellStatusInput,
+  CylinderType,
+  DebtCustomerQuery,
+  DebtCustomerSummary,
+  DepositListQuery,
+  DepositPage,
+  PageResult,
+  RefundDepositInput,
+  ShellDeposit,
 } from '../types'
 
-/**
- * Ranh giới dữ liệu cho Vỏ bình. Backend CHƯA có API vỏ/cọc (chỉ có /api/auth/*) nên chưa có endpoint để nối.
- * `viewer` chỉ phục vụ mock mô phỏng phạm vi; với API thật backend tự suy ra từ token.
- * Mọi thao tác ghi (thu hồi, hoàn cọc, đổi danh mục) do backend thực hiện trọn vẹn: giảm nợ vỏ + tăng vỏ rỗng
- * trong kho, ghi nhật ký (BR-24); frontend không tự tính tồn kho.
- */
 export interface CylinderService {
   listDebtCustomers(query: DebtCustomerQuery, viewer: ViewerIdentity): Promise<PageResult<DebtCustomerSummary>>
-  /** Các khoản nợ vỏ còn nợ trong phạm vi của người xem, dùng cho form thu hồi. */
-  listOpenDebts(viewer: ViewerIdentity): Promise<readonly ShellDebt[]>
-
   listDeposits(query: DepositListQuery, viewer: ViewerIdentity): Promise<DepositPage>
   listHoldingDeposits(viewer: ViewerIdentity): Promise<readonly ShellDeposit[]>
   getRefundMethods(viewer: ViewerIdentity): Promise<readonly string[]>
   refundDeposit(input: RefundDepositInput, viewer: ViewerIdentity): Promise<ShellDeposit>
+}
 
-  listStatuses(viewer: ViewerIdentity): Promise<readonly ShellStatus[]>
-  createStatus(input: CreateShellStatusInput, viewer: ViewerIdentity): Promise<ShellStatus>
-  updateStatus(code: string, input: UpdateShellStatusInput, viewer: ViewerIdentity): Promise<ShellStatus>
+interface BackendShellDebtCustomer {
+  customerId: string
+  customerName: string
+  customerPhone: string
+  customerGroup: 'LE' | 'QUAN' | 'VANG_LAI'
+  outstandingQuantity: number
+  oldestBorrowedAt: string
+  debts: {
+    id: string
+    cylinderType: CylinderType
+    productName: string
+    quantity: number
+    returnedQuantity: number
+    outstandingQuantity: number
+    borrowedAt: string
+    orderId: string | null
+    orderCode: string
+  }[]
+}
+
+const liveCylinderService: CylinderService = {
+  async listDebtCustomers(query) {
+    const page = await apiRequest<PageResult<BackendShellDebtCustomer>>('/api/v1/shells/debts', {
+      query: {
+        q: query.q || undefined,
+        group: query.group || undefined,
+        page: query.page,
+        pageSize: query.pageSize,
+      },
+    })
+    return {
+      ...page,
+      items: page.items.map((c) => {
+        const customer = {
+          id: c.customerId,
+          name: c.customerName,
+          phone: c.customerPhone,
+          group: c.customerGroup,
+        }
+        const orders = c.debts
+          .filter((d) => d.orderId)
+          .map((d) => ({ id: d.orderId!, code: d.orderCode }))
+        return {
+          customer,
+          outstandingQuantity: c.outstandingQuantity,
+          oldestBorrowedAt: c.oldestBorrowedAt,
+          orders,
+          debts: c.debts.map((d) => ({
+            id: d.id,
+            customer,
+            cylinderType: d.cylinderType,
+            productName: d.productName,
+            quantity: d.quantity,
+            returnedQuantity: d.returnedQuantity,
+            outstandingQuantity: d.outstandingQuantity,
+            borrowedAt: d.borrowedAt,
+            order: { id: d.orderId ?? d.id, code: d.orderCode },
+          })),
+        }
+      }),
+    }
+  },
+  listDeposits: (query) =>
+    apiRequest<DepositPage>('/api/v1/shells/deposits', {
+      query: { page: query.page, pageSize: query.pageSize },
+    }),
+  listHoldingDeposits: async () => [],
+  getRefundMethods: async () => ['Tiền mặt'],
+  async refundDeposit(): Promise<ShellDeposit> {
+    throw new ApiError({
+      status: 400,
+      code: 'DEPOSIT_NOT_FOUND',
+      message: 'Workflow v2 không phát sinh cọc vỏ mới; không tìm thấy khoản cọc cần hoàn.',
+    })
+  },
 }
 
 export const cylinderService: CylinderService = selectAdapter<CylinderService>({
   mock: mockCylinderService,
-  live: createUnavailableAdapter<CylinderService>('cylinderService', 'Backend chưa có API vỏ bình và cọc vỏ.'),
+  live: liveCylinderService,
 })

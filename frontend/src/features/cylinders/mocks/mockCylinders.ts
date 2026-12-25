@@ -1,28 +1,59 @@
 import { getOrderStore } from '../../orders/mocks/orderStore'
 import { MOCK_STAFF } from '../../../shared/mocks/mockDirectory'
-import type { CylinderType, ShellDebt, ShellDeposit, ShellStatus } from '../types'
+import type { CylinderType, ShellDebt, ShellDeposit } from '../types'
 
 /**
  * DỮ LIỆU DEMO. Nợ vỏ được suy ra từ chính các đơn trong kho chung (`orderStore`) mà quản lý đã xác nhận "Mượn vỏ",
- * nên mã đơn liên quan mở được ở trang Đơn hàng.
+ * nên mã đơn liên quan mở được ở trang Đơn hàng. Cọc vỏ chỉ là dữ liệu lịch sử.
  */
 const DAY = 24 * 60 * 60 * 1000
 
-export const DEFAULT_SHELL_STATUSES: readonly ShellStatus[] = [
-  { code: 'CHUA_THU_HOI', name: 'Chưa thu hồi', description: 'Khách đang mượn vỏ, chưa trả.', isSystem: true, active: true },
-  { code: 'DA_THU_HOI', name: 'Đã thu hồi', description: 'Khách đã trả đủ vỏ.', isSystem: true, active: true },
-]
-
-/** Nợ vỏ kèm mã người giao của đơn gốc để lọc phạm vi SHIPPER; không đưa ra giao diện. */
-export interface SeedDebt extends Omit<ShellDebt, 'statusName'> {
-  shipperId: string | null
-}
-
 export interface CylinderSeed {
-  debts: SeedDebt[]
   deposits: ShellDeposit[]
 }
 
+const SIZE_PRODUCT_NAME: Record<CylinderType, string> = { NHO: 'Vỏ bình nhỏ 12kg', LON: 'Vỏ bình lớn 45kg' }
+
+/**
+ * Nợ vỏ còn lại, suy trực tiếp từ kho đơn chung mỗi lần gọi (không giữ bản sao): với mỗi đơn chưa hủy,
+ * số vỏ nợ = `shell.borrowedQuantity − (shell.returnedQuantity ?? 0)`. Chi tiết theo loại bình lấy từ
+ * `shell.allocations[].borrow`; số đã thu lại được trừ lần lượt theo thứ tự allocations. Một đơn có thể vừa mua,
+ * vừa đổi, vừa mượn: chỉ phần `borrow` được tính, mỗi (đơn, loại bình) đúng một khoản nợ nên không đếm lặp.
+ */
+export function buildOpenShellDebts(): ShellDebt[] {
+  const debts: ShellDebt[] = []
+  for (const order of getOrderStore().orders) {
+    const shell = order.shell
+    if (order.status === 'HUY' || !shell || shell.borrowedQuantity <= 0) continue
+    const borrowedAt = shell.confirmedAt ?? order.createdAt
+    const parts: { size: CylinderType; borrowed: number }[] = shell.allocations
+      .filter((allocation) => allocation.borrow > 0)
+      .map((allocation) => ({ size: allocation.size, borrowed: allocation.borrow }))
+    if (parts.length === 0) {
+      const size = order.lines.find((line) => line.shell)?.shell?.size
+      if (size) parts.push({ size, borrowed: shell.borrowedQuantity })
+    }
+    let returned = Math.min(shell.returnedQuantity ?? 0, shell.borrowedQuantity)
+    for (const part of parts) {
+      const back = Math.min(part.borrowed, returned)
+      returned -= back
+      if (part.borrowed - back <= 0) continue
+      const names = [...new Set(order.lines.filter((line) => line.shell?.size === part.size).map((line) => line.productName))]
+      debts.push({
+        id: `debt-${order.id}-${part.size}`,
+        customer: order.customer,
+        cylinderType: part.size,
+        productName: names.join(', ') || SIZE_PRODUCT_NAME[part.size],
+        quantity: part.borrowed,
+        returnedQuantity: back,
+        outstandingQuantity: part.borrowed - back,
+        borrowedAt,
+        order: { id: order.id, code: order.code },
+      })
+    }
+  }
+  return debts
+}
 
 /** Cọc vỏ là dữ liệu CŨ (đơn mới không còn phát sinh cọc): giữ vài khoản để xem lại ở tab Cọc vỏ / Hoàn cọc. */
 const LEGACY_DEPOSITS = [
@@ -32,26 +63,8 @@ const LEGACY_DEPOSITS = [
 ]
 
 export function buildCylinderSeed(now: number = Date.now()): CylinderSeed {
-  const debts: SeedDebt[] = []
   const deposits: ShellDeposit[] = []
   const { orders } = getOrderStore()
-
-  // Nợ vỏ sinh ra khi quản lý xác nhận "Mượn vỏ" trên đơn (chỉ khách quán), tính theo số lượng còn thiếu.
-  for (const order of orders) {
-    if (order.status === 'HUY' || order.shell?.status !== 'MUON_VO') continue
-    const at = order.shell.confirmedAt ?? order.createdAt
-    let returned = order.shell.returnedQuantity ?? 0
-    for (const line of order.lines) {
-      if (!line.shell) continue
-      const back = Math.min(line.quantity, returned)
-      returned -= back
-      debts.push({
-        id: `debt-${line.id}`, customer: order.customer, cylinderType: line.shell.size, productName: line.productName,
-        quantity: line.quantity, returnedQuantity: back, outstandingQuantity: line.quantity - back, borrowedAt: at,
-        order: { id: order.id, code: order.code }, statusCode: back < line.quantity ? 'CHUA_THU_HOI' : 'DA_THU_HOI', returns: [], shipperId: order.shipper?.id ?? null,
-      })
-    }
-  }
 
   for (const legacy of LEGACY_DEPOSITS) {
     const order = orders.find((item) => item.customer.id === legacy.customerId && item.status === 'HOAN_THANH')
@@ -64,5 +77,5 @@ export function buildCylinderSeed(now: number = Date.now()): CylinderSeed {
   }
 
 
-  return { debts, deposits }
+  return { deposits }
 }

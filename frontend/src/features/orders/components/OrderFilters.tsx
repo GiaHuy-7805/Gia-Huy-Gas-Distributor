@@ -1,8 +1,8 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, STATUS_LABELS } from '../../../shared/ui'
-import { countActiveFilters } from '../services/orderQuery'
-import { ORDER_SHELL_STATUSES, ORDER_STATUSES, PAYMENT_STATUSES, type OrderFilterOptions, type OrderListQuery } from '../types'
+import { SHELL_STATUS_LABELS } from '../lib/labels'
+import { ORDER_SHELL_STATUSES, ORDER_STATUSES, type OrderFilterOptions, type OrderListQuery } from '../types'
 
 const ALL = '__all__'
 
@@ -11,9 +11,12 @@ interface OrderFiltersProps {
   options: OrderFilterOptions | null
   /** SHIPPER chỉ xem đơn của mình nên không cần lọc theo người giao. */
   showShipperFilter: boolean
-  /** Hiện nhãn "Đã nghỉ" cạnh nhân viên nghỉ việc (BR-26). */
+  /** Hiện nhãn "Đã nghỉ" cạnh nhân viên nghỉ việc. */
   onChange: (patch: Partial<OrderListQuery>) => void
   onClear: () => void
+  showCancelled: boolean
+  /** Số bộ lọc người dùng tự đặt (ngày mặc định hôm nay không tính). */
+  activeCount: number
 }
 
 interface FilterSelectProps {
@@ -40,7 +43,7 @@ function FilterSelect({ id, label, value, placeholder, items, onChange }: Filter
   )
 }
 
-export function OrderFilters({ query, options, showShipperFilter, onChange, onClear }: OrderFiltersProps) {
+export function OrderFilters({ query, options, showShipperFilter, onChange, onClear, showCancelled, activeCount }: OrderFiltersProps) {
   // Ô tìm kiếm giữ giá trị riêng và chỉ cập nhật URL sau khi ngừng gõ, để không tải lại sau mỗi phím.
   const [searchText, setSearchText] = useState(query.q)
 
@@ -51,9 +54,8 @@ export function OrderFilters({ query, options, showShipperFilter, onChange, onCl
     return () => clearTimeout(timer)
   }, [searchText, query.q, onChange])
 
-  const activeCount = countActiveFilters(query)
-  const staffItems = (list: OrderFilterOptions['sellers'] | undefined) =>
-    (list ?? []).map((staff) => ({ value: staff.id, label: staff.employmentEnded ? `${staff.fullName} (đã nghỉ)` : staff.fullName }))
+  const shipperItems = (list: OrderFilterOptions['shippers'] | undefined) =>
+    (list ?? []).map((person) => ({ value: person.id, label: person.status === 'DA_NGHI' ? `${person.fullName} (đã nghỉ)` : person.fullName }))
 
   return (
     <form role="search" aria-label="Bộ lọc đơn hàng" onSubmit={(event) => event.preventDefault()} className="space-y-3 p-4">
@@ -85,19 +87,14 @@ export function OrderFilters({ query, options, showShipperFilter, onChange, onCl
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <FilterSelect id="order-shell" label="Vỏ" value={query.shellStatus} placeholder="Tất cả tình trạng vỏ"
-          items={ORDER_SHELL_STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] }))}
+          items={ORDER_SHELL_STATUSES.map((status) => ({ value: status, label: SHELL_STATUS_LABELS[status] }))}
           onChange={(value) => onChange({ shellStatus: value as OrderListQuery['shellStatus'] })} />
         <FilterSelect id="order-status" label="Trạng thái đơn" value={query.status} placeholder="Tất cả trạng thái"
-          items={ORDER_STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] }))}
+          items={ORDER_STATUSES.filter((status) => showCancelled || status !== 'HUY').map((status) => ({ value: status, label: STATUS_LABELS[status] }))}
           onChange={(value) => onChange({ status: value as OrderListQuery['status'] })} />
-        <FilterSelect id="order-payment" label="Thanh toán" value={query.paymentStatus} placeholder="Tất cả thanh toán"
-          items={PAYMENT_STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] }))}
-          onChange={(value) => onChange({ paymentStatus: value as OrderListQuery['paymentStatus'] })} />
-        <FilterSelect id="order-seller" label="Người bán" value={query.sellerId} placeholder="Tất cả người bán"
-          items={staffItems(options?.sellers)} onChange={(value) => onChange({ sellerId: value })} />
         {showShipperFilter ? (
           <FilterSelect id="order-shipper" label="Người giao" value={query.shipperId} placeholder="Tất cả người giao"
-            items={staffItems(options?.shippers)} onChange={(value) => onChange({ shipperId: value })} />
+            items={shipperItems(options?.shippers)} onChange={(value) => onChange({ shipperId: value })} />
         ) : null}
       </div>
 

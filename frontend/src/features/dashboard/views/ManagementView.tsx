@@ -11,7 +11,10 @@ import type { ManagementDashboard } from '../types'
 import { toDateKey } from '../utils/dates'
 import { viewAllLink } from '../utils/viewAllLink'
 
-/** ADMIN, MANAGER (WF-03): KPI, biểu đồ doanh thu, cảnh báo tồn, nợ, vỏ, đơn gần đây. Từng khối còn kiểm tra permission riêng. */
+/**
+ * Dashboard DUY NHẤT, dùng chung cho ADMIN và MANAGER: KPI, biểu đồ doanh thu, cảnh báo tồn, nợ, vỏ, đơn gần đây.
+ * Mọi số liệu dẫn xuất từ đơn thật. Từng khối còn kiểm tra permission riêng.
+ */
 export function ManagementView({ data, user }: { data: ManagementDashboard | null; user: AuthUser | null }) {
   const today = data ? toDateKey(data.meta.asOf) : ''
   const show = (permission: string) => can(user, { permissions: [permission] })
@@ -31,7 +34,7 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
             data ? (
               <>
                 <TrendText trend={data.todayRevenue} against="hôm qua cùng giờ" />
-                <span className="block">Không gồm tiền cọc vỏ</span>
+                <span className="block">Tiền hàng của đơn hoàn thành, không gồm tiền vỏ</span>
               </>
             ) : undefined
           }
@@ -40,7 +43,14 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
           title="Số đơn hôm nay"
           icon={ShoppingCart}
           value={data ? formatQuantity(data.todayOrders.total) : null}
-          caption={data ? `Giao tận nơi: ${formatQuantity(data.todayOrders.delivery)} · Tại quầy: ${formatQuantity(data.todayOrders.counter)}` : undefined}
+          caption={
+            data ? (
+              <>
+                <span className="block">{`Hoàn thành: ${formatQuantity(data.todayOrders.completed)} · Nháp: ${formatQuantity(data.todayOrders.draft)}`}</span>
+                <span className="block">{`Giao tận nơi: ${formatQuantity(data.todayOrders.delivery)} · Tại quầy: ${formatQuantity(data.todayOrders.counter)}`}</span>
+              </>
+            ) : undefined
+          }
         />
         <KpiCard
           title="Tồn bình đầy / Vỏ rỗng"

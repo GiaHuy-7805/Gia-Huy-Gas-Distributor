@@ -17,15 +17,14 @@ const BROKEN = /Đã xảy ra sự cố|Unexpected Application Error|Trang giữ
 
 const PATHS = [
   // '/dashboard' chưa có giao diện thật (DashboardPage vẫn là trang giữ chỗ).
-  '/orders/new', '/orders', '/invoices', '/customers', '/customers/new', '/debts',
+  '/orders', '/customers', '/customers/new',
   '/products', '/products/new', '/catalog/brands', '/catalog/categories', '/inventory', '/inventory/receive',
-  '/inventory/history', '/containers', '/reports', '/users', '/audit-log', '/settings', '/profile', '/notifications',
+  '/inventory/history', '/reports', '/users', '/audit-log', '/settings', '/profile', '/notifications',
 ]
 
 /** Trang chi tiết: đi theo liên kết đầu tiên trên trang danh sách. */
 const DETAILS = [
   ['/orders', /^\/orders\/(?!new)[^/?]+$/],
-  ['/invoices', /^\/invoices\/[^/?]+$/],
   ['/customers', /^\/customers\/(?!new)[^/?]+$/],
   ['/products', /^\/products\/(?!new)[^/?]+$/],
 ] as const
@@ -60,6 +59,21 @@ describe('mọi route mở được trang thật (ADMIN, mock)', () => {
     const errors = vi.spyOn(console, 'error')
     await open(path)
     expect(window.location.pathname).toBe(path)
+    expectHealthy(errors)
+    errors.mockRestore()
+    cleanup()
+  }, 20000)
+
+  /** Đường dẫn cũ đã gộp: chuyển về trang mới, vẫn mở được trang thật. */
+  it.each([
+    ['/orders/new', '/orders'],
+    ['/invoices', '/orders'],
+    ['/debts', '/customers'],
+    ['/containers', '/customers'],
+  ])('%s → chuyển về %s', async (path, target) => {
+    const errors = vi.spyOn(console, 'error')
+    await open(path)
+    expect(window.location.pathname).toBe(target)
     expectHealthy(errors)
     errors.mockRestore()
     cleanup()

@@ -3,14 +3,13 @@ import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
-import { DemoDataNotice } from '../../../shared/components/DemoDataNotice'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { ForbiddenPage } from '../../../shared/components/StatusPages'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
 import { useToast } from '../../../shared/hooks/useToast'
-import { Badge, Button, StatusBadge, Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui'
+import { Button, StatusBadge, Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui'
 import { formatVnd } from '../../../shared/utils/format'
 import { useActor } from '../../auth/useActor'
 import { CustomerOverview } from '../components/CustomerOverview'
@@ -69,7 +68,6 @@ export function CustomerDetailPage() {
             {customer.name}
             <StatusBadge status={customer.group} />
             <StatusBadge status={customer.status} />
-            {customer.isDemo ? <Badge variant="warning">Demo</Badge> : null}
           </span>
         }
         description={<span className="font-mono">{customer.code}</span>}
@@ -89,7 +87,6 @@ export function CustomerDetailPage() {
           </>
         }
       />
-      <DemoDataNotice scope="Hồ sơ khách hàng" />
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label="Thông tin khách hàng">
@@ -124,7 +121,7 @@ export function CustomerDetailPage() {
             <ul className="list-disc space-y-1 pl-5">
               <li>Hồ sơ và toàn bộ lịch sử đơn, hóa đơn, thanh toán được giữ nguyên; khách không bị xóa.</li>
               <li>
-                Các khoản vẫn còn hiệu lực và cần xử lý riêng: nợ {formatVnd(customer.totalDebt)}, {customer.shellBorrowedCount} vỏ đang mượn, cọc vỏ {formatVnd(customer.depositHeld)}.
+                Các khoản vẫn còn hiệu lực và cần xử lý riêng: nợ {formatVnd(customer.totalDebt)}, {customer.shellBorrowedCount} vỏ đang mượn, cọc vỏ cũ {formatVnd(customer.depositHeld)}.
               </li>
             </ul>
           ) : (

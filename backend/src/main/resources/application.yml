@@ -1,11 +1,16 @@
 spring:
   application:
-    name: tiem-backend
+    name: GiaHuyGas-backend
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/tiem}
-    username: ${DB_USERNAME:tiem}
-    password: ${DB_PASSWORD:tiem_dev_123}
+    # Chạy Backend trực tiếp trên máy: mặc định nối vào PostgreSQL của docker/docker-compose.yml
+    # (cổng 5433 trên máy, database gas_gia_huy).
+    # Chạy Backend trong Docker Compose: đặt DB_URL=jdbc:postgresql://postgres:5432/gas_gia_huy
+    # Tên đăng nhập và mật khẩu lấy từ biến môi trường, không ghi mật khẩu trong file này.
+    # Mật khẩu bắt buộc phải đặt DB_PASSWORD (khớp POSTGRES_PASSWORD của container).
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/gas_gia_huy}
+    username: ${DB_USERNAME:gas_gia_huy}
+    password: ${DB_PASSWORD:gas_gia_huy_dev_123}
 
   jpa:
     open-in-view: false
@@ -29,7 +34,7 @@ app:
     secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
     access-ttl-minutes: 15
     refresh-ttl-days: 7
-    issuer: tiem-backend
+    issuer: GiaHuyGas-backend
   cors:
     allowed-origins:
       - http://localhost:5173

@@ -7,8 +7,26 @@ import { EmptyState, ErrorState, LoadingRows } from '../../../shared/components/
 import { useAsyncData } from '../../../shared/hooks/useAsyncData'
 import { formatDate, formatQuantity, formatVnd } from '../../../shared/utils/format'
 import {
-  Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter,
-  DialogHeader, DialogTitle, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
 } from '../../../shared/ui'
 import type { ViewerIdentity } from '../../auth/types'
 import { ImpactList } from '../../../shared/components/ImpactList'
@@ -102,7 +120,6 @@ export function RefundTab({ viewer, initialDepositId }: RefundTabProps) {
       <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle>Hoàn cọc vỏ</CardTitle>
-          <CardDescription>Khách ngừng dùng gas và trả vỏ: nhận lại vỏ rồi hoàn cọc. Chỉ chủ cửa hàng và quản lý được thực hiện.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {done?.refund ? (
@@ -116,7 +133,7 @@ export function RefundTab({ viewer, initialDepositId }: RefundTabProps) {
           ) : null}
 
           {holding.length === 0 ? (
-            <EmptyState icon={Landmark} title="Không có khoản cọc nào đang giữ" description="Cọc vỏ phát sinh khi bán cho khách mới chưa có vỏ (V3)." />
+            <EmptyState icon={Landmark} title="Không có khoản cọc nào đang giữ" description="Chỉ còn dữ liệu cọc vỏ cũ; đơn mới không tạo cọc." />
           ) : (
             <form noValidate onSubmit={(event) => { event.preventDefault(); if (validate()) setConfirmOpen(true) }} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">

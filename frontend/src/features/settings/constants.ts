@@ -3,13 +3,15 @@ import type { PaperSize, SettingsTabId } from './types'
 export const SETTINGS_TABS: readonly { id: SettingsTabId; label: string }[] = [
   { id: 'store', label: 'Cửa hàng' },
   { id: 'prices', label: 'Bảng giá' },
-  { id: 'staff', label: 'Nhân viên' },
+  { id: 'delivery', label: 'Người giao hàng' },
   { id: 'parameters', label: 'Thông số hệ thống' },
   { id: 'catalogs', label: 'Danh mục' },
 ]
 
 export function parseTabId(value: string | null): SettingsTabId {
-  return SETTINGS_TABS.find((tab) => tab.id === value)?.id ?? 'store'
+  // Liên kết cũ `?tab=staff` (tab Nhân viên) chuyển sang tab Người giao hàng.
+  const id = value === 'staff' ? 'delivery' : value
+  return SETTINGS_TABS.find((tab) => tab.id === id)?.id ?? 'store'
 }
 
 /**

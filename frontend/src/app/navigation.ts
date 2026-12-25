@@ -16,7 +16,7 @@ export interface NavGroup {
   items: NavItem[]
 }
 
-/** Chuông thông báo chỉ dành cho người có quyền xem thông báo (nhắc nợ, tồn thấp); SHIPPER không có. */
+/** Chuông thông báo chỉ dành cho người có quyền xem thông báo (nhắc nợ, tồn thấp); ADMIN/MANAGER có. */
 export const NOTIFICATION_ACCESS: AccessRule = { permissions: ['NOTIFICATION_READ'] }
 
 /**
@@ -26,12 +26,9 @@ function isVisible(user: AuthUser | null, route: ModuleRoute, showAll: boolean):
   return showAll || canAccessRoute(user, route)
 }
 
-/** Tên hiển thị của trang: dùng tên riêng khi mọi vai trò của người dùng đều có tên riêng (ví dụ SHIPPER). */
-export function getRouteTitle(route: ModuleRoute, user: AuthUser | null): string {
-  const overrides: Partial<Record<string, string>> = route.titleByRole ?? {}
-  if (!user || user.roles.length === 0 || Object.keys(overrides).length === 0) return route.title
-  if (!user.roles.every((role) => overrides[role])) return route.title
-  return overrides[user.roles[0] ?? ''] ?? route.title
+/** Tên hiển thị của trang. Mọi vai trò dùng chung một tên; `_user` giữ lại để không đổi chữ ký cho các nơi gọi. */
+export function getRouteTitle(route: ModuleRoute, _user: AuthUser | null): string {
+  return route.title
 }
 
 /** Menu bên trái, đã lọc theo quyền và gom nhóm theo thứ tự cấu hình. */
