@@ -1,5 +1,7 @@
 package com.giahuygas.security;
 
+import jakarta.servlet.DispatcherType;
+import org.springframework.security.web.firewall.RequestRejectedHandler;
 import com.giahuygas.common.JsonErrorWriter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -30,6 +32,13 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(10);
     }
 
+    /** Request bị tường lửa của Spring Security từ chối (VD đường dẫn chứa "//") cũng trả đúng khuôn. */
+    @Bean
+    RequestRejectedHandler requestRejectedHandler(JsonErrorWriter errorWriter) {
+        return (request, response, exception) ->
+                errorWriter.write(response, HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Yêu cầu không hợp lệ");
+    }
+
     @Bean
     CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
         CorsConfiguration configuration = new CorsConfiguration();
@@ -56,6 +65,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/v1/health",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
