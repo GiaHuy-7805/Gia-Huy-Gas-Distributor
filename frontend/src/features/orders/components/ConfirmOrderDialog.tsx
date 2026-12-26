@@ -217,12 +217,12 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
                 <Input id={`${ids}-amount`} className="h-9 w-40 text-right tabular-nums" inputMode="numeric" value={amount ?? String(total)} aria-invalid={tooMuch || undefined} onChange={(event) => setAmount(event.target.value.replace(/\D/g, ''))} />
               </div>
             )}
-            {!paymentLocked && plan.total > plan.goodsAmount ? (
+            {!paymentLocked && !isVangLai && total > 0 ? (
               <div role="group" aria-label="Gợi ý tiền khách trả trước" className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted-foreground">Trả trước:</span>
+                <span className="text-xs text-muted-foreground">Gợi ý thu:</span>
                 {[...PREPAY_SUGGESTIONS.filter((value) => value < total), total].map((value) => (
                   <Button key={value} type="button" size="sm" variant={paying === value ? 'default' : 'outline'} aria-pressed={paying === value} onClick={() => setAmount(value === total ? null : String(value))}>
-                    {value === total ? `Trả đủ ${formatVnd(value)}` : formatVnd(value)}
+                    {value === total ? `Trả đủ ${formatVnd(value)}` : value === 0 ? '0đ (Ghi nợ)' : formatVnd(value)}
                   </Button>
                 ))}
               </div>

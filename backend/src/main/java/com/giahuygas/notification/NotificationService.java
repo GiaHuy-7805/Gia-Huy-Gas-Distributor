@@ -85,6 +85,16 @@ public class NotificationService {
     }
 
     private void syncDebtNotifications(LocalDate today, int reminderDays) {
+        // Xóa thông báo nợ cũ của những khoản đã tất toán xong
+        jdbc.update("""
+                DELETE FROM notifications n
+                WHERE n.type = 'DEBT_DUE' AND n.reference_type = 'RECEIVABLE'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM receivables r
+                      WHERE r.id = n.reference_id AND r.amount_due > r.amount_paid
+                  )
+                """);
+
         LocalDate upcomingLimit = today.plusDays(reminderDays);
         jdbc.query("""
                 SELECT r.id, c.name AS customer_name, o.code AS order_code,
@@ -98,32 +108,45 @@ public class NotificationService {
                     UUID recId = rs.getObject("id", UUID.class);
                     String customerName = rs.getString("customer_name");
                     String orderCode = rs.getString("order_code");
-                    long remaining = rs.getLong("remaining");
+                    String remainingStr = formatVnd(rs.getLong("remaining"));
                     LocalDate dueDate = rs.getDate("due_date").toLocalDate();
                     String milestone;
                     String msg;
                     if (dueDate.isBefore(today)) {
                         milestone = "OVERDUE";
-                        msg = customerName + " còn nợ " + remaining + "đ (Đơn " + orderCode + "), đã quá hạn thanh toán.";
+                        msg = customerName + " còn nợ " + remainingStr + " (Đơn " + orderCode + "), đã quá hạn thanh toán (" + dueDate + ").";
                     } else if (dueDate.isEqual(today)) {
                         milestone = "DUE_TODAY";
-                        msg = customerName + " có khoản nợ " + remaining + "đ (Đơn " + orderCode + ") đến hạn hôm nay.";
+                        msg = customerName + " có khoản nợ " + remainingStr + " (Đơn " + orderCode + ") đến hạn hôm nay.";
                     } else {
                         milestone = "UPCOMING";
-                        msg = customerName + " có khoản nợ " + remaining + "đ (Đơn " + orderCode + ") sắp đến hạn (" + dueDate + ").";
+                        msg = customerName + " có khoản nợ " + remainingStr + " (Đơn " + orderCode + ") sắp đến hạn (" + dueDate + ").";
                     }
                     jdbc.update("""
                             INSERT INTO notifications (type, reference_type, reference_id, milestone, message)
                             VALUES ('DEBT_DUE', 'RECEIVABLE', ?, ?, ?)
                             ON CONFLICT (type, reference_type, reference_id, milestone)
                             WHERE reference_type IS NOT NULL AND reference_id IS NOT NULL AND milestone IS NOT NULL
-                            DO NOTHING
+                            DO UPDATE SET message = EXCLUDED.message
                             """, recId, milestone, msg);
                 },
                 Date.valueOf(upcomingLimit));
     }
 
     private void syncLowStockNotifications() {
+        // Xóa cảnh báo tồn kho cho mặt hàng đã nhập đủ trở lại
+        jdbc.update("""
+                DELETE FROM notifications n
+                WHERE n.type = 'LOW_STOCK' AND n.reference_type = 'PRODUCT'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM products p
+                      JOIN product_categories c ON c.id = p.category_id
+                      LEFT JOIN inventory_balances ib ON ib.warehouse_id = c.warehouse_id AND ib.product_id = p.id
+                      WHERE p.id = n.reference_id AND p.is_active = TRUE
+                        AND COALESCE(ib.full_quantity, 0) < c.min_stock_default
+                  )
+                """);
+
         jdbc.query("""
                 SELECT p.id, p.name, b.name AS brand_name, p.unit,
                        COALESCE(ib.full_quantity, 0) AS qty, c.min_stock_default AS min_stock
@@ -143,9 +166,13 @@ public class NotificationService {
                             VALUES ('LOW_STOCK', 'PRODUCT', ?, 'BELOW_MIN', ?)
                             ON CONFLICT (type, reference_type, reference_id, milestone)
                             WHERE reference_type IS NOT NULL AND reference_id IS NOT NULL AND milestone IS NOT NULL
-                            DO NOTHING
+                            DO UPDATE SET message = EXCLUDED.message
                             """, productId, msg);
                 });
+    }
+
+    private static String formatVnd(long amount) {
+        return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,dđ", amount);
     }
 
     private static String resolveKind(String type, String milestone) {

@@ -18,7 +18,7 @@ const BROKEN = /Đã xảy ra sự cố|Unexpected Application Error|Trang giữ
 const PATHS = [
   // '/dashboard' chưa có giao diện thật (DashboardPage vẫn là trang giữ chỗ).
   '/orders', '/customers', '/customers/new',
-  '/products', '/products/new', '/catalog/brands', '/catalog/categories', '/inventory', '/inventory/receive',
+  '/products', '/products/new', '/stoves', '/catalog/brands', '/catalog/categories', '/inventory', '/inventory/receive',
   '/inventory/history', '/reports', '/users', '/audit-log', '/settings', '/profile', '/notifications',
 ]
 

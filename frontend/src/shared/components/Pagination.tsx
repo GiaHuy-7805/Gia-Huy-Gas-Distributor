@@ -29,44 +29,79 @@ export function getPageWindow(page: number, pageCount: number): Array<number | n
   return result
 }
 
-export function Pagination({ page, pageSize, total, pageSizeOptions = [10, 20, 50], onPage, onPageChange, onPageSize, onPageSizeChange, noun, unit }: PaginationProps) {
+export function Pagination({
+  page,
+  pageSize,
+  total,
+  pageSizeOptions = [10, 20, 50],
+  onPage,
+  onPageChange,
+  onPageSize,
+  onPageSizeChange,
+  noun,
+  unit,
+}: PaginationProps) {
   const goTo = (next: number) => (onPage ?? onPageChange)?.(next)
   const resize = onPageSize ?? onPageSizeChange
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1
   const to = Math.min(total, page * pageSize)
+  const suffix = noun ?? unit ?? ''
 
   return (
-    <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-3 text-sm">
-      <p className="text-muted-foreground" aria-live="polite">
-        Hiển thị <strong className="text-foreground">{from}–{to}</strong> / {total} {noun ?? unit ?? ''}
+    <nav
+      aria-label="Phân trang"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-border/75 bg-muted/20 px-4 py-3 text-xs sm:text-sm"
+    >
+      <p className="tabular-nums text-muted-foreground" aria-live="polite">
+        Hiển thị <strong className="font-semibold text-foreground">{from}–{to}</strong> trên{' '}
+        <strong className="font-semibold text-foreground">{total}</strong>
+        {suffix ? ` ${suffix}` : ''}
       </p>
+
       <div className="flex flex-wrap items-center gap-3">
-        {resize ? <label className="flex items-center gap-2 text-muted-foreground">
-          Dòng/trang
-          <Select value={String(pageSize)} onValueChange={(value) => resize(Number(value))}>
-            <SelectTrigger className="h-9 w-20" aria-label="Số dòng mỗi trang"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {pageSizeOptions.map((option) => (
-                <SelectItem key={option} value={String(option)}>{option}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label> : null}
+        {resize ? (
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span>Hiển thị</span>
+            <Select value={String(pageSize)} onValueChange={(value) => resize(Number(value))}>
+              <SelectTrigger className="h-8 w-[72px] text-xs" aria-label="Số dòng mỗi trang">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {pageSizeOptions.map((option) => (
+                  <SelectItem key={option} value={String(option)}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+        ) : null}
+
         <div className="flex items-center gap-1">
-          <Button type="button" variant="outline" size="icon" className="h-9 w-9" disabled={page <= 1} onClick={() => goTo(page - 1)} aria-label="Trang trước">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-8 w-8"
+            disabled={page <= 1}
+            onClick={() => goTo(page - 1)}
+            aria-label="Trang trước"
+          >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           {getPageWindow(page, pageCount).map((entry, index) =>
             entry === null ? (
-              <span key={`gap-${index}`} className="px-1 text-muted-foreground" aria-hidden="true">…</span>
+              <span key={`gap-${index}`} className="px-1 text-muted-foreground" aria-hidden="true">
+                …
+              </span>
             ) : (
               <Button
                 key={entry}
                 type="button"
                 size="sm"
                 variant={entry === page ? 'default' : 'outline'}
-                className="h-9 min-w-9 px-2"
+                className="h-8 min-w-8 px-2 tabular-nums"
                 aria-current={entry === page ? 'page' : undefined}
                 aria-label={`Trang ${entry}`}
                 onClick={() => goTo(entry)}
@@ -75,7 +110,15 @@ export function Pagination({ page, pageSize, total, pageSizeOptions = [10, 20, 5
               </Button>
             ),
           )}
-          <Button type="button" variant="outline" size="icon" className="h-9 w-9" disabled={page >= pageCount} onClick={() => goTo(page + 1)} aria-label="Trang sau">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-8 w-8"
+            disabled={page >= pageCount}
+            onClick={() => goTo(page + 1)}
+            aria-label="Trang sau"
+          >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>

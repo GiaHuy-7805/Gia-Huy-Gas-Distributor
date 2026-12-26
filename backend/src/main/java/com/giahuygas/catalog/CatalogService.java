@@ -272,6 +272,7 @@ public class CatalogService {
         List<ProductSummaryDto> items = jdbc.query("""
                 SELECT p.id, p.code, p.name, p.category_id, c.code AS category_code, c.name AS category_name,
                        p.brand_id, b.name AS brand_name, p.unit, p.has_shell, p.cylinder_weight_kg, p.is_active,
+                       p.image_url,
                        c.min_stock_default,
                        COALESCE(ib.full_quantity, 0) AS full_quantity,
                        CASE WHEN p.has_shell THEN COALESCE(esb.quantity_on_hand, 0) ELSE NULL END AS empty_quantity,
@@ -314,7 +315,8 @@ public class CatalogService {
                             nextPrice,
                             rs.getLong("min_stock_default"),
                             rs.getLong("full_quantity"),
-                            emptyQty);
+                            emptyQty,
+                            rs.getString("image_url"));
                 },
                 qParams.toArray());
         return new PageResponse<>(items, total == null ? 0 : total, safePage, safeSize);
@@ -326,7 +328,7 @@ public class CatalogService {
         List<ProductDetailDto> list = jdbc.query("""
                 SELECT p.id, p.code, p.name, p.category_id, c.code AS category_code, c.name AS category_name,
                        p.brand_id, b.name AS brand_name, p.unit, p.has_shell, p.cylinder_weight_kg,
-                       COALESCE(p.description, '') AS description, p.is_active, c.min_stock_default,
+                       COALESCE(p.description, '') AS description, p.image_url, p.is_active, c.min_stock_default,
                        COALESCE(ib.full_quantity, 0) AS full_quantity,
                        CASE WHEN p.has_shell THEN COALESCE(esb.quantity_on_hand, 0) ELSE NULL END AS empty_quantity,
                        EXISTS(SELECT 1 FROM order_items oi WHERE oi.product_id = p.id)
@@ -361,6 +363,7 @@ public class CatalogService {
                             rs.getBoolean("has_shell"),
                             weight == null ? null : weight.intValue(),
                             rs.getString("description"),
+                            rs.getString("image_url"),
                             rs.getBoolean("is_active") ? "DANG_KINH_DOANH" : "NGUNG_KINH_DOANH",
                             currentPrice,
                             rs.getLong("min_stock_default"),
@@ -380,15 +383,17 @@ public class CatalogService {
     public ProductDetailDto createProduct(CreateProductRequest req, UUID actorId) {
         BigDecimal weight = resolveCylinderWeight(req.hasContainer(), req.cylinderWeightKg(), req.categoryId());
         UUID id = jdbc.queryForObject("""
-                INSERT INTO products (code, name, category_id, brand_id, unit, has_shell, cylinder_weight_kg, description, is_active)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                INSERT INTO products (code, name, category_id, brand_id, unit, has_shell, cylinder_weight_kg, description, image_url, is_active)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """, UUID.class,
                 req.code().trim(), req.name().trim(), req.categoryId(), req.brandId(), req.unit().trim(),
-                req.hasContainer(), weight, blankToNull(req.description()), !"NGUNG_KINH_DOANH".equalsIgnoreCase(req.status()));
+                req.hasContainer(), weight, blankToNull(req.description()), blankToNull(req.imageUrl()),
+                !"NGUNG_KINH_DOANH".equalsIgnoreCase(req.status()));
         if (req.initialPrice() != null) {
             schedulePrice(id, req.initialPrice(), actorId);
         }
-        auditService.record(actorId, "PRODUCT_CREATE", "product", String.valueOf(id), null, req);
+        auditService.record(actorId, "PRODUCT_CREATE", "product", String.valueOf(id), null,
+                Map.of("code", req.code().trim(), "name", req.name().trim()));
         return getProduct(id);
     }
 
@@ -405,10 +410,10 @@ public class CatalogService {
         jdbc.update("""
                 UPDATE products
                 SET code = ?, name = ?, category_id = ?, brand_id = ?, unit = ?, has_shell = ?,
-                    cylinder_weight_kg = ?, description = ?, is_active = ?, updated_at = now(), version = version + 1
+                    cylinder_weight_kg = ?, description = ?, image_url = ?, is_active = ?, updated_at = now(), version = version + 1
                 WHERE id = ?
                 """, req.code().trim(), req.name().trim(), req.categoryId(), req.brandId(), req.unit().trim(),
-                req.hasContainer(), weight, blankToNull(req.description()),
+                req.hasContainer(), weight, blankToNull(req.description()), blankToNull(req.imageUrl()),
                 !"NGUNG_KINH_DOANH".equalsIgnoreCase(req.status()), id);
         ProductDetailDto after = getProduct(id);
         auditService.record(actorId, "PRODUCT_UPDATE", "product", id.toString(), Map.of("name", current.name()), Map.of("name", after.name()));
@@ -578,14 +583,15 @@ public class CatalogService {
     public record ProductSummaryDto(
             UUID id, String code, String name, UUID categoryId, String categoryCode, String categoryName,
             UUID brandId, String brandName, String unit, boolean hasContainer, Integer cylinderWeightKg,
-            String status, Long currentPrice, Long nextPrice, long effectiveMinStock, long stockFull, Long stockEmpty
+            String status, Long currentPrice, Long nextPrice, long effectiveMinStock, long stockFull, Long stockEmpty,
+            String imageUrl
     ) {
     }
 
     public record ProductDetailDto(
             UUID id, String code, String name, UUID categoryId, String categoryCode, String categoryName,
             UUID brandId, String brandName, String unit, boolean hasContainer, Integer cylinderWeightKg,
-            String description, String status, Long currentPrice, long effectiveMinStock, long stockFull, Long stockEmpty,
+            String description, String imageUrl, String status, Long currentPrice, long effectiveMinStock, long stockFull, Long stockEmpty,
             boolean hasTransactions, List<PriceEntryDto> priceHistory, Instant createdAt, Instant updatedAt
     ) {
     }
@@ -598,7 +604,8 @@ public class CatalogService {
             @NotBlank @Size(max = 20) String unit,
             boolean hasContainer,
             Integer cylinderWeightKg,
-            @Size(max = 255) String description,
+            @Size(max = 500) String description,
+            @Size(max = 600000) String imageUrl,
             String status,
             SchedulePriceRequest initialPrice
     ) {
@@ -612,7 +619,8 @@ public class CatalogService {
             @NotBlank @Size(max = 20) String unit,
             boolean hasContainer,
             Integer cylinderWeightKg,
-            @Size(max = 255) String description,
+            @Size(max = 500) String description,
+            @Size(max = 600000) String imageUrl,
             String status
     ) {
     }

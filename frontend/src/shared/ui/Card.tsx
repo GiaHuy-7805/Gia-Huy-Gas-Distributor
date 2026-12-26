@@ -2,11 +2,11 @@ import type { HTMLAttributes } from 'react'
 import { cn } from './utils'
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-xl border bg-card text-card-foreground shadow-xs', className)} {...props} />
+  return <div className={cn('rounded-xl border border-border/80 bg-card text-card-foreground shadow-xs', className)} {...props} />
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex flex-col gap-1.5 p-5', className)} {...props} />
+  return <div className={cn('flex flex-col gap-1 p-5', className)} {...props} />
 }
 
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {

@@ -42,7 +42,12 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
         CorsConfiguration configuration = new CorsConfiguration();
-        List<String> origins = properties.allowedOrigins() == null ? List.of() : properties.allowedOrigins();
+        List<String> origins = properties.allowedOrigins() == null
+                ? List.of()
+                : properties.allowedOrigins().stream()
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .toList();
         configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));

@@ -140,6 +140,191 @@ JOIN brands b ON b.code = es.brand_code
 CROSS JOIN (SELECT id FROM warehouses WHERE code = 'WH-GAS' LIMIT 1) w
 ON CONFLICT (warehouse_id, brand_id, cylinder_weight_kg) DO NOTHING;
 
+-- 4e. Thương hiệu, 22 mẫu Bếp gas & 18 Linh kiện bếp gas thực tế (riêng theo bếp + dùng chung bán lẻ)
+INSERT INTO brands (code, name, description, is_active) VALUES
+    ('RINNAI',    'Rinnai',    'Bếp gas dương, bếp âm và linh kiện công nghệ Nhật Bản Rinnai', TRUE),
+    ('NAMILUX',   'Namilux',   'Bếp gas đôi, bếp mini và van điều áp tự ngắt an toàn Namilux', TRUE),
+    ('SUNHOUSE',  'Sunhouse',  'Bếp gas đôi mặt kính cường lực và phụ kiện Sunhouse', TRUE),
+    ('PALOMA',    'Paloma',    'Bếp gas Nhật Bản Paloma bền bỉ, đầu đốt tiết kiệm gas', TRUE),
+    ('SAKURA',    'Sakura',    'Bếp gas mặt kính và inox công nghệ Đài Loan Sakura bền đẹp', TRUE),
+    ('BLUESTAR',  'Bluestar',  'Bếp gas đôi mặt kính phổ thông Bluestar tiết kiệm gas', TRUE),
+    ('WONDERFUL', 'Wonderful', 'Bếp gas công nghiệp khò và linh kiện bếp gas phổ thông', TRUE)
+ON CONFLICT (code) DO NOTHING;
+
+WITH stove_seed(code, name, cat_code, brand_code, unit, price, full_qty, descr) AS (
+    VALUES
+    -- 22 mẫu Bếp gas phổ biến tại Việt Nam (Namilux, Rinnai, Sunhouse, Paloma, Sakura, Bluestar, công nghiệp)
+    ('BEP-RN-360',    'Bếp gas đôi Rinnai RV-360(G)N mặt men',             'BEP_GAS',       'RINNAI',    'cái', 1150000::bigint,  6::bigint, 'Bếp gas đôi dương mặt phủ men chống dính, đánh lửa Magneto, đầu đốt gang bền bỉ'),
+    ('BEP-RN-260',    'Bếp gas đôi Rinnai RV-260(G)N đầu đốt đồng',        'BEP_GAS',       'RINNAI',    'cái',  980000::bigint,  5::bigint, 'Bếp gas đôi Rinnai phổ thông, đầu đốt đồng thau ngọn lửa xanh'),
+    ('BEP-RN-375',    'Bếp gas đôi Rinnai RV-375(G)N mặt men có đầu hâm',  'BEP_GAS',       'RINNAI',    'cái', 1350000::bigint,  5::bigint, 'Bếp gas đôi Rinnai có đầu hâm tiện lợi, đánh lửa Magneto siêu nhạy'),
+    ('BEP-RN-4680',   'Bếp gas đôi mặt kính Rinnai RV-4680(G) nguyên khối','BEP_GAS',       'RINNAI',    'cái', 2150000::bigint,  4::bigint, 'Bếp gas đôi mặt kính cường lực nguyên khối Rinnai, đầu đốt đồng tiết kiệm gas'),
+    ('BEP-RN-715GL',  'Bếp gas đôi mặt kính Rinnai RV-715Slim(GL-D)',      'BEP_GAS',       'RINNAI',    'cái', 2650000::bigint,  4::bigint, 'Bếp gas đôi dương mặt kính cường lực thiết kế Slim mỏng gọn, đầu đốt đồng thau siêu bền'),
+    ('BEP-RN-AM2G',   'Bếp gas âm Rinnai RVB-2Gi(B) mặt kính cường lực',   'BEP_GAS',       'RINNAI',    'cái', 3450000::bigint,  3::bigint, 'Bếp gas âm 2 lò mặt kính Schott chịu nhiệt, đánh lửa IC, cảm biến ngắt gas tự động'),
+    ('BEP-NM-601',    'Bếp gas đôi Namilux NA-601ASM mặt inox',            'BEP_GAS',       'NAMILUX',   'cái',  690000::bigint,  8::bigint, 'Bếp gas đôi dương mặt inox chống gỉ, công nghệ Nhật Bản, tiết kiệm gas'),
+    ('BEP-NM-682',    'Bếp gas đôi Namilux NA-682AFM mặt men chống dính',  'BEP_GAS',       'NAMILUX',   'cái',  760000::bigint,  7::bigint, 'Bếp gas đôi dương Namilux mặt men dễ lau chùi, kiềng 5 chân chắc chắn'),
+    ('BEP-NM-705',    'Bếp gas đôi Namilux NA-705AXM mặt inox dày',        'BEP_GAS',       'NAMILUX',   'cái',  820000::bigint,  7::bigint, 'Bếp gas đôi dương Namilux khung inox dày chắc chắn, đầu đốt hợp kim bền bỉ'),
+    ('BEP-NM-DL2163', 'Bếp gas đôi mặt kính Namilux DL2163PG',             'BEP_GAS',       'NAMILUX',   'cái', 1050000::bigint,  5::bigint, 'Bếp gas đôi dương mặt kính cường lực chịu lực chịu nhiệt Namilux, dễ vệ sinh'),
+    ('BEP-NM-DL2463', 'Bếp gas đôi mặt kính Namilux DL2463PG đầu đốt đồng','BEP_GAS',       'NAMILUX',   'cái', 1180000::bigint,  5::bigint, 'Bếp gas đôi mặt kính Namilux cao cấp, đầu đốt đồng thau chống ăn mòn'),
+    ('BEP-NM-MINI',   'Bếp gas mini du lịch Namilux NA-192PF',             'BEP_GAS',       'NAMILUX',   'cái',  320000::bigint, 12::bigint, 'Bếp gas mini van ngắt an toàn Inline-Cut dùng bình gas lon'),
+    ('BEP-NM-MINI2',  'Bếp gas mini chống gió Namilux Mother NA-242PF',    'BEP_GAS',       'NAMILUX',   'cái',  390000::bigint, 10::bigint, 'Bếp gas mini cao cấp Namilux Mother công suất mạnh, vòng chắn gió tốt'),
+    ('BEP-SH-3105',   'Bếp gas đôi mặt kính Sunhouse SHB3105MD',           'BEP_GAS',       'SUNHOUSE',  'cái',  920000::bigint,  7::bigint, 'Bếp gas đôi mặt kính cường lực phổ thông Sunhouse, họng inox chịu nhiệt'),
+    ('BEP-SH-3223',   'Bếp gas đôi mặt kính Sunhouse SHB3223MT',           'BEP_GAS',       'SUNHOUSE',  'cái', 1090000::bigint,  6::bigint, 'Bếp gas đôi mặt kính cường lực họa tiết sang trọng, họng thép không gỉ'),
+    ('BEP-SH-3365',   'Bếp gas đôi mặt kính Sunhouse SHB3365 đầu đốt đồng','BEP_GAS',       'SUNHOUSE',  'cái', 1290000::bigint,  6::bigint, 'Bếp gas đôi mặt kính cường lực toàn phần Sunhouse, đầu đốt đồng thau ngọn lửa xanh'),
+    ('BEP-SH-AM88',   'Bếp gas âm mặt kính Sunhouse Mama MMB0782L',        'BEP_GAS',       'SUNHOUSE',  'cái', 2890000::bigint,  3::bigint, 'Bếp gas âm 2 lò mặt kính cường lực Sunhouse Mama, đánh lửa IC, kiềng gang dày'),
+    ('BEP-PL-V71',    'Bếp gas đôi Paloma PA-V71ER mặt men Nhật',          'BEP_GAS',       'PALOMA',    'cái', 2250000::bigint,  4::bigint, 'Bếp gas đôi Nhật Bản siêu bền, đầu đốt Eco siêu tiết kiệm gas'),
+    ('BEP-PL-7PSJ',   'Bếp gas đôi Paloma PA-7PSJ mặt men cao cấp Nhật',   'BEP_GAS',       'PALOMA',    'cái', 2950000::bigint,  3::bigint, 'Bếp gas đôi nhập khẩu nguyên chiếc Nhật Bản, cảm biến ngắt gas an toàn'),
+    ('BEP-SK-690G',   'Bếp gas đôi mặt kính Sakura SG-690G đầu đốt đồng',  'BEP_GAS',       'SAKURA',    'cái', 1590000::bigint,  5::bigint, 'Bếp gas đôi mặt kính cường lực Sakura Đài Loan, đầu đốt đồng 2 vòng lửa'),
+    ('BEP-BS-290',    'Bếp gas đôi mặt kính Bluestar NG-5780C tiết kiệm',  'BEP_GAS',       'BLUESTAR',  'cái',  850000::bigint,  8::bigint, 'Bếp gas đôi mặt kính cường lực Bluestar giá tốt, điếu inox bền bỉ'),
+    ('BEP-CN-5A1',    'Bếp gas công nghiệp khò Wonderful 5A1',             'BEP_GAS',       'WONDERFUL', 'cái',  750000::bigint,  7::bigint, 'Bếp khò cao áp gang đúc chuyên dụng cho quán ăn, nhà hàng, nấu tiệc'),
+    -- 10 Linh kiện riêng theo từng dòng bếp (vẫn bán lẻ từng món cho khách)
+    ('LK-MD-RN360',   'Miếng đồng (mâm chia lửa) Rinnai RV-360 / RV-260',  'LINH_KIEN_BEP', 'RINNAI',    'cái',   95000::bigint, 22::bigint, 'Mâm chia lửa đồng thau nguyên khối lắp vừa bếp Rinnai RV-360, RV-260'),
+    ('LK-MD-RN715',   'Mâm chia lửa đồng thau Rinnai RV-715Slim (lớn)',    'LINH_KIEN_BEP', 'RINNAI',    'cái',  145000::bigint, 12::bigint, 'Mâm chia lửa đồng thau chính hãng cho dòng bếp mặt kính Rinnai RV-715Slim'),
+    ('LK-DIEU-RN',    'Điếu inox bếp dương Rinnai (trái / phải)',          'LINH_KIEN_BEP', 'RINNAI',    'cái',   65000::bigint, 18::bigint, 'Ống điếu inox không gỉ chịu nhiệt cao dành cho bếp gas dương Rinnai'),
+    ('LK-MD-RNAM',    'Mâm chia lửa đồng thau bếp âm Rinnai RVB-2Gi',      'LINH_KIEN_BEP', 'RINNAI',    'cái',  220000::bigint,  8::bigint, 'Mâm chia lửa đồng thau 2 vòng lửa có đầu hâm cho bếp âm Rinnai'),
+    ('LK-KIENG-RNAM', 'Kiềng gang đúc vuông bếp âm Rinnai RVB-2Gi',        'LINH_KIEN_BEP', 'RINNAI',    'cái',  115000::bigint, 10::bigint, 'Kiềng gang đúc nặng chống trượt nồi chuyên cho bếp gas âm Rinnai'),
+    ('LK-NUT-KIM',    'Nút vặn hợp kim nhôm sang trọng cho bếp gas âm',    'LINH_KIEN_BEP', 'RINNAI',    'cái',   48000::bigint, 16::bigint, 'Núm xoay kim loại chịu nhiệt cao cấp dùng thay thế cho bếp âm mặt kính'),
+    ('LK-MD-NM601',   'Mâm chia lửa hợp kim Namilux NA-601 / 705 / Kính',  'LINH_KIEN_BEP', 'NAMILUX',   'cái',   55000::bigint, 24::bigint, 'Đầu đốt hợp kim chịu nhiệt lắp vừa bếp đôi Namilux NA-601, NA-705, DL2163 & Sunhouse'),
+    ('LK-MD-PLV71',   'Đầu đốt đồng thau chính hãng Paloma PA-V71',        'LINH_KIEN_BEP', 'PALOMA',    'cái',  165000::bigint,  9::bigint, 'Đầu đốt Eco đồng thau chính hãng Paloma Nhật Bản'),
+    ('LK-DIEU-CN5A1', 'Điếu gang đúc + hoa sen bếp khò công nghiệp 5A1',   'LINH_KIEN_BEP', 'WONDERFUL', 'bộ',   120000::bigint, 14::bigint, 'Cụm điếu gang và bát chia lửa bếp khò cao áp 5A1 cho quán ăn'),
+    ('LK-IC-BEPAM',   'Bộ đánh lửa IC dùng pin bếp gas âm (2 đầu)',        'LINH_KIEN_BEP', 'RINNAI',    'bộ',   145000::bigint,  7::bigint, 'Hộp đánh lửa IC 1.5V kèm dây cao áp dùng thay thế cho bếp gas âm'),
+    -- 8 Linh kiện dùng chung (phù hợp đa số bếp gas dương & bán lẻ phổ biến)
+    ('LK-KIENG-5C',   'Kiềng bếp gas dương 5 chân tráng men (dùng chung)', 'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   35000::bigint, 35::bigint, 'Kiềng thép tráng men 5 chân tiêu chuẩn lắp vừa hầu hết bếp gas dương'),
+    ('LK-KIENG-CG',   'Kiềng chắn gió tiết kiệm gas 5 chân',               'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   55000::bigint, 20::bigint, 'Kiềng chắn gió tập trung nhiệt giúp giảm hao gas khi nấu'),
+    ('LK-KHAY-INOX',  'Khay hứng mỡ inox tròn bếp gas dương (dùng chung)', 'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   25000::bigint, 30::bigint, 'Khay hứng dầu mỡ inox 304 dễ tháo rửa, lắp vừa đa số bếp gas dương 2 lò'),
+    ('LK-NUT-8MM',    'Nút vặn bếp gas nhựa chịu nhiệt trục 8mm',          'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   18000::bigint, 45::bigint, 'Núm vặn bật bếp lỗ trục bán nguyệt 8mm dùng chung nhiều dòng bếp'),
+    ('LK-VAN-NM',     'Van điều áp tự ngắt an toàn Namilux NA-336S',       'LINH_KIEN_BEP', 'NAMILUX',   'cái',  240000::bigint, 18::bigint, 'Van giảm áp có cầu chì tự ngắt gas khi tuột/đứt dây, an toàn tuyệt đối'),
+    ('LK-VAN-CHUP',   'Van chụp an toàn Petrolimex chính hãng',            'LINH_KIEN_BEP', 'PETROLIMEX','cái',  295000::bigint, 14::bigint, 'Van chụp cao cấp chuyên dụng cho bình gas Petrolimex 12kg van chụp'),
+    ('LK-DAY-THEP',   'Dây dẫn gas lõi thép chống chuột 1.5m + cổ dê',     'LINH_KIEN_BEP', 'NAMILUX',   'bộ',    85000::bigint, 30::bigint, 'Dây dẫn gas cao su 3 lớp lõi thép chống chuột cắn kèm 2 cổ dê inox'),
+    ('LK-SU-DL',      'Sứ đánh lửa + dây cao áp Magneto phổ thông',        'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   28000::bigint, 26::bigint, 'Đầu sứ đánh lửa cơ Magneto thay thế khi bếp đánh lửa yếu hoặc không lên tia')
+)
+INSERT INTO products (code, name, category_id, brand_id, unit, has_shell, cylinder_weight_kg, description, is_active)
+SELECT ss.code, ss.name, c.id, b.id, ss.unit, FALSE, NULL, ss.descr, TRUE
+FROM stove_seed ss
+JOIN product_categories c ON c.code = ss.cat_code
+JOIN brands b ON b.code = ss.brand_code
+ON CONFLICT (code) DO NOTHING;
+
+WITH stove_prices(code, unit_price) AS (
+    VALUES
+    ('BEP-RN-360', 1150000), ('BEP-RN-260', 980000), ('BEP-RN-375', 1350000), ('BEP-RN-4680', 2150000),
+    ('BEP-RN-715GL', 2650000), ('BEP-RN-AM2G', 3450000), ('BEP-NM-601', 690000), ('BEP-NM-682', 760000),
+    ('BEP-NM-705', 820000), ('BEP-NM-DL2163', 1050000), ('BEP-NM-DL2463', 1180000), ('BEP-NM-MINI', 320000),
+    ('BEP-NM-MINI2', 390000), ('BEP-SH-3105', 920000), ('BEP-SH-3223', 1090000), ('BEP-SH-3365', 1290000),
+    ('BEP-SH-AM88', 2890000), ('BEP-PL-V71', 2250000), ('BEP-PL-7PSJ', 2950000), ('BEP-SK-690G', 1590000),
+    ('BEP-BS-290', 850000), ('BEP-CN-5A1', 750000),
+    ('LK-MD-RN360', 95000), ('LK-MD-RN715', 145000), ('LK-DIEU-RN', 65000), ('LK-MD-RNAM', 220000),
+    ('LK-KIENG-RNAM', 115000), ('LK-NUT-KIM', 48000), ('LK-MD-NM601', 55000), ('LK-MD-PLV71', 165000),
+    ('LK-DIEU-CN5A1', 120000), ('LK-IC-BEPAM', 145000), ('LK-KIENG-5C', 35000), ('LK-KIENG-CG', 55000),
+    ('LK-KHAY-INOX', 25000), ('LK-NUT-8MM', 18000), ('LK-VAN-NM', 240000), ('LK-VAN-CHUP', 295000),
+    ('LK-DAY-THEP', 85000), ('LK-SU-DL', 28000)
+)
+INSERT INTO product_prices (product_id, unit_price, effective_from, effective_to, created_by, note)
+SELECT p.id, sp.unit_price, CURRENT_DATE - INTERVAL '30 days', NULL, u.id, 'Giá bán lẻ thị trường 2026'
+FROM stove_prices sp
+JOIN products p ON p.code = sp.code
+CROSS JOIN (SELECT id FROM users WHERE username = 'admin' LIMIT 1) u
+WHERE NOT EXISTS (SELECT 1 FROM product_prices pp WHERE pp.product_id = p.id);
+
+WITH stove_stock(code, full_qty) AS (
+    VALUES
+    ('BEP-RN-360', 6), ('BEP-RN-260', 5), ('BEP-RN-375', 5), ('BEP-RN-4680', 4),
+    ('BEP-RN-715GL', 4), ('BEP-RN-AM2G', 3), ('BEP-NM-601', 8), ('BEP-NM-682', 7),
+    ('BEP-NM-705', 7), ('BEP-NM-DL2163', 5), ('BEP-NM-DL2463', 5), ('BEP-NM-MINI', 12),
+    ('BEP-NM-MINI2', 10), ('BEP-SH-3105', 7), ('BEP-SH-3223', 6), ('BEP-SH-3365', 6),
+    ('BEP-SH-AM88', 3), ('BEP-PL-V71', 4), ('BEP-PL-7PSJ', 3), ('BEP-SK-690G', 5),
+    ('BEP-BS-290', 8), ('BEP-CN-5A1', 7),
+    ('LK-MD-RN360', 22), ('LK-MD-RN715', 12), ('LK-DIEU-RN', 18), ('LK-MD-RNAM', 8),
+    ('LK-KIENG-RNAM', 10), ('LK-NUT-KIM', 16), ('LK-MD-NM601', 24), ('LK-MD-PLV71', 9),
+    ('LK-DIEU-CN5A1', 14), ('LK-IC-BEPAM', 7), ('LK-KIENG-5C', 35), ('LK-KIENG-CG', 20),
+    ('LK-KHAY-INOX', 30), ('LK-NUT-8MM', 45), ('LK-VAN-NM', 18), ('LK-VAN-CHUP', 14),
+    ('LK-DAY-THEP', 30), ('LK-SU-DL', 26)
+)
+INSERT INTO inventory_balances (warehouse_id, product_id, full_quantity)
+SELECT c.warehouse_id, p.id, ss.full_qty
+FROM stove_stock ss
+JOIN products p ON p.code = ss.code
+JOIN product_categories c ON c.id = p.category_id
+ON CONFLICT (warehouse_id, product_id) DO NOTHING;
+
+-- Ánh xạ linh kiện riêng theo từng mẫu bếp
+WITH dedicated_links(stove_code, part_code, part_role, note) AS (
+    VALUES
+    ('BEP-RN-360',    'LK-MD-RN360',   'MAM_CHIA_LUA', 'Lắp chuẩn họng đốt Rinnai RV-360'),
+    ('BEP-RN-260',    'LK-MD-RN360',   'MAM_CHIA_LUA', 'Lắp chuẩn họng đốt Rinnai RV-260'),
+    ('BEP-RN-375',    'LK-MD-RN360',   'MAM_CHIA_LUA', 'Lắp chuẩn họng đốt Rinnai RV-375'),
+    ('BEP-RN-4680',   'LK-MD-RN715',   'MAM_CHIA_LUA', 'Mâm đồng thau cỡ lớn cho bếp kính Rinnai'),
+    ('BEP-RN-715GL',  'LK-MD-RN715',   'MAM_CHIA_LUA', 'Mâm đồng thau cỡ lớn cho bếp kính Slim'),
+    ('BEP-RN-360',    'LK-DIEU-RN',    'DIEU_BEP',     'Điếu inox dài/ngắn đúng kích thước RV-360'),
+    ('BEP-RN-260',    'LK-DIEU-RN',    'DIEU_BEP',     'Điếu inox đúng kích thước RV-260'),
+    ('BEP-RN-375',    'LK-DIEU-RN',    'DIEU_BEP',     'Điếu inox bếp dương Rinnai RV-375'),
+    ('BEP-RN-4680',   'LK-DIEU-RN',    'DIEU_BEP',     'Điếu inox bếp mặt kính Rinnai'),
+    ('BEP-RN-715GL',  'LK-DIEU-RN',    'DIEU_BEP',     'Điếu inox bếp dương Rinnai'),
+    ('BEP-RN-AM2G',   'LK-MD-RNAM',    'MAM_CHIA_LUA', 'Mâm đồng thau 2 vòng lửa bếp âm'),
+    ('BEP-RN-AM2G',   'LK-KIENG-RNAM', 'KIENG_BEP',    'Kiềng gang vuông vừa khít mặt kính RVB-2Gi'),
+    ('BEP-RN-AM2G',   'LK-IC-BEPAM',   'DANH_LUA',     'Hộp đánh lửa IC dùng pin cho bếp âm'),
+    ('BEP-RN-AM2G',   'LK-NUT-KIM',    'NUT_VAN',      'Nút xoay kim loại đồng bộ bếp âm Rinnai'),
+    ('BEP-SH-AM88',   'LK-MD-RNAM',    'MAM_CHIA_LUA', 'Mâm đồng thau 2 vòng lửa bếp âm kính'),
+    ('BEP-SH-AM88',   'LK-KIENG-RNAM', 'KIENG_BEP',    'Kiềng gang vuông chịu lực bếp âm'),
+    ('BEP-SH-AM88',   'LK-IC-BEPAM',   'DANH_LUA',     'Bộ đánh lửa IC dùng pin bếp âm'),
+    ('BEP-SH-AM88',   'LK-NUT-KIM',    'NUT_VAN',      'Nút xoay kim loại chịu nhiệt bếp âm'),
+    ('BEP-NM-601',    'LK-MD-NM601',   'MAM_CHIA_LUA', 'Mâm chia lửa hợp kim chuẩn NA-601'),
+    ('BEP-NM-682',    'LK-MD-NM601',   'MAM_CHIA_LUA', 'Mâm chia lửa hợp kim chuẩn NA-682'),
+    ('BEP-NM-705',    'LK-MD-NM601',   'MAM_CHIA_LUA', 'Mâm chia lửa hợp kim chuẩn NA-705'),
+    ('BEP-NM-DL2163', 'LK-MD-NM601',   'MAM_CHIA_LUA', 'Đầu đốt bếp kính đôi Namilux DL2163'),
+    ('BEP-NM-DL2463', 'LK-MD-RN360',   'MAM_CHIA_LUA', 'Đầu đốt đồng thau bếp kính Namilux DL2463'),
+    ('BEP-SH-3105',   'LK-MD-NM601',   'MAM_CHIA_LUA', 'Đầu đốt bếp kính phổ thông Sunhouse'),
+    ('BEP-SH-3223',   'LK-MD-NM601',   'MAM_CHIA_LUA', 'Tương thích đầu đốt bếp kính Sunhouse'),
+    ('BEP-SH-3365',   'LK-MD-RN360',   'MAM_CHIA_LUA', 'Đầu đốt đồng thau bếp kính Sunhouse SHB3365'),
+    ('BEP-SK-690G',   'LK-MD-RN715',   'MAM_CHIA_LUA', 'Đầu đốt đồng 2 vòng lửa bếp kính Sakura'),
+    ('BEP-BS-290',    'LK-MD-NM601',   'MAM_CHIA_LUA', 'Đầu đốt hợp kim bếp kính Bluestar'),
+    ('BEP-PL-V71',    'LK-MD-PLV71',   'MAM_CHIA_LUA', 'Đầu đốt Eco chính hãng Paloma'),
+    ('BEP-PL-7PSJ',   'LK-MD-PLV71',   'MAM_CHIA_LUA', 'Đầu đốt Eco chính hãng Paloma PA-7PSJ'),
+    ('BEP-CN-5A1',    'LK-DIEU-CN5A1', 'DIEU_BEP',     'Cụm điếu gang + bát sen bếp khò 5A1')
+)
+INSERT INTO stove_part_compatibilities (stove_product_id, part_product_id, is_universal, part_role, note)
+SELECT s.id, p.id, FALSE, dl.part_role, dl.note
+FROM dedicated_links dl
+JOIN products s ON s.code = dl.stove_code
+JOIN products p ON p.code = dl.part_code
+ON CONFLICT DO NOTHING;
+
+-- Ánh xạ linh kiện dùng chung (bán lẻ cho đa số các dòng bếp)
+WITH universal_links(part_code, part_role, note) AS (
+    VALUES
+    ('LK-KIENG-5C',  'KIENG_BEP',   'Lắp vừa hầu hết bếp gas dương 5 chân phổ thông'),
+    ('LK-KIENG-CG',  'KIENG_BEP',   'Đặt trực tiếp lên kiềng bếp dương để chắn gió'),
+    ('LK-KHAY-INOX', 'KIENG_BEP',   'Khay hứng dầu mỡ inox lắp vừa đa số bếp dương'),
+    ('LK-NUT-8MM',   'NUT_VAN',     'Trục bán nguyệt 8mm phổ thông'),
+    ('LK-VAN-NM',    'VAN_DAY_GAS', 'Dùng cho mọi bình gas 12kg dân dụng & bếp gas đôi'),
+    ('LK-VAN-CHUP',  'VAN_DAY_GAS', 'Dùng cho bình gas van chụp Petrolimex & bếp gia đình'),
+    ('LK-DAY-THEP',  'VAN_DAY_GAS', 'Dây nối chuẩn phi 9mm cho mọi bếp gas'),
+    ('LK-SU-DL',     'DANH_LUA',    'Sứ đánh lửa Magneto dùng chung cho bếp dương')
+)
+INSERT INTO stove_part_compatibilities (stove_product_id, part_product_id, is_universal, part_role, note)
+SELECT NULL, p.id, TRUE, ul.part_role, ul.note
+FROM universal_links ul
+JOIN products p ON p.code = ul.part_code
+ON CONFLICT DO NOTHING;
+
+-- 4f. Gán hình ảnh sản phẩm chuẩn studio cho toàn bộ sản phẩm chưa có ảnh (Gas, Gạo, Nước, Bếp, Linh kiện)
+UPDATE products p
+SET image_url = CASE
+    WHEN p.code IN ('BEP-RN-4680', 'BEP-RN-715GL', 'BEP-NM-DL2163', 'BEP-NM-DL2463', 'BEP-SH-3105', 'BEP-SH-3223', 'BEP-SH-3365', 'BEP-SK-690G', 'BEP-BS-290') THEN '/images/products/stove-glass.jpg'
+    WHEN p.code IN ('BEP-RN-AM2G', 'BEP-SH-AM88') THEN '/images/products/stove-builtin.jpg'
+    WHEN p.code IN ('BEP-NM-MINI', 'BEP-NM-MINI2') THEN '/images/products/stove-mini.jpg'
+    WHEN p.code = 'BEP-CN-5A1' THEN '/images/products/stove-industrial.jpg'
+    WHEN p.code LIKE 'BEP-%' THEN '/images/products/stove-classic.jpg'
+    WHEN p.code LIKE 'LK-MD-%' OR p.code LIKE 'LK-DIEU-%' THEN '/images/products/part-burner.jpg'
+    WHEN p.code LIKE 'LK-VAN-%' OR p.code LIKE 'LK-DAY-%' THEN '/images/products/part-valve-hose.jpg'
+    WHEN p.code LIKE 'LK-%' THEN '/images/products/part-kit.jpg'
+    WHEN p.code LIKE 'GAS12-%' THEN '/images/products/gas-12kg.jpg'
+    WHEN p.code LIKE 'GAS45-%' THEN '/images/products/gas-45kg.jpg'
+    WHEN p.code LIKE 'GAO-%' THEN '/images/products/rice-bag.jpg'
+    WHEN p.code LIKE 'NUOC-%' THEN '/images/products/water-bottle.jpg'
+    ELSE p.image_url
+END
+WHERE p.image_url IS NULL;
+
 -- 5. Sinh đủ 100 Khách hàng thực tế tại Nha Trang – Khánh Hòa (60 LE, 30 QUAN, 10 VANG_LAI)
 DO $$
 DECLARE

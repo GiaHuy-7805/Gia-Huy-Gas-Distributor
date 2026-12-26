@@ -87,7 +87,7 @@ export function DepositsTab({ viewer, canRefund, onStartRefund }: DepositsTabPro
           {result && result.total > 0 ? (
             <>
               <div className={cn('transition-opacity', state.phase === 'ready' && state.refreshing && 'opacity-60')}>
-                <Table className="min-w-[960px]">
+                <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead>Khách hàng</TableHead><TableHead>Loại bình</TableHead><TableHead className="text-right">Số vỏ</TableHead>

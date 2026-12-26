@@ -166,14 +166,18 @@ export function StockHistoryPage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-12 text-center">STT</TableHead>
                   <TableHead>Thời điểm</TableHead><TableHead>Loại</TableHead><TableHead>Sản phẩm</TableHead>
                   <TableHead>Thay đổi</TableHead><TableHead title="Tồn trước → tồn sau của nhóm bị đổi">Tồn trước → sau</TableHead>
                   <TableHead>Người thực hiện</TableHead><TableHead>Đơn / chứng từ</TableHead><TableHead>Ghi chú / lý do</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {shown.map((movement) => (
+                {shown.map((movement, index) => (
                   <TableRow key={movement.id} className="align-top">
+                    <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
+                      {((data?.page ?? 1) - 1) * (data?.pageSize ?? PAGE_SIZE) + index + 1}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">{formatDateTime(movement.occurredAt)}</TableCell>
                     <TableCell><MovementTypeBadge type={movement.type} /></TableCell>
                     <TableCell className="font-medium">{movement.productName}</TableCell>

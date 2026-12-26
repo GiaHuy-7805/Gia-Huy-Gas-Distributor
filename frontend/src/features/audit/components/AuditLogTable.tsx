@@ -45,7 +45,7 @@ function SortableHead({ field, label, sortBy, sortDir, onSort, className }: Sort
   )
 }
 
-const COLUMN_COUNT = 8
+const COLUMN_COUNT = 9
 
 export function AuditLogTable({ state, sortBy, sortDir, hasFilter, onSort, onView, onRetry, onClearFilters }: AuditLogTableProps) {
   if (state.status === 'error') {
@@ -70,6 +70,7 @@ export function AuditLogTable({ state, sortBy, sortDir, hasFilter, onSort, onVie
     <Table aria-busy={state.status === 'loading'}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
+          <TableHead className="w-12 text-center">STT</TableHead>
           <SortableHead field="occurredAt" label="Thời gian" {...sortProps} />
           <SortableHead field="actorName" label="Người thao tác" {...sortProps} />
           <TableHead className="hidden md:table-cell">Vai trò</TableHead>
@@ -106,8 +107,18 @@ export function AuditLogTable({ state, sortBy, sortDir, hasFilter, onSort, onVie
           </TableRow>
         ) : null}
 
-        {data?.items.map((entry) => (
-          <TableRow key={entry.id} className={state.status === 'loading' ? 'opacity-60' : undefined}>
+        {data?.items.map((entry, index) => (
+          <TableRow
+            key={entry.id}
+            className={state.status === 'loading' ? 'cursor-pointer opacity-60' : 'cursor-pointer'}
+            onClick={(event) => {
+              const target = event.target as HTMLElement
+              if (event.currentTarget.contains(target) && !target.closest('a,button')) onView(entry)
+            }}
+          >
+            <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
+              {(data.page - 1) * data.pageSize + index + 1}
+            </TableCell>
             <TableCell className="whitespace-nowrap">{formatDateTime(entry.occurredAt)}</TableCell>
             <TableCell className="font-semibold">{entry.actorName}</TableCell>
             <TableCell className="hidden md:table-cell"><Badge variant="secondary">{ROLE_LABELS[entry.actorRole]}</Badge></TableCell>

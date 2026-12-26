@@ -70,6 +70,8 @@ export interface ProductSummary {
   minStock: number | null
   /** Mức tồn tối thiểu đang hiệu lực sau khi áp mặc định theo loại; `null` nếu không có. */
   effectiveMinStock: number | null
+  /** Đường dẫn ảnh sản phẩm (URL, `/images/products/...` hoặc ảnh tải lên). */
+  imageUrl?: string | null
 }
 
 export interface ProductDetail extends ProductSummary {
@@ -119,6 +121,7 @@ export interface ProductFormValues {
   categoryId: string
   brandId: string
   description: string
+  imageUrl: string
   unit: string
   hasContainer: boolean
   /** Chuỗi để gõ được ô trống; rỗng = dùng mặc định theo loại. */
@@ -137,6 +140,7 @@ export interface CreateProductInput {
   categoryId: string
   brandId: string
   description: string
+  imageUrl?: string | null
   unit: string
   hasContainer: boolean
   /** `undefined` = người dùng không có quyền đặt mức này, backend giữ giá trị mặc định. */

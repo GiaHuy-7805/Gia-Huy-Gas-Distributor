@@ -38,11 +38,14 @@ import { customerService } from '../services/customerService'
 import { CUSTOMER_GROUPS, type CustomerListQuery } from '../types'
 
 const PAGE_SIZE = 10
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const
 
 function parseQuery(params: URLSearchParams): CustomerListQuery {
   const group = params.get('group')
   const status = params.get('status')
   const page = Number(params.get('page'))
+  const rawSize = Number(params.get('pageSize'))
+  const pageSize = PAGE_SIZE_OPTIONS.includes(rawSize as (typeof PAGE_SIZE_OPTIONS)[number]) ? rawSize : PAGE_SIZE
   return {
     q: params.get('q') ?? '',
     group: CUSTOMER_GROUPS.find((item) => item === group) ?? 'ALL',
@@ -51,7 +54,7 @@ function parseQuery(params: URLSearchParams): CustomerListQuery {
     overdue: params.get('overdue') === '1',
     borrowingShell: params.get('shell') === '1',
     page: Number.isInteger(page) && page > 0 ? page : 1,
-    pageSize: PAGE_SIZE,
+    pageSize,
   }
 }
 
@@ -235,20 +238,23 @@ export function CustomerListPage() {
               {loadStatus === 'error' ? <div className="border-t px-4 py-2 text-sm text-destructive" role="alert">Không làm mới được danh sách; đang hiển thị dữ liệu trước đó. <Button variant="link" size="sm" onClick={reload}>Thử lại</Button></div> : null}
               <Table className={loadStatus === 'loading' ? 'opacity-60 transition-opacity' : undefined}>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-12 text-center">STT</TableHead>
                     <TableHead>Khách hàng</TableHead>
                     <TableHead>Nhóm</TableHead>
                     <TableHead className="text-right">Nợ hiện tại</TableHead>
                     <TableHead className="text-right">Vỏ đang mượn</TableHead>
                     <TableHead>Hạn gần nhất</TableHead>
-                    <TableHead className="w-16 text-right"><span className="sr-only">Thao tác</span></TableHead>
+                    <TableHead className="w-12 text-right"><span className="sr-only">Thao tác</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.items.map((customer) => {
+                  {data.items.map((customer, index) => {
                     const due = dueDates.data?.get(customer.id)
+                    const stt = (data.page - 1) * data.pageSize + index + 1
                     return (
                       <TableRow key={customer.id} className="cursor-pointer" onClick={() => openCustomer(customer.id, defaultTab)}>
+                        <TableCell className="text-center text-xs tabular-nums text-muted-foreground">{stt}</TableCell>
                         <TableCell className="min-w-56">
                           <div className="flex items-center gap-2 whitespace-nowrap">
                             {/* Bấm thường: mở ngăn chi tiết. Ctrl/⌘/Shift + bấm: mở hồ sơ đầy đủ theo liên kết. */}
@@ -294,7 +300,15 @@ export function CustomerListPage() {
                   })}
                 </TableBody>
               </Table>
-              <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPageChange={(next) => updateParams({ page: next === 1 ? null : String(next) })} />
+              <Pagination
+                page={data.page}
+                pageSize={data.pageSize}
+                total={data.total}
+                unit="khách hàng"
+                pageSizeOptions={PAGE_SIZE_OPTIONS}
+                onPageChange={(next) => updateParams({ page: next === 1 ? null : String(next) })}
+                onPageSizeChange={(next) => updateParams({ pageSize: next === PAGE_SIZE ? null : String(next) })}
+              />
             </>
           )}
         </div>

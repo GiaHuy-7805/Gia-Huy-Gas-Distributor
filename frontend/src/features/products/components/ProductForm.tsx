@@ -9,8 +9,9 @@ import {
 import { getVietnamDateKey } from '../../../shared/utils/format'
 import type { ProductCapabilities } from '../lib/productPermissions'
 import type { CatalogData, ProductFieldErrors, ProductFormValues } from '../types'
+import { ProductImagePicker } from './ProductImagePicker'
 
-const UNIT_SUGGESTIONS = ['bình', 'túi', 'kg', 'chai', 'thùng']
+const UNIT_SUGGESTIONS = ['bình', 'cái', 'bộ', 'túi', 'bao', 'kg', 'chai', 'thùng']
 
 interface ProductFormProps {
   mode: 'create' | 'edit'
@@ -115,6 +116,19 @@ export function ProductForm({
                 {(field) => <Textarea {...field} value={values.description} maxLength={500} onChange={(e) => onChange({ description: e.target.value })} />}
               </FormField>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle>Hình ảnh sản phẩm</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ProductImagePicker
+              value={values.imageUrl}
+              disabled={readOnly || saving}
+              onChange={(imageUrl) => onChange({ imageUrl })}
+            />
           </CardContent>
         </Card>
 

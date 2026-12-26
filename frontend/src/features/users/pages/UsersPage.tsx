@@ -289,6 +289,7 @@ export function UsersPage() {
               <div className={cn('transition-opacity duration-fast', isRefreshing && 'opacity-60')} aria-busy={isRefreshing}>
                 <StaffTable
                   items={items}
+                  startIndex={(page - 1) * PAGE_SIZE}
                   viewerId={viewer.id}
                   canWrite={viewer.canWrite}
                   onEdit={(staff) => setFormTarget({ staff })}

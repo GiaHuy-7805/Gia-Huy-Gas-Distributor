@@ -4,7 +4,7 @@ import { inventoryItemOf } from '../../inventory/stockItems'
 import { getOrderStore } from '../../orders/mocks/orderStore'
 import type { OrderDetail } from '../../orders/types'
 import { buildBuckets, previousRange, rangeLengthDays } from '../dateRange'
-import { cancelledDayOf, completedOrdersOf, debtRecordsOf } from '../readModel/orderReadModel'
+import { cancelledDayOf, completedOrdersOf, dateKeyOf, debtRecordsOf } from '../readModel/orderReadModel'
 import type { ReportService } from '../services/reportService'
 import type {
   CustomerGroup,
@@ -15,8 +15,15 @@ import type {
   Delta,
   InventoryReport,
   InventoryRow,
+  RefillReminderItem,
+  RefillReminderReport,
   RevenueReport,
   RevenueTotals,
+  ShipperOrderSummary,
+  ShipperPerformanceReport,
+  ShipperPerformanceRow,
+  ShipperSettlementReport,
+  ShipperSettlementRow,
 } from '../types'
 
 /**
@@ -61,6 +68,15 @@ export function buildRevenueReport(orders: readonly OrderDetail[], filter: Param
   const shift = rangeLengthDays(filter.range)
   const current = totals(orders, filter.range, groups)
   const previous = totals(orders, prev, groups)
+  let shellSalesAmount = 0
+  let storePayoutAmount = 0
+  let cashCollectedAmount = 0
+  for (const entry of completedOrdersOf(orders)) {
+    if (!groups.includes(entry.order.customer.group) || !inRange(entry.day, filter.range)) continue
+    shellSalesAmount += entry.order.shellChargeAmount
+    storePayoutAmount += entry.order.storePayoutAmount
+    cashCollectedAmount += entry.order.paidAmount
+  }
   return {
     range: filter.range,
     previousRange: prev,
@@ -83,6 +99,10 @@ export function buildRevenueReport(orders: readonly OrderDetail[], filter: Param
         orderCount: now.orderCount,
       }
     }),
+    shellSalesAmount,
+    storePayoutAmount,
+    cashCollectedAmount,
+    netCashFlow: cashCollectedAmount - storePayoutAmount,
     generatedAt: now.toISOString(),
     isDemo: SEED_SAMPLE_DATA,
   }
@@ -164,8 +184,400 @@ export function buildDebtReport(orders: readonly OrderDetail[], group: CustomerG
   }
 }
 
+function diffIsoDays(fromIso: string, toIso: string): number {
+  const fromMs = Date.parse(`${fromIso}T00:00:00Z`)
+  const toMs = Date.parse(`${toIso}T00:00:00Z`)
+  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) return 0
+  return Math.round((toMs - fromMs) / 86_400_000)
+}
+
+export function buildShipperSettlementReport(orders: readonly OrderDetail[], date?: string, now: Date = new Date()): ShipperSettlementReport {
+  const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayIsoDate(now)
+  const store = getOrderStore()
+  const deliveryById = new Map(store.deliveryPeople.map((p) => [p.id, p]))
+  const grouped = new Map<string, OrderDetail[]>()
+
+  for (const order of orders) {
+    if (order.status === 'HUY' || order.fulfillment !== 'GIAO_TAN_NOI' || !order.shipper) continue
+    if (dateKeyOf(order.createdAt) !== day) continue
+    const list = grouped.get(order.shipper.id) ?? []
+    list.push(order)
+    grouped.set(order.shipper.id, list)
+  }
+
+  const rows: ShipperSettlementRow[] = []
+  let sumOrders = 0
+  let sumDrafts = 0
+  let sumNetCash = 0
+  let sumDebt = 0
+  let sumRet12 = 0
+  let sumRet45 = 0
+
+  for (const [personId, list] of grouped.entries()) {
+    const person = deliveryById.get(personId)
+    const first = list[0]!
+    let completedOrders = 0
+    let draftOrders = 0
+    let totalAmount = 0
+    let cashCollected = 0
+    let storePayoutTotal = 0
+    let debtCreated = 0
+    let shellsDelivered12 = 0
+    let shellsDelivered45 = 0
+    let shellsReturned12 = 0
+    let shellsReturned45 = 0
+    let shellsBorrowed12 = 0
+    let shellsBorrowed45 = 0
+    const orderSummaries: ShipperOrderSummary[] = []
+
+    for (const o of list) {
+      if (o.status === 'HOAN_THANH') completedOrders += 1
+      if (o.status === 'NHAP') draftOrders += 1
+      totalAmount += o.totalAmount
+      cashCollected += o.paidAmount
+      storePayoutTotal += o.storePayoutAmount
+      debtCreated += o.debtAmount
+
+      let oDeliv12 = 0
+      let oDeliv45 = 0
+      for (const line of o.lines) {
+        if (line.shell?.size === 'NHO') oDeliv12 += line.quantity
+        else if (line.shell?.size === 'LON') oDeliv45 += line.quantity
+      }
+      let oRet12 = 0
+      let oRet45 = 0
+      let oBor12 = 0
+      let oBor45 = 0
+      if (o.shell) {
+        for (const alloc of o.shell.allocations) {
+          if (alloc.size === 'NHO') {
+            oRet12 += alloc.exchange
+            oBor12 += alloc.borrow
+          } else {
+            oRet45 += alloc.exchange
+            oBor45 += alloc.borrow
+          }
+        }
+        for (const bb of o.shell.buybacks) {
+          if (bb.size === 'NHO') oRet12 += bb.quantity
+          else oRet45 += bb.quantity
+        }
+      }
+
+      shellsDelivered12 += oDeliv12
+      shellsDelivered45 += oDeliv45
+      shellsReturned12 += oRet12
+      shellsReturned45 += oRet45
+      shellsBorrowed12 += oBor12
+      shellsBorrowed45 += oBor45
+
+      orderSummaries.push({
+        orderId: o.id,
+        orderCode: o.code,
+        customerName: o.customer.name,
+        status: o.status,
+        totalAmount: o.totalAmount,
+        paidAmount: o.paidAmount,
+        debtAmount: o.debtAmount,
+        storePayoutAmount: o.storePayoutAmount,
+        shellsReturned: oRet12 + oRet45,
+        shellsBorrowed: oBor12 + oBor45,
+      })
+    }
+
+    const netCashToSubmit = cashCollected - storePayoutTotal
+    sumOrders += list.length
+    sumDrafts += draftOrders
+    sumNetCash += netCashToSubmit
+    sumDebt += debtCreated
+    sumRet12 += shellsReturned12
+    sumRet45 += shellsReturned45
+
+    rows.push({
+      shipperId: personId,
+      shipperName: person?.fullName ?? first.shipper!.fullName,
+      shipperPhone: person?.phone ?? '',
+      shipperStatus: person?.status ?? 'DANG_LAM',
+      totalOrders: list.length,
+      completedOrders,
+      draftOrders,
+      totalAmount,
+      cashCollected,
+      storePayoutTotal,
+      netCashToSubmit,
+      debtCreated,
+      shellsDelivered12,
+      shellsDelivered45,
+      shellsReturned12,
+      shellsReturned45,
+      shellsBorrowed12,
+      shellsBorrowed45,
+      orders: orderSummaries,
+    })
+  }
+
+  rows.sort((a, b) => a.shipperName.localeCompare(b.shipperName, 'vi'))
+
+  return {
+    date: day,
+    totalOrders: sumOrders,
+    pendingDrafts: sumDrafts,
+    totalNetCashToSubmit: sumNetCash,
+    totalDebtCreated: sumDebt,
+    totalShellsReturned12: sumRet12,
+    totalShellsReturned45: sumRet45,
+    shippers: rows,
+    asOf: now.toISOString(),
+    isDemo: SEED_SAMPLE_DATA,
+  }
+}
+
+export function buildRefillReminderReport(orders: readonly OrderDetail[], now: Date = new Date()): RefillReminderReport {
+  const today = todayIsoDate(now)
+  const store = getOrderStore()
+  const customerById = new Map(store.customers.map((c) => [c.id, c]))
+
+  interface CustomerGasStat {
+    customerId: string
+    name: string
+    phone: string
+    address: string
+    group: CustomerGroup
+    orderIds: Set<string>
+    firstDate: string
+    lastDate: string
+    lastCompletedAt: string
+    lastProductId: string
+    lastProductName: string
+    lastQuantity: number
+  }
+
+  const byCustomer = new Map<string, CustomerGasStat>()
+  for (const entry of completedOrdersOf(orders)) {
+    const grp = entry.order.customer.group
+    if (grp !== 'LE' && grp !== 'QUAN') continue
+    const gasLine = entry.order.lines.find((line) => line.shell !== null)
+    if (!gasLine) continue
+    const existing = byCustomer.get(entry.order.customer.id)
+    if (!existing) {
+      byCustomer.set(entry.order.customer.id, {
+        customerId: entry.order.customer.id,
+        name: entry.order.customer.name,
+        phone: entry.order.customer.phone,
+        address: entry.order.customerAddress,
+        group: grp,
+        orderIds: new Set([entry.order.id]),
+        firstDate: entry.day,
+        lastDate: entry.day,
+        lastCompletedAt: entry.completedAt,
+        lastProductId: gasLine.productId ?? '',
+        lastProductName: gasLine.productName,
+        lastQuantity: gasLine.quantity,
+      })
+    } else {
+      existing.orderIds.add(entry.order.id)
+      if (entry.day < existing.firstDate) existing.firstDate = entry.day
+      if (entry.completedAt > existing.lastCompletedAt) {
+        existing.lastDate = entry.day
+        existing.lastCompletedAt = entry.completedAt
+        existing.lastProductId = gasLine.productId ?? ''
+        existing.lastProductName = gasLine.productName
+        existing.lastQuantity = gasLine.quantity
+      }
+    }
+  }
+
+  const items: RefillReminderItem[] = []
+  for (const stat of byCustomer.values()) {
+    const gasOrderCount = stat.orderIds.size
+    const daysSince = Math.max(0, diffIsoDays(stat.lastDate, today))
+    let estimatedCycleDays: number
+    if (gasOrderCount >= 2) {
+      const span = Math.max(1, diffIsoDays(stat.firstDate, stat.lastDate))
+      const avg = Math.round(span / (gasOrderCount - 1))
+      estimatedCycleDays = stat.group === 'QUAN' ? Math.max(3, Math.min(30, avg)) : Math.max(12, Math.min(45, avg))
+    } else {
+      estimatedCycleDays = stat.group === 'QUAN' ? 7 : 25
+    }
+    const daysUntilDue = estimatedCycleDays - daysSince
+    if (daysUntilDue > 5) continue
+    const customer = customerById.get(stat.customerId)
+    items.push({
+      customerId: stat.customerId,
+      code: customer?.code ?? '',
+      name: stat.name,
+      phone: stat.phone,
+      address: customer?.address ?? stat.address,
+      group: stat.group,
+      lastProductId: stat.lastProductId,
+      lastProductName: stat.lastProductName,
+      lastQuantity: stat.lastQuantity,
+      lastOrderDate: stat.lastDate,
+      gasOrderCount,
+      estimatedCycleDays,
+      daysSinceLastOrder: daysSince,
+      daysUntilDue,
+      urgency: daysUntilDue < 0 ? 'QUA_CHU_KY' : 'SAP_HET',
+    })
+  }
+
+  items.sort((a, b) => a.daysUntilDue - b.daysUntilDue)
+  const overdueCount = items.filter((i) => i.urgency === 'QUA_CHU_KY').length
+  const dueSoonCount = items.filter((i) => i.urgency === 'SAP_HET').length
+
+  return {
+    totalCount: items.length,
+    overdueCount,
+    dueSoonCount,
+    items,
+    asOf: now.toISOString(),
+    isDemo: SEED_SAMPLE_DATA,
+  }
+}
+
+export function buildShipperPerformanceReport(
+  orders: readonly OrderDetail[],
+  range?: { from?: string; to?: string },
+  now: Date = new Date(),
+): ShipperPerformanceReport {
+  const today = todayIsoDate(now)
+  const yearStart = `${today.slice(0, 4)}-01-01`
+  let from = range?.from && /^\d{4}-\d{2}-\d{2}$/.test(range.from) ? range.from : yearStart
+  let to = range?.to && /^\d{4}-\d{2}-\d{2}$/.test(range.to) ? range.to : today
+  if (from > to) [from, to] = [to, from]
+
+  const store = getOrderStore()
+  const activeRange: DateRange = { from, to }
+
+  interface Accumulator {
+    shipperId: string
+    shipperName: string
+    shipperPhone: string
+    shipperStatus: 'DANG_LAM' | 'DA_NGHI'
+    completedOrders: number
+    activeDaySet: Set<string>
+    totalOrderAmount: number
+    goodsRevenue: number
+    cashCollected: number
+    cylinders12: number
+    cylinders45: number
+    otherItemsQty: number
+  }
+
+  const byPerson = new Map<string, Accumulator>()
+  for (const person of store.deliveryPeople) {
+    if (person.status !== 'DANG_LAM') continue
+    byPerson.set(person.id, {
+      shipperId: person.id,
+      shipperName: person.fullName,
+      shipperPhone: person.phone ?? '',
+      shipperStatus: person.status,
+      completedOrders: 0,
+      activeDaySet: new Set(),
+      totalOrderAmount: 0,
+      goodsRevenue: 0,
+      cashCollected: 0,
+      cylinders12: 0,
+      cylinders45: 0,
+      otherItemsQty: 0,
+    })
+  }
+
+  const personById = new Map(store.deliveryPeople.map((p) => [p.id, p]))
+  for (const entry of completedOrdersOf(orders)) {
+    const o = entry.order
+    if (o.fulfillment !== 'GIAO_TAN_NOI' || !o.shipper) continue
+    if (!inRange(entry.day, activeRange)) continue
+    let acc = byPerson.get(o.shipper.id)
+    if (!acc) {
+      const person = personById.get(o.shipper.id)
+      acc = {
+        shipperId: o.shipper.id,
+        shipperName: person?.fullName ?? o.shipper.fullName,
+        shipperPhone: person?.phone ?? '',
+        shipperStatus: person?.status ?? 'DA_NGHI',
+        completedOrders: 0,
+        activeDaySet: new Set(),
+        totalOrderAmount: 0,
+        goodsRevenue: 0,
+        cashCollected: 0,
+        cylinders12: 0,
+        cylinders45: 0,
+        otherItemsQty: 0,
+      }
+      byPerson.set(o.shipper.id, acc)
+    }
+    acc.completedOrders += 1
+    acc.activeDaySet.add(entry.day)
+    acc.totalOrderAmount += o.totalAmount
+    acc.goodsRevenue += o.goodsAmount
+    acc.cashCollected += o.paidAmount
+    for (const line of o.lines) {
+      if (line.shell?.size === 'NHO') acc.cylinders12 += line.quantity
+      else if (line.shell?.size === 'LON') acc.cylinders45 += line.quantity
+      else acc.otherItemsQty += line.quantity
+    }
+  }
+
+  const sorted = [...byPerson.values()].sort(
+    (a, b) => b.totalOrderAmount - a.totalOrderAmount || b.completedOrders - a.completedOrders || a.shipperName.localeCompare(b.shipperName, 'vi'),
+  )
+
+  const totalOrderAmount = sorted.reduce((s, r) => s + r.totalOrderAmount, 0)
+  const totalGoodsRevenue = sorted.reduce((s, r) => s + r.goodsRevenue, 0)
+  const totalCompletedOrders = sorted.reduce((s, r) => s + r.completedOrders, 0)
+  const totalCylinders12 = sorted.reduce((s, r) => s + r.cylinders12, 0)
+  const totalCylinders45 = sorted.reduce((s, r) => s + r.cylinders45, 0)
+  const activeEmployeeCount = sorted.filter((r) => r.completedOrders > 0).length
+
+  const employees: ShipperPerformanceRow[] = sorted.map((r, index) => {
+    const totalCylinders = r.cylinders12 + r.cylinders45
+    const averageOrderAmount = r.completedOrders > 0 ? Math.round(r.totalOrderAmount / r.completedOrders) : 0
+    const revenueSharePercent = totalOrderAmount > 0 ? Math.round((r.totalOrderAmount * 1000) / totalOrderAmount) / 10 : 0
+    return {
+      rank: index + 1,
+      shipperId: r.shipperId,
+      shipperName: r.shipperName,
+      shipperPhone: r.shipperPhone,
+      shipperStatus: r.shipperStatus,
+      completedOrders: r.completedOrders,
+      activeDays: r.activeDaySet.size,
+      totalOrderAmount: r.totalOrderAmount,
+      goodsRevenue: r.goodsRevenue,
+      cashCollected: r.cashCollected,
+      averageOrderAmount,
+      revenueSharePercent,
+      cylinders12: r.cylinders12,
+      cylinders45: r.cylinders45,
+      totalCylinders,
+      otherItemsQty: r.otherItemsQty,
+    }
+  })
+
+  const top = employees.find((e) => e.completedOrders > 0) ?? null
+
+  return {
+    from,
+    to,
+    totalOrderAmount,
+    totalGoodsRevenue,
+    totalCompletedOrders,
+    totalCylinders12,
+    totalCylinders45,
+    activeEmployeeCount,
+    topPerformerName: top?.shipperName ?? null,
+    topPerformerAmount: top?.totalOrderAmount ?? 0,
+    employees,
+    asOf: now.toISOString(),
+    isDemo: SEED_SAMPLE_DATA,
+  }
+}
+
 export const mockReportService: ReportService = {
   revenue: (filter) => delay(() => buildRevenueReport(getOrderStore().orders, filter)),
   inventory: () => delay(() => buildInventoryReport()),
   debt: (group) => delay(() => buildDebtReport(getOrderStore().orders, group)),
+  shipperSettlement: (date) => delay(() => buildShipperSettlementReport(getOrderStore().orders, date)),
+  refillReminders: () => delay(() => buildRefillReminderReport(getOrderStore().orders)),
+  shipperPerformance: (range) => delay(() => buildShipperPerformanceReport(getOrderStore().orders, range)),
 }

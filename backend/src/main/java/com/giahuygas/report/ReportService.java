@@ -349,6 +349,286 @@ public class ReportService {
                 false);
     }
 
+    /**
+     * Bảng chốt giao nhận cuối ngày theo từng người giao hàng:
+     * Tổng đơn giao, tiền mặt cần nộp lại két (đã trừ chi thu mua vỏ), công nợ phát sinh, và đối soát vỏ 12kg/45kg.
+     */
+    @Transactional(readOnly = true)
+    public ShipperSettlementReportDto shipperSettlement(LocalDate targetDate) {
+        LocalDate day = targetDate == null ? LocalDate.now(VN_ZONE) : targetDate;
+        List<ShipperOrderRow> rawOrders = jdbc.query("""
+                SELECT dp.id AS shipper_id, dp.full_name AS shipper_name, COALESCE(dp.phone, '') AS shipper_phone,
+                       dp.is_active AS shipper_active,
+                       o.id AS order_id, o.code AS order_code, o.order_status, o.total_amount, o.store_payout_amount,
+                       c.name AS customer_name,
+                       COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.order_id = o.id), 0) AS paid_amount,
+                       COALESCE((SELECT r.amount_due - r.amount_paid FROM receivables r WHERE r.order_id = o.id), 0) AS debt_amount,
+                       COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.order_id = o.id AND oi.has_shell_snapshot = TRUE AND oi.cylinder_weight_kg_snapshot = 12), 0) AS deliv_12,
+                       COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.order_id = o.id AND oi.has_shell_snapshot = TRUE AND oi.cylinder_weight_kg_snapshot = 45), 0) AS deliv_45,
+                       COALESCE((SELECT SUM(osr.quantity) FROM order_items oi JOIN order_shell_resolutions osr ON osr.order_item_id = oi.id WHERE oi.order_id = o.id AND oi.cylinder_weight_kg_snapshot = 12 AND osr.resolution_type IN ('COLLECTED','BUYBACK')), 0) AS ret_12,
+                       COALESCE((SELECT SUM(osr.quantity) FROM order_items oi JOIN order_shell_resolutions osr ON osr.order_item_id = oi.id WHERE oi.order_id = o.id AND oi.cylinder_weight_kg_snapshot = 45 AND osr.resolution_type IN ('COLLECTED','BUYBACK')), 0) AS ret_45,
+                       COALESCE((SELECT SUM(osr.quantity) FROM order_items oi JOIN order_shell_resolutions osr ON osr.order_item_id = oi.id WHERE oi.order_id = o.id AND oi.cylinder_weight_kg_snapshot = 12 AND osr.resolution_type = 'BORROWED'), 0) AS bor_12,
+                       COALESCE((SELECT SUM(osr.quantity) FROM order_items oi JOIN order_shell_resolutions osr ON osr.order_item_id = oi.id WHERE oi.order_id = o.id AND oi.cylinder_weight_kg_snapshot = 45 AND osr.resolution_type = 'BORROWED'), 0) AS bor_45
+                FROM orders o
+                JOIN customers c ON c.id = o.customer_id
+                JOIN delivery_assignments da ON da.order_id = o.id AND da.unassigned_at IS NULL
+                JOIN delivery_persons dp ON dp.id = da.delivery_person_id
+                WHERE o.order_status <> 'CANCELLED'
+                  AND o.fulfillment_type = 'DELIVERY'
+                  AND (o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = ?
+                ORDER BY dp.full_name ASC, o.created_at DESC
+                """,
+                (rs, rowNum) -> new ShipperOrderRow(
+                        rs.getObject("shipper_id", UUID.class),
+                        rs.getString("shipper_name"),
+                        rs.getString("shipper_phone"),
+                        rs.getBoolean("shipper_active") ? "DANG_LAM" : "DA_NGHI",
+                        rs.getObject("order_id", UUID.class),
+                        rs.getString("order_code"),
+                        rs.getString("customer_name"),
+                        mapOrderStatusToFe(rs.getString("order_status")),
+                        rs.getLong("total_amount"),
+                        rs.getLong("paid_amount"),
+                        rs.getLong("debt_amount"),
+                        rs.getLong("store_payout_amount"),
+                        rs.getLong("deliv_12"),
+                        rs.getLong("deliv_45"),
+                        rs.getLong("ret_12"),
+                        rs.getLong("ret_45"),
+                        rs.getLong("bor_12"),
+                        rs.getLong("bor_45")),
+                Date.valueOf(day));
+
+        Map<UUID, List<ShipperOrderRow>> byShipper = new LinkedHashMap<>();
+        for (ShipperOrderRow row : rawOrders) {
+            byShipper.computeIfAbsent(row.shipperId(), k -> new ArrayList<>()).add(row);
+        }
+
+        List<ShipperSettlementRowDto> rows = new ArrayList<>();
+        long sumOrders = 0, sumDrafts = 0, sumNetCash = 0, sumDebt = 0, sumRet12 = 0, sumRet45 = 0;
+
+        for (List<ShipperOrderRow> group : byShipper.values()) {
+            ShipperOrderRow first = group.getFirst();
+            long totalOrders = group.size();
+            long completed = group.stream().filter(o -> "HOAN_THANH".equals(o.status())).count();
+            long drafts = group.stream().filter(o -> "NHAP".equals(o.status())).count();
+            long totalAmt = group.stream().mapToLong(ShipperOrderRow::totalAmount).sum();
+            long cashCollected = group.stream().mapToLong(ShipperOrderRow::paidAmount).sum();
+            long debtCreated = group.stream().mapToLong(ShipperOrderRow::debtAmount).sum();
+            long payoutTotal = group.stream().mapToLong(ShipperOrderRow::storePayoutAmount).sum();
+            long netCash = cashCollected - payoutTotal;
+            long deliv12 = group.stream().mapToLong(ShipperOrderRow::deliv12).sum();
+            long deliv45 = group.stream().mapToLong(ShipperOrderRow::deliv45).sum();
+            long ret12 = group.stream().mapToLong(ShipperOrderRow::ret12).sum();
+            long ret45 = group.stream().mapToLong(ShipperOrderRow::ret45).sum();
+            long bor12 = group.stream().mapToLong(ShipperOrderRow::bor12).sum();
+            long bor45 = group.stream().mapToLong(ShipperOrderRow::bor45).sum();
+
+            sumOrders += totalOrders;
+            sumDrafts += drafts;
+            sumNetCash += netCash;
+            sumDebt += debtCreated;
+            sumRet12 += ret12;
+            sumRet45 += ret45;
+
+            List<ShipperOrderSummaryDto> orders = group.stream()
+                    .map(o -> new ShipperOrderSummaryDto(
+                            o.orderId(), o.orderCode(), o.customerName(), o.status(),
+                            o.totalAmount(), o.paidAmount(), o.debtAmount(), o.storePayoutAmount(),
+                            o.ret12() + o.ret45(), o.bor12() + o.bor45()))
+                    .toList();
+
+            rows.add(new ShipperSettlementRowDto(
+                    first.shipperId(), first.shipperName(), first.shipperPhone(), first.shipperStatus(),
+                    totalOrders, completed, drafts, totalAmt, cashCollected, payoutTotal, netCash, debtCreated,
+                    deliv12, deliv45, ret12, ret45, bor12, bor45, orders));
+        }
+
+        return new ShipperSettlementReportDto(
+                day.toString(), sumOrders, sumDrafts, sumNetCash, sumDebt, sumRet12, sumRet45,
+                rows, Instant.now(), false);
+    }
+
+    /**
+     * Phân tích chu kỳ dùng gas của từng khách (LE / QUAN) dựa trên lịch sử đơn hoàn thành để gợi ý gọi lại chăm sóc.
+     */
+    @Transactional(readOnly = true)
+    public RefillReminderReportDto refillReminders() {
+        LocalDate today = LocalDate.now(VN_ZONE);
+        List<RefillRawRow> raw = jdbc.query("""
+                WITH gas_orders AS (
+                    SELECT o.customer_id,
+                           (o.completed_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS order_date,
+                           o.id AS order_id,
+                           oi.product_id,
+                           oi.product_name_snapshot AS product_name,
+                           oi.quantity,
+                           ROW_NUMBER() OVER (PARTITION BY o.customer_id ORDER BY o.completed_at DESC) AS rn
+                    FROM orders o
+                    JOIN order_items oi ON oi.order_id = o.id
+                    WHERE o.order_status = 'COMPLETED' AND oi.has_shell_snapshot = TRUE
+                ),
+                stats AS (
+                    SELECT customer_id,
+                           COUNT(DISTINCT order_id) AS gas_order_count,
+                           MIN(order_date) AS first_date,
+                           MAX(order_date) AS last_date
+                    FROM gas_orders
+                    GROUP BY customer_id
+                )
+                SELECT c.id AS customer_id, c.code, c.name, c.phone, c.address, c.group_code,
+                       s.gas_order_count, s.first_date, s.last_date,
+                       g.product_id, g.product_name, g.quantity
+                FROM stats s
+                JOIN customers c ON c.id = s.customer_id
+                JOIN gas_orders g ON g.customer_id = s.customer_id AND g.rn = 1
+                WHERE c.group_code IN ('LE', 'QUAN') AND c.is_active = TRUE
+                """,
+                (rs, rowNum) -> new RefillRawRow(
+                        rs.getObject("customer_id", UUID.class),
+                        rs.getString("code"),
+                        rs.getString("name"),
+                        rs.getString("phone"),
+                        rs.getString("address"),
+                        rs.getString("group_code"),
+                        rs.getInt("gas_order_count"),
+                        rs.getDate("first_date").toLocalDate(),
+                        rs.getDate("last_date").toLocalDate(),
+                        rs.getObject("product_id", UUID.class),
+                        rs.getString("product_name"),
+                        rs.getLong("quantity")));
+
+        List<RefillReminderItemDto> items = new ArrayList<>();
+        for (RefillRawRow r : raw) {
+            int daysSince = (int) ChronoUnit.DAYS.between(r.lastDate(), today);
+            int cycleDays;
+            if (r.gasOrderCount() >= 2) {
+                long span = Math.max(1, ChronoUnit.DAYS.between(r.firstDate(), r.lastDate()));
+                int avg = (int) Math.round((double) span / (r.gasOrderCount() - 1));
+                cycleDays = "QUAN".equals(r.group())
+                        ? Math.max(3, Math.min(30, avg))
+                        : Math.max(12, Math.min(45, avg));
+            } else {
+                cycleDays = "QUAN".equals(r.group()) ? 7 : 25;
+            }
+            int daysUntilDue = cycleDays - daysSince;
+            String urgency = daysUntilDue < 0 ? "QUA_CHU_KY" : (daysUntilDue <= 5 ? "SAP_HET" : "BINH_THUONG");
+            if (!"BINH_THUONG".equals(urgency)) {
+                items.add(new RefillReminderItemDto(
+                        r.customerId(), r.code(), r.name(), r.phone(), r.address(), r.group(),
+                        r.lastProductId(), r.lastProductName(), r.lastQuantity(),
+                        r.lastDate().toString(), r.gasOrderCount(), cycleDays, daysSince, daysUntilDue, urgency));
+            }
+        }
+        items.sort(java.util.Comparator.comparingInt(RefillReminderItemDto::daysUntilDue));
+        long overdueCount = items.stream().filter(i -> "QUA_CHU_KY".equals(i.urgency())).count();
+        long dueSoonCount = items.stream().filter(i -> "SAP_HET".equals(i.urgency())).count();
+        return new RefillReminderReportDto(items.size(), overdueCount, dueSoonCount, items, Instant.now(), false);
+    }
+
+    /**
+     * Báo cáo tổng hợp tổng tiền đơn và năng suất chạy đơn theo từng nhân viên giao hàng trong kỳ
+     * (tháng / quý / cả năm) để so sánh đóng góp và xét thưởng cuối năm.
+     */
+    @Transactional(readOnly = true)
+    public ShipperPerformanceReportDto shipperPerformance(LocalDate from, LocalDate to) {
+        LocalDate today = LocalDate.now(VN_ZONE);
+        LocalDate end = to == null ? today : to;
+        LocalDate start = from == null ? LocalDate.of(today.getYear(), 1, 1) : from;
+        if (start.isAfter(end)) {
+            LocalDate tmp = start;
+            start = end;
+            end = tmp;
+        }
+
+        List<ShipperPerformanceRawRow> raw = jdbc.query("""
+                WITH scoped_orders AS (
+                    SELECT da.delivery_person_id AS shipper_id,
+                           o.id AS order_id,
+                           (o.completed_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS completed_day,
+                           o.total_amount,
+                           o.goods_amount,
+                           COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.order_id = o.id), 0) AS paid_amount,
+                           COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.order_id = o.id AND oi.has_shell_snapshot = TRUE AND oi.cylinder_weight_kg_snapshot = 12), 0) AS cyl_12,
+                           COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.order_id = o.id AND oi.has_shell_snapshot = TRUE AND oi.cylinder_weight_kg_snapshot = 45), 0) AS cyl_45,
+                           COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.order_id = o.id AND oi.has_shell_snapshot = FALSE), 0) AS other_qty
+                    FROM orders o
+                    JOIN delivery_assignments da ON da.order_id = o.id AND da.unassigned_at IS NULL
+                    WHERE o.order_status = 'COMPLETED'
+                      AND o.fulfillment_type = 'DELIVERY'
+                      AND (o.completed_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN ? AND ?
+                )
+                SELECT dp.id AS shipper_id,
+                       dp.full_name AS shipper_name,
+                       COALESCE(dp.phone, '') AS shipper_phone,
+                       dp.is_active AS shipper_active,
+                       COUNT(so.order_id) AS completed_orders,
+                       COUNT(DISTINCT so.completed_day) AS active_days,
+                       COALESCE(SUM(so.total_amount), 0) AS total_order_amount,
+                       COALESCE(SUM(so.goods_amount), 0) AS goods_revenue,
+                       COALESCE(SUM(so.paid_amount), 0) AS cash_collected,
+                       COALESCE(SUM(so.cyl_12), 0) AS cylinders_12,
+                       COALESCE(SUM(so.cyl_45), 0) AS cylinders_45,
+                       COALESCE(SUM(so.other_qty), 0) AS other_items_qty
+                FROM delivery_persons dp
+                LEFT JOIN scoped_orders so ON so.shipper_id = dp.id
+                WHERE dp.is_active = TRUE OR so.order_id IS NOT NULL
+                GROUP BY dp.id, dp.full_name, dp.phone, dp.is_active
+                ORDER BY total_order_amount DESC, completed_orders DESC, dp.full_name ASC
+                """,
+                (rs, rowNum) -> new ShipperPerformanceRawRow(
+                        rs.getObject("shipper_id", UUID.class),
+                        rs.getString("shipper_name"),
+                        rs.getString("shipper_phone"),
+                        rs.getBoolean("shipper_active") ? "DANG_LAM" : "DA_NGHI",
+                        rs.getLong("completed_orders"),
+                        rs.getLong("active_days"),
+                        rs.getLong("total_order_amount"),
+                        rs.getLong("goods_revenue"),
+                        rs.getLong("cash_collected"),
+                        rs.getLong("cylinders_12"),
+                        rs.getLong("cylinders_45"),
+                        rs.getLong("other_items_qty")),
+                Date.valueOf(start), Date.valueOf(end));
+
+        long grandTotalOrderAmount = raw.stream().mapToLong(ShipperPerformanceRawRow::totalOrderAmount).sum();
+        long grandGoodsRevenue = raw.stream().mapToLong(ShipperPerformanceRawRow::goodsRevenue).sum();
+        long grandCompletedOrders = raw.stream().mapToLong(ShipperPerformanceRawRow::completedOrders).sum();
+        long grandCyl12 = raw.stream().mapToLong(ShipperPerformanceRawRow::cylinders12).sum();
+        long grandCyl45 = raw.stream().mapToLong(ShipperPerformanceRawRow::cylinders45).sum();
+        long activeWithOrders = raw.stream().filter(r -> r.completedOrders() > 0).count();
+
+        List<ShipperPerformanceRowDto> employees = new ArrayList<>();
+        int rank = 1;
+        for (ShipperPerformanceRawRow r : raw) {
+            long totalCyl = r.cylinders12() + r.cylinders45();
+            long avgOrder = r.completedOrders() > 0 ? Math.round((double) r.totalOrderAmount() / r.completedOrders()) : 0L;
+            double sharePct = grandTotalOrderAmount > 0
+                    ? Math.round(r.totalOrderAmount() * 1000.0 / grandTotalOrderAmount) / 10.0
+                    : 0.0;
+            employees.add(new ShipperPerformanceRowDto(
+                    rank++,
+                    r.shipperId(), r.shipperName(), r.shipperPhone(), r.shipperStatus(),
+                    r.completedOrders(), r.activeDays(),
+                    r.totalOrderAmount(), r.goodsRevenue(), r.cashCollected(),
+                    avgOrder, sharePct,
+                    r.cylinders12(), r.cylinders45(), totalCyl, r.otherItemsQty()));
+        }
+
+        ShipperPerformanceRowDto top = employees.stream()
+                .filter(e -> e.completedOrders() > 0)
+                .findFirst()
+                .orElse(null);
+
+        return new ShipperPerformanceReportDto(
+                start.toString(), end.toString(),
+                grandTotalOrderAmount, grandGoodsRevenue, grandCompletedOrders,
+                grandCyl12, grandCyl45, activeWithOrders,
+                top != null ? top.shipperName() : null,
+                top != null ? top.totalOrderAmount() : 0L,
+                employees, Instant.now(), false);
+    }
+
     /* -------------------------------- Helpers -------------------------------- */
 
     private DashboardRevenueSeriesDto buildDaySeries(LocalDate today) {
@@ -608,6 +888,88 @@ public class ReportService {
             DebtBucketDto overdue, DebtBucketDto dueToday, DebtBucketDto notDue,
             Map<String, GroupDebtSummaryDto> byGroup,
             List<DebtCustomerRowDto> topCustomers,
+            Instant asOf, boolean isDemo
+    ) {
+    }
+
+    private record ShipperOrderRow(
+            UUID shipperId, String shipperName, String shipperPhone, String shipperStatus,
+            UUID orderId, String orderCode, String customerName, String status,
+            long totalAmount, long paidAmount, long debtAmount, long storePayoutAmount,
+            long deliv12, long deliv45, long ret12, long ret45, long bor12, long bor45
+    ) {
+    }
+
+    public record ShipperOrderSummaryDto(
+            UUID orderId, String orderCode, String customerName, String status,
+            long totalAmount, long paidAmount, long debtAmount, long storePayoutAmount,
+            long shellsReturned, long shellsBorrowed
+    ) {
+    }
+
+    public record ShipperSettlementRowDto(
+            UUID shipperId, String shipperName, String shipperPhone, String shipperStatus,
+            long totalOrders, long completedOrders, long draftOrders,
+            long totalAmount, long cashCollected, long storePayoutTotal, long netCashToSubmit, long debtCreated,
+            long shellsDelivered12, long shellsDelivered45,
+            long shellsReturned12, long shellsReturned45,
+            long shellsBorrowed12, long shellsBorrowed45,
+            List<ShipperOrderSummaryDto> orders
+    ) {
+    }
+
+    public record ShipperSettlementReportDto(
+            String date, long totalOrders, long pendingDrafts, long totalNetCashToSubmit, long totalDebtCreated,
+            long totalShellsReturned12, long totalShellsReturned45,
+            List<ShipperSettlementRowDto> shippers, Instant asOf, boolean isDemo
+    ) {
+    }
+
+    private record RefillRawRow(
+            UUID customerId, String code, String name, String phone, String address, String group,
+            int gasOrderCount, LocalDate firstDate, LocalDate lastDate,
+            UUID lastProductId, String lastProductName, long lastQuantity
+    ) {
+    }
+
+    public record RefillReminderItemDto(
+            UUID customerId, String code, String name, String phone, String address, String group,
+            UUID lastProductId, String lastProductName, long lastQuantity,
+            String lastOrderDate, int gasOrderCount, int estimatedCycleDays,
+            int daysSinceLastOrder, int daysUntilDue, String urgency
+    ) {
+    }
+
+    public record RefillReminderReportDto(
+            long totalCount, long overdueCount, long dueSoonCount,
+            List<RefillReminderItemDto> items, Instant asOf, boolean isDemo
+    ) {
+    }
+
+    private record ShipperPerformanceRawRow(
+            UUID shipperId, String shipperName, String shipperPhone, String shipperStatus,
+            long completedOrders, long activeDays,
+            long totalOrderAmount, long goodsRevenue, long cashCollected,
+            long cylinders12, long cylinders45, long otherItemsQty
+    ) {
+    }
+
+    public record ShipperPerformanceRowDto(
+            int rank,
+            UUID shipperId, String shipperName, String shipperPhone, String shipperStatus,
+            long completedOrders, long activeDays,
+            long totalOrderAmount, long goodsRevenue, long cashCollected,
+            long averageOrderAmount, double revenueSharePercent,
+            long cylinders12, long cylinders45, long totalCylinders, long otherItemsQty
+    ) {
+    }
+
+    public record ShipperPerformanceReportDto(
+            String from, String to,
+            long totalOrderAmount, long totalGoodsRevenue, long totalCompletedOrders,
+            long totalCylinders12, long totalCylinders45, long activeEmployeeCount,
+            String topPerformerName, long topPerformerAmount,
+            List<ShipperPerformanceRowDto> employees,
             Instant asOf, boolean isDemo
     ) {
     }

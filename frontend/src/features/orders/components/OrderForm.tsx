@@ -9,6 +9,7 @@ import { buildCreateRequest } from '../lib/submitRequest'
 import { deliveryPersonService } from '../services/deliveryPersonService'
 import { orderRecordsService } from '../services/orderRecordsService'
 import { orderService } from '../services/orderService'
+import { customerService } from '../../customers/services/customerService'
 import type { DeliveryPerson, OrderConfig, OrderDetail, OrderViewer } from '../types'
 import { CustomerSection } from './CustomerSection'
 import { DeliverySection } from './DeliverySection'
@@ -19,20 +20,66 @@ interface OrderFormProps {
   viewer: OrderViewer
   /** Có mã: sửa đơn nháp đó. */
   orderId: string | null
+  /** Có mã khách: tự chọn sẵn khách khi tạo đơn mới (ví dụ bấm từ danh sách khách sắp hết gas). */
+  initialCustomerId?: string | null
+  /** Có mã sản phẩm: tự thêm sẵn 1 dòng sản phẩm (ví dụ bấm "Bán ngay" từ trang Bếp & Linh kiện). */
+  initialProductId?: string | null
   onClose: () => void
   onSaved: (order: OrderDetail) => void
 }
 
 /** Form tạo và sửa đơn nháp, nằm ngay trong trang Đơn hàng. */
-export function OrderForm({ viewer, orderId, onClose, onSaved }: OrderFormProps) {
+export function OrderForm({ viewer, orderId, initialCustomerId = null, initialProductId = null, onClose, onSaved }: OrderFormProps) {
   const [draft, dispatch] = useReducer(orderDraftReducer, initialDraft)
   const [config, setConfig] = useState<OrderConfig | null>(null)
   const [shippers, setShippers] = useState<DeliveryPerson[]>([])
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [attempted, setAttempted] = useState(false)
+  const [repeating, setRepeating] = useState(false)
+  const [repeatHint, setRepeatHint] = useState<string | null>(null)
   const keyCounter = useRef(0)
   const nextKey = () => `line-${(keyCounter.current += 1)}`
+
+  const repeatLastOrder = async () => {
+    if (!draft.customer || repeating) return
+    setRepeating(true)
+    setRepeatHint(null)
+    try {
+      const [detail, products] = await Promise.all([
+        customerService.get(draft.customer.id),
+        orderService.searchProducts(''),
+      ])
+      const latest = detail.orders.find((o) => o.status !== 'HUY' && o.lines.length > 0)
+      if (!latest) {
+        setRepeatHint('Khách hàng này chưa có đơn hàng trước đó để đặt lại.')
+        return
+      }
+      const mapped = latest.lines.flatMap((line) => {
+        const product = products.find((p) => p.name === line.productName)
+        return product ? [{ key: nextKey(), product, quantity: line.quantity, shellCount: 0 }] : []
+      })
+      if (mapped.length === 0) {
+        setRepeatHint('Các mặt hàng trong đơn gần nhất hiện không còn kinh doanh.')
+        return
+      }
+      dispatch({
+        type: 'LOAD',
+        draft: {
+          customer: draft.customer,
+          lines: mapped,
+          deliveryMode: latest.deliveryType === 'GIAO_TAN_NOI' ? 'DELIVERY' : 'PICKUP',
+          note: draft.note,
+          shipperId: draft.shipperId,
+        },
+      })
+      setRepeatHint(`Đã điền ${mapped.length} mặt hàng từ đơn ${latest.code}.`)
+    } catch {
+      setRepeatHint('Không tải được đơn gần nhất của khách hàng.')
+    } finally {
+      setRepeating(false)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -56,6 +103,29 @@ export function OrderForm({ viewer, orderId, onClose, onSaved }: OrderFormProps)
             shipperId: order.shipper?.id ?? '',
           },
         })
+      } else {
+        if (initialCustomerId) {
+          const customers = await orderService.searchCustomers('')
+          let matched = customers.find((item) => item.id === initialCustomerId) ?? null
+          if (!matched) {
+            try {
+              const detail = await customerService.get(initialCustomerId)
+              const lookupKey = detail.phone || detail.code || detail.name
+              const refined = await orderService.searchCustomers(lookupKey)
+              matched = refined.find((item) => item.id === initialCustomerId) ?? null
+            } catch {
+              matched = null
+            }
+          }
+          if (cancelled) return
+          if (matched) dispatch({ type: 'SET_CUSTOMER', customer: matched })
+        }
+        if (initialProductId) {
+          const products = await orderService.searchProducts('')
+          const matchedProduct = products.find((item) => item.id === initialProductId) ?? null
+          if (cancelled) return
+          if (matchedProduct) dispatch({ type: 'ADD_PRODUCT', product: matchedProduct, key: nextKey() })
+        }
       }
       if (cancelled) return
       setShippers(people)
@@ -64,7 +134,7 @@ export function OrderForm({ viewer, orderId, onClose, onSaved }: OrderFormProps)
       if (!cancelled) setError(getErrorMessage(caught, 'Không mở được form đơn.'))
     })
     return () => { cancelled = true }
-  }, [orderId, viewer])
+  }, [orderId, initialCustomerId, initialProductId, viewer])
 
   const validation = useMemo(
     () => (config ? validateOrder({ customer: draft.customer, lines: draft.lines, config, dateKey: getVietnamDateKey() }) : null),
@@ -101,7 +171,21 @@ export function OrderForm({ viewer, orderId, onClose, onSaved }: OrderFormProps)
       ) : (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="min-w-0 space-y-4">
-            <CustomerSection customer={draft.customer} error={issueMessage('NO_CUSTOMER')} onSelect={(customer) => dispatch({ type: 'SET_CUSTOMER', customer })} onClear={() => dispatch({ type: 'CLEAR_CUSTOMER' })} />
+            <CustomerSection
+              customer={draft.customer}
+              error={issueMessage('NO_CUSTOMER')}
+              onSelect={(customer) => {
+                setRepeatHint(null)
+                dispatch({ type: 'SET_CUSTOMER', customer })
+              }}
+              onClear={() => {
+                setRepeatHint(null)
+                dispatch({ type: 'CLEAR_CUSTOMER' })
+              }}
+              onRepeatLastOrder={orderId === null ? () => void repeatLastOrder() : undefined}
+              repeatingLastOrder={repeating}
+              repeatHint={repeatHint}
+            />
             <ProductSection
               customer={draft.customer}
               lines={draft.lines}

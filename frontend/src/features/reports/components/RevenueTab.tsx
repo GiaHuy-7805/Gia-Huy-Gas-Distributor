@@ -1,6 +1,6 @@
-import { Banknote, Ban, ReceiptText } from 'lucide-react'
-import { useCallback } from 'react'
-import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ArrowDownLeft, ArrowUpRight, Banknote, Ban, ReceiptText, Wallet } from 'lucide-react'
+import { useCallback, useId } from 'react'
+import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '../../../shared/ui'
@@ -8,7 +8,7 @@ import { formatDate, formatQuantity, formatVnd } from '../../../shared/utils/for
 import { GRANULARITY_LABELS } from '../dateRange'
 import { reportService } from '../services/reportService'
 import type { ReportFilter, RevenueReport } from '../types'
-import { CHART_COLORS, ChartFrame, ChartTooltip, compactVnd } from './chartParts'
+import { CHART_AXIS_TICK, CHART_COLORS, ChartFrame, ChartLegendBar, ChartTooltip, compactVnd } from './chartParts'
 import { DeltaBadge } from './DeltaBadge'
 import { ExportCsvButton, Kpi } from './ReportParts'
 
@@ -27,11 +27,22 @@ function csvRows(report: RevenueReport) {
     ['Tổng', report.range.from, report.range.to, report.current.revenue, report.previous.revenue, report.current.orderCount],
     [],
     ['Số đơn hủy (không tính doanh thu)', report.current.cancelledOrders],
+    ...(report.cashCollectedAmount !== undefined
+      ? [
+          [],
+          ['Đối soát dòng tiền mặt trong kỳ'],
+          ['Tiền mặt thực thu (VND)', report.cashCollectedAmount],
+          ['Tiền bán vỏ (VND)', report.shellSalesAmount ?? 0],
+          ['Chi thu mua vỏ trả khách (VND)', report.storePayoutAmount ?? 0],
+          ['Tiền mặt ròng tại két (VND)', report.netCashFlow ?? 0],
+        ]
+      : []),
   ]
 }
 
 /** UC-21 · BR-23. */
 export function RevenueTab({ filter }: { filter: ReportFilter }) {
+  const gradId = useId().replace(/:/g, '')
   const load = useCallback(() => reportService.revenue(filter), [filter])
   const { status, data, error, reload } = useAsyncResource(load)
 
@@ -71,19 +82,52 @@ export function RevenueTab({ filter }: { filter: ReportFilter }) {
           />
         </CardHeader>
         <CardContent className="space-y-6">
-          <ChartFrame label={`Biểu đồ doanh thu ${GRANULARITY_LABELS[data.granularity].toLowerCase()} so với kỳ trước`}>
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} interval="preserveStartEnd" minTickGap={16} />
-                <YAxis tickFormatter={compactVnd} tick={{ fontSize: 12 }} width={56} />
-                <Tooltip content={(props) => <ChartTooltip {...props} kind="vnd" />} cursor={{ fill: 'hsl(var(--muted))' }} />
-                <Legend verticalAlign="top" height={32} />
-                <Bar dataKey="revenue" name="Kỳ này" fill={CHART_COLORS.primary} radius={[3, 3, 0, 0]} maxBarSize={36} />
-                <Line dataKey="previous" name="Kỳ trước" type="monotone" stroke={CHART_COLORS.accent} strokeWidth={2} dot={false} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </ChartFrame>
+          <div className="space-y-3">
+            <ChartLegendBar
+              items={[
+                { label: 'Doanh thu kỳ này', color: CHART_COLORS.primary },
+                { label: 'Doanh thu kỳ trước', color: CHART_COLORS.amber, dashed: true },
+              ]}
+            />
+            <ChartFrame label={`Biểu đồ doanh thu ${GRANULARITY_LABELS[data.granularity].toLowerCase()} so với kỳ trước`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={chartData} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+                  <defs>
+                    <linearGradient id={`revBar-${gradId}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.95} />
+                      <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.72} />
+                    </linearGradient>
+                    <linearGradient id={`revPrev-${gradId}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={CHART_COLORS.amber} stopOpacity={0.22} />
+                      <stop offset="100%" stopColor={CHART_COLORS.amber} stopOpacity={0.01} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="4 4" strokeOpacity={0.55} vertical={false} />
+                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={CHART_AXIS_TICK} interval="preserveStartEnd" minTickGap={18} dy={6} />
+                  <YAxis axisLine={false} tickLine={false} tickFormatter={compactVnd} tick={CHART_AXIS_TICK} width={56} />
+                  <Tooltip content={(props) => <ChartTooltip {...props} kind="vnd" />} cursor={{ fill: 'hsl(var(--primary) / 0.06)', radius: 8 }} />
+                  <Area
+                    dataKey="previous"
+                    name="Kỳ trước"
+                    type="monotone"
+                    stroke={CHART_COLORS.amber}
+                    strokeWidth={2.25}
+                    strokeDasharray="5 4"
+                    fill={`url(#revPrev-${gradId})`}
+                    dot={false}
+                    activeDot={{ r: 4.5, fill: CHART_COLORS.amber, stroke: 'hsl(var(--card))', strokeWidth: 2 }}
+                  />
+                  <Bar
+                    dataKey="revenue"
+                    name="Kỳ này"
+                    fill={`url(#revBar-${gradId})`}
+                    radius={[8, 8, 0, 0]}
+                    maxBarSize={38}
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </ChartFrame>
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             {(['LE', 'QUAN'] as const).map((group) => (
@@ -94,6 +138,40 @@ export function RevenueTab({ filter }: { filter: ReportFilter }) {
               </div>
             ))}
           </div>
+
+          {data.cashCollectedAmount !== undefined ? (
+            <div className="rounded-xl border border-primary/20 bg-primary/[0.03] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <h4 className="text-sm font-semibold text-foreground">Đối soát dòng tiền mặt trong kỳ</h4>
+                </div>
+                <span className="text-xs text-muted-foreground">Tách biệt với doanh thu tiền hàng (BR-17)</span>
+              </div>
+              <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-lg border bg-card p-3">
+                  <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <ArrowDownLeft className="h-3.5 w-3.5 text-success" aria-hidden="true" /> Tiền mặt thực thu
+                  </dt>
+                  <dd className="mt-1 text-base font-bold tabular-nums text-foreground">{formatVnd(data.cashCollectedAmount)}</dd>
+                </div>
+                <div className="rounded-lg border bg-card p-3">
+                  <dt className="text-xs text-muted-foreground">Tiền bán vỏ kèm đơn</dt>
+                  <dd className="mt-1 text-base font-bold tabular-nums text-foreground">{formatVnd(data.shellSalesAmount ?? 0)}</dd>
+                </div>
+                <div className="rounded-lg border bg-card p-3">
+                  <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <ArrowUpRight className="h-3.5 w-3.5 text-warning" aria-hidden="true" /> Chi thu mua vỏ trả khách
+                  </dt>
+                  <dd className="mt-1 text-base font-bold tabular-nums text-warning">{formatVnd(data.storePayoutAmount ?? 0)}</dd>
+                </div>
+                <div className="rounded-lg border border-primary/30 bg-card p-3">
+                  <dt className="text-xs font-semibold text-primary">Tiền mặt ròng tại két</dt>
+                  <dd className="mt-1 text-base font-extrabold tabular-nums text-primary">{formatVnd(data.netCashFlow ?? 0)}</dd>
+                </div>
+              </dl>
+            </div>
+          ) : null}
 
           <details className="rounded-lg border">
             <summary className="cursor-pointer px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Xem bảng số liệu ({buckets.length} dòng)</summary>

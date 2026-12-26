@@ -125,7 +125,15 @@ export function OrderDetailPage() {
         ) : null}
         {viewer && draft && dialog === 'confirm' ? (
           <ConfirmOrderDialog orderId={order.id} viewer={viewer} onClose={() => setDialog(null)}
-            onConfirmed={(updated) => handleChanged(updated, 'Đã xác nhận đơn', `Đơn ${updated.code} đã hoàn thành, hóa đơn ${updated.invoiceNumber}.`)} />
+            onConfirmed={(updated, supplement, warnings) => {
+              setDialog(null)
+              const description = [
+                `Đơn ${updated.code} đã hoàn thành, hóa đơn ${updated.invoiceNumber}.`,
+                supplement ? `Phần thiếu: đơn ${supplement.code}.` : '',
+                ...warnings,
+              ].filter(Boolean).join(' ')
+              navigate(ROUTE_PATHS.orders, { state: { toast: { title: 'Đã xác nhận đơn', description } } })
+            }} />
         ) : null}
         {viewer && draft && dialog === 'delete' ? (
           <DeleteDraftDialog order={order} viewer={viewer} onClose={() => setDialog(null)}

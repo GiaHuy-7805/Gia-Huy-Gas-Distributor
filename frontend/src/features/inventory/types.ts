@@ -1,14 +1,16 @@
 /** Loại hàng theo BR-01. Chỉ Gas có vỏ thu hồi (BR-02). */
-export type StockCategory = 'GAS_LON' | 'GAS_NHO' | 'GAO' | 'NUOC'
+export type StockCategory = 'GAS_LON' | 'GAS_NHO' | 'GAO' | 'NUOC' | 'BEP_GAS' | 'LINH_KIEN_BEP'
 
 export const CATEGORY_LABELS: Record<StockCategory, string> = {
   GAS_LON: 'Gas lớn',
   GAS_NHO: 'Gas nhỏ',
   GAO: 'Gạo',
   NUOC: 'Nước',
+  BEP_GAS: 'Bếp gas',
+  LINH_KIEN_BEP: 'Linh kiện bếp',
 }
 
-export const CATEGORY_ORDER: readonly StockCategory[] = ['GAS_LON', 'GAS_NHO', 'GAO', 'NUOC']
+export const CATEGORY_ORDER: readonly StockCategory[] = ['GAS_LON', 'GAS_NHO', 'GAO', 'NUOC', 'BEP_GAS', 'LINH_KIEN_BEP']
 
 /** Sản phẩm và tồn hiện tại. Tồn là kết quả cộng dồn từ lịch sử phát sinh (BR-03), không phải số sửa tay. */
 export interface InventoryItem {

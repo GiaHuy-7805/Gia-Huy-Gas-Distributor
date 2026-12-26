@@ -44,6 +44,7 @@ const modulePages: Record<string, RouteObject[]> = {
     child('new', () => import('../features/products/pages/ProductCreatePage'), 'ProductCreatePage'),
     child(':productId', () => import('../features/products/pages/ProductDetailPage'), 'ProductDetailPage'),
   ],
+  [ROUTE_PATHS.stoves]: [index(() => import('../features/stoves/pages/StovesPage'), 'StovesPage')],
   [ROUTE_PATHS.catalog]: [
     {
       lazy: lazyPage(() => import('../features/catalog/pages/CatalogPage'), 'CatalogPage'),

@@ -85,7 +85,7 @@ export function BorrowedTab({ viewer }: BorrowedTabProps) {
         {result && result.total > 0 ? (
           <>
             <div className={cn('transition-opacity', state.phase === 'ready' && state.refreshing && 'opacity-60')}>
-              <Table className="min-w-[860px]">
+              <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-10"><span className="sr-only">Mở chi tiết</span></TableHead>

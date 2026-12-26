@@ -9,6 +9,7 @@ import {
   UserCog,
   Users,
   Warehouse,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react'
 import { can } from '../features/auth/permissions'
@@ -58,6 +59,7 @@ export const MODULE_ROUTES: readonly ModuleRoute[] = [
   { path: ROUTE_PATHS.orders, title: 'Đơn hàng', group: 'Bán hàng', nav: 'sidebar', icon: ClipboardList, roles: MANAGEMENT, screenCode: 'WF-10', useCases: 'UC-13, UC-19, UC-25', description: 'Tạo, tra cứu, xác nhận đơn và hóa đơn.' },
   { path: ROUTE_PATHS.customers, title: 'Khách hàng', group: 'Khách hàng & công nợ', nav: 'sidebar', icon: Users, roles: MANAGEMENT, screenCode: 'WF-07', useCases: 'UC-05, UC-06', description: 'Nhóm LE/QUAN, giá thỏa thuận theo sản phẩm, vỏ đang mượn, công nợ và lịch sử đơn của khách.' },
   { path: ROUTE_PATHS.products, title: 'Sản phẩm', group: 'Hàng hóa & kho', nav: 'sidebar', icon: Package, roles: MANAGEMENT, screenCode: 'WF-06', useCases: 'UC-04', description: 'Cờ "có vỏ", giá mặc định, mức tồn tối thiểu.' },
+  { path: ROUTE_PATHS.stoves, title: 'Bếp & Linh kiện', group: 'Hàng hóa & kho', nav: 'sidebar', icon: Wrench, roles: MANAGEMENT, screenCode: 'WF-06b', useCases: 'UC-04', description: 'Danh mục bếp gas cùng linh kiện riêng theo từng mẫu bếp và linh kiện dùng chung bán lẻ.' },
   { path: ROUTE_PATHS.catalog, title: 'Thương hiệu, loại hàng', group: 'Hàng hóa & kho', nav: 'sidebar', icon: Tags, roles: MANAGEMENT, screenCode: 'WF-05', useCases: 'UC-03', description: 'CRUD thương hiệu và loại hàng.' },
   { path: ROUTE_PATHS.inventory, title: 'Kho', group: 'Hàng hóa & kho', nav: 'sidebar', icon: Warehouse, roles: MANAGEMENT, screenCode: 'WF-08', useCases: 'UC-07, UC-08', description: 'Nhập kho, tồn bình đầy và vỏ rỗng, lịch sử phát sinh.' },
   { path: ROUTE_PATHS.reports, title: 'Báo cáo', group: 'Báo cáo & quản trị', nav: 'sidebar', icon: BarChart3, roles: MANAGEMENT, screenCode: 'WF-14', useCases: 'UC-20, UC-21, UC-23', description: 'Doanh thu ngày/tuần/tháng so sánh kỳ trước; báo cáo tồn kho.' },

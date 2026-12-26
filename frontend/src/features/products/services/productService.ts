@@ -34,6 +34,7 @@ interface BackendProductSummary {
   effectiveMinStock: number
   stockFull: number
   stockEmpty: number | null
+  imageUrl?: string | null
 }
 
 interface BackendProductDetail extends BackendProductSummary {
@@ -59,6 +60,7 @@ const mapSummary = (row: BackendProductSummary) => ({
   nextPrice: row.nextPrice ? { price: row.nextPrice, validFrom: '' } : null,
   minStock: null,
   effectiveMinStock: row.effectiveMinStock,
+  imageUrl: row.imageUrl ?? null,
 })
 
 const mapDetail = (row: BackendProductDetail): ProductDetail => ({

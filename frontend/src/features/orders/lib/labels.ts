@@ -5,6 +5,8 @@ export const PRODUCT_CATEGORY_LABELS: Record<ProductCategory, string> = {
   GAS_NHO: 'Gas nhỏ',
   GAO: 'Gạo',
   NUOC: 'Nước',
+  BEP_GAS: 'Bếp gas',
+  LINH_KIEN_BEP: 'Linh kiện bếp',
 }
 
 export const DELIVERY_MODE_LABELS: Record<DeliveryMode, string> = {

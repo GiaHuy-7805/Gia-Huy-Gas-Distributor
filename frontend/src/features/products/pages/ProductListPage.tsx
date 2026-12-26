@@ -130,7 +130,7 @@ export function ProductListPage() {
             <Card><CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Đang tải bộ lọc…</CardContent></Card>
           )}
 
-          <Card>
+          <Card className="overflow-hidden">
             <CardContent className="p-0">
               {list.status === 'error' ? (
                 <div className="p-4">
@@ -153,19 +153,19 @@ export function ProductListPage() {
               ) : (
                 <ProductTable items={result.items} query={query} canEdit={capabilities.canEdit} busy={busy} onSort={handleSort} />
               )}
+              {result && result.total > 0 ? (
+                <Pagination
+                  page={result.page}
+                  pageSize={result.pageSize}
+                  total={result.total}
+                  unit="sản phẩm"
+                  pageSizeOptions={PRODUCT_PAGE_SIZES}
+                  onPage={(page) => update({ page })}
+                  onPageSize={(pageSize) => update({ pageSize, page: 1 })}
+                />
+              ) : null}
             </CardContent>
           </Card>
-
-          {result && result.total > 0 ? (
-            <Pagination
-              page={result.page}
-              pageSize={result.pageSize}
-              total={result.total}
-              pageSizeOptions={PRODUCT_PAGE_SIZES}
-              onPage={(page) => update({ page })}
-              onPageSize={(pageSize) => update({ pageSize, page: 1 })}
-            />
-          ) : null}
         </>
       )}
     </div>

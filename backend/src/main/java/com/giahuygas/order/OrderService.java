@@ -432,9 +432,10 @@ public class OrderService {
         LocalDate today = LocalDate.now(VN_ZONE);
         SettingService.ShellPricingDto pricing = settingService.getShellPricing();
 
-        // 1. Kiểm tra tồn kho & xử lý thiếu hàng (nếu có)
+        // 1. Kiểm tra tồn kho & tính phần giữ lại / phần thiếu trong bộ nhớ (chưa ghi DB)
         List<OrderItemDto> keptItems = new ArrayList<>();
         List<OrderItemDto> missingItems = new ArrayList<>();
+        List<OrderItemDto> deletedItems = new ArrayList<>();
         boolean hasShortage = false;
         for (OrderItemDto item : before.lines()) {
             long available = currentFullStock(item.productId());
@@ -452,19 +453,12 @@ public class OrderService {
                 if (available > 0) {
                     long keptShell = Math.min(item.shellQuantity(), available);
                     long shellCharge = item.shellUnitPrice() == null ? 0 : keptShell * item.shellUnitPrice();
-                    jdbc.update("""
-                            UPDATE order_items
-                            SET quantity = ?, goods_amount = ?, shell_quantity = ?, shell_charge_amount = ?,
-                                quantity_adjusted_by = ?, quantity_adjusted_at = now(), quantity_adjustment_reason = ?
-                            WHERE id = ?
-                            """, available, available * item.unitPrice(), keptShell, shellCharge,
-                            actorId, req.shortageReason().trim(), item.id());
                     keptItems.add(new OrderItemDto(item.id(), item.productId(), item.productCode(), item.productName(),
                             item.categoryName(), item.brandName(), item.cylinderWeightKg(), item.unit(), available, item.originalRequestedQuantity(),
                             req.shortageReason().trim(), item.unitPrice(), item.priceSource(), available * item.unitPrice(),
                             item.hasShell(), keptShell, item.shellUnitPrice(), shellCharge));
                 } else {
-                    jdbc.update("DELETE FROM order_items WHERE id = ?", item.id());
+                    deletedItems.add(item);
                 }
                 missingItems.add(new OrderItemDto(item.id(), item.productId(), item.productCode(), item.productName(),
                         item.categoryName(), item.brandName(), item.cylinderWeightKg(), item.unit(), missing, missing, null,
@@ -479,24 +473,14 @@ public class OrderService {
             throw new BusinessException(HttpStatus.CONFLICT, "INSUFFICIENT_STOCK", "Kho đã hết toàn bộ hàng của đơn này");
         }
 
-        // 2. Xác nhận vỏ & tính tiền thu mua vỏ
+        // 2. Validate vỏ & tính tiền thu mua vỏ (fail-fast trước khi ghi DB)
         Map<UUID, ShellLineResolutionInput> resByLine = new LinkedHashMap<>();
         if (req.shellResolutions() != null) {
             for (ShellLineResolutionInput r : req.shellResolutions()) {
                 resByLine.put(r.orderItemId(), r);
             }
         }
-        long buybackTotal = 0;
         for (OrderItemDto item : keptItems) {
-            ProductMeta pm = loadProduct(item.productId());
-            // Trừ tồn bình đầy / hàng hóa
-            inventoryService.applyFullDelta(pm.warehouseId(), pm.id(), -item.quantity());
-            jdbc.update("""
-                    INSERT INTO inventory_movements (warehouse_id, movement_type, stock_type, product_id,
-                                                     quantity_delta, reference_type, reference_id, created_by)
-                    VALUES (?, 'BAN', 'FULL_PRODUCT', ?, ?, 'ORDER', ?, ?)
-                    """, pm.warehouseId(), pm.id(), -item.quantity(), orderId, actorId);
-
             if (!item.hasShell()) continue;
             long expectedReturn = Math.max(0, item.quantity() - item.shellQuantity());
             ShellLineResolutionInput res = resByLine.get(item.id());
@@ -509,46 +493,17 @@ public class OrderService {
             if (borrowed > 0 && "VANG_LAI".equals(customer.group())) {
                 throw new BusinessException("VANG_LAI_NO_SHELL_BORROW", "Khách vãng lai không được nợ vỏ");
             }
-            if (collected > 0) {
-                jdbc.update("""
-                        INSERT INTO order_shell_resolutions (order_item_id, resolution_type, quantity, returned_brand_id,
-                                                             returned_brand_name_snapshot, confirmed_by)
-                        VALUES (?, 'COLLECTED', ?, ?, ?, ?)
-                        """, item.id(), collected, pm.brandId(), pm.brandName(), actorId);
-                inventoryService.applyEmptyDelta(pm.warehouseId(), pm.brandId(), pm.cylinderWeightKg(), collected);
-            }
-            if (borrowed > 0) {
-                UUID resId = jdbc.queryForObject("""
-                        INSERT INTO order_shell_resolutions (order_item_id, resolution_type, quantity, confirmed_by)
-                        VALUES (?, 'BORROWED', ?, ?) RETURNING id
-                        """, UUID.class, item.id(), borrowed, actorId);
-                upsertBorrowedShell(customer.id(), pm.cylinderWeightKg(), borrowed, "LEND", resId, actorId);
-            }
-            // Nếu mua vỏ lẻ vượt số bình đặt -> trừ vỏ rỗng trong kho
-            long standaloneShells = Math.max(0, item.shellQuantity() - item.quantity());
-            if (standaloneShells > 0) {
-                inventoryService.applyEmptyDelta(pm.warehouseId(), pm.brandId(), pm.cylinderWeightKg(), -standaloneShells);
-            }
         }
 
+        long buybackTotal = 0;
         if (req.buybacks() != null) {
             for (BuybackInput bb : req.buybacks()) {
-                OrderItemDto anchor = keptItems.stream()
+                keptItems.stream()
                         .filter(i -> i.hasShell() && i.cylinderWeightKg() != null && i.cylinderWeightKg() == bb.cylinderWeightKg())
                         .findFirst()
                         .orElseThrow(() -> new BusinessException("BUYBACK_SIZE_MISMATCH",
                                 "Đơn không có bình " + bb.cylinderWeightKg() + "kg nên không thu mua loại vỏ này"));
-                long unitPrice = resolveBuybackPrice(pricing, bb.condition(), bb.cylinderWeightKg());
-                long credit = unitPrice * bb.quantity();
-                buybackTotal += credit;
-                ProductMeta pm = loadProduct(anchor.productId());
-                UUID brandId = bb.returnedBrandId() != null ? bb.returnedBrandId() : pm.brandId();
-                jdbc.update("""
-                        INSERT INTO order_shell_resolutions (order_item_id, resolution_type, quantity, returned_brand_id,
-                                                             buyback_condition, buyback_unit_price_snapshot, adjustment_amount, confirmed_by)
-                        VALUES (?, 'BUYBACK', ?, ?, ?, ?, ?, ?)
-                        """, anchor.id(), bb.quantity(), brandId, bb.condition(), unitPrice, -credit, actorId);
-                inventoryService.applyEmptyDelta(pm.warehouseId(), brandId, BigDecimal.valueOf(bb.cylinderWeightKg()), bb.quantity());
+                buybackTotal += resolveBuybackPrice(pricing, bb.condition(), bb.cylinderWeightKg()) * bb.quantity();
             }
         }
 
@@ -569,6 +524,80 @@ public class OrderService {
         long debtAmount = totalAmount - cashReceived;
         if (debtAmount > 0 && "VANG_LAI".equals(customer.group())) {
             throw new BusinessException(HttpStatus.CONFLICT, "DEBT_NOT_ALLOWED", "Khách vãng lai không được mua nợ");
+        }
+        if (debtAmount > 0 && !"THEO_KY".equals(customer.debtMode()) && req.debtDueDate() != null && req.debtDueDate().isBefore(today)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Ngày hẹn thanh toán không được ở quá khứ");
+        }
+
+        // 3. Tất cả kiểm tra hợp lệ — bắt đầu ghi DB nguyên tử
+        if (hasShortage) {
+            for (OrderItemDto item : keptItems) {
+                if (item.quantityAdjustmentReason() != null) {
+                    jdbc.update("""
+                            UPDATE order_items
+                            SET quantity = ?, goods_amount = ?, shell_quantity = ?, shell_charge_amount = ?,
+                                quantity_adjusted_by = ?, quantity_adjusted_at = now(), quantity_adjustment_reason = ?
+                            WHERE id = ?
+                            """, item.quantity(), item.goodsAmount(), item.shellQuantity(), item.shellChargeAmount(),
+                            actorId, item.quantityAdjustmentReason(), item.id());
+                }
+            }
+            for (OrderItemDto del : deletedItems) {
+                jdbc.update("DELETE FROM order_items WHERE id = ?", del.id());
+            }
+        }
+
+        for (OrderItemDto item : keptItems) {
+            ProductMeta pm = loadProduct(item.productId());
+            inventoryService.applyFullDelta(pm.warehouseId(), pm.id(), -item.quantity());
+            jdbc.update("""
+                    INSERT INTO inventory_movements (warehouse_id, movement_type, stock_type, product_id,
+                                                     quantity_delta, reference_type, reference_id, created_by)
+                    VALUES (?, 'BAN', 'FULL_PRODUCT', ?, ?, 'ORDER', ?, ?)
+                    """, pm.warehouseId(), pm.id(), -item.quantity(), orderId, actorId);
+
+            if (!item.hasShell()) continue;
+            long expectedReturn = Math.max(0, item.quantity() - item.shellQuantity());
+            ShellLineResolutionInput res = resByLine.get(item.id());
+            long collected = res == null ? expectedReturn : Math.max(0, res.collectedQuantity());
+            long borrowed = res == null ? Math.max(0, expectedReturn - collected) : Math.max(0, res.borrowedQuantity());
+            if (collected > 0) {
+                jdbc.update("""
+                        INSERT INTO order_shell_resolutions (order_item_id, resolution_type, quantity, returned_brand_id,
+                                                             returned_brand_name_snapshot, confirmed_by)
+                        VALUES (?, 'COLLECTED', ?, ?, ?, ?)
+                        """, item.id(), collected, pm.brandId(), pm.brandName(), actorId);
+                inventoryService.applyEmptyDelta(pm.warehouseId(), pm.brandId(), pm.cylinderWeightKg(), collected);
+            }
+            if (borrowed > 0) {
+                UUID resId = jdbc.queryForObject("""
+                        INSERT INTO order_shell_resolutions (order_item_id, resolution_type, quantity, confirmed_by)
+                        VALUES (?, 'BORROWED', ?, ?) RETURNING id
+                        """, UUID.class, item.id(), borrowed, actorId);
+                upsertBorrowedShell(customer.id(), pm.cylinderWeightKg(), borrowed, "LEND", resId, actorId);
+            }
+            long standaloneShells = Math.max(0, item.shellQuantity() - item.quantity());
+            if (standaloneShells > 0) {
+                inventoryService.applyEmptyDelta(pm.warehouseId(), pm.brandId(), pm.cylinderWeightKg(), -standaloneShells);
+            }
+        }
+
+        if (req.buybacks() != null) {
+            for (BuybackInput bb : req.buybacks()) {
+                OrderItemDto anchor = keptItems.stream()
+                        .filter(i -> i.hasShell() && i.cylinderWeightKg() != null && i.cylinderWeightKg() == bb.cylinderWeightKg())
+                        .findFirst().orElseThrow();
+                long unitPrice = resolveBuybackPrice(pricing, bb.condition(), bb.cylinderWeightKg());
+                long credit = unitPrice * bb.quantity();
+                ProductMeta pm = loadProduct(anchor.productId());
+                UUID brandId = bb.returnedBrandId() != null ? bb.returnedBrandId() : pm.brandId();
+                jdbc.update("""
+                        INSERT INTO order_shell_resolutions (order_item_id, resolution_type, quantity, returned_brand_id,
+                                                             buyback_condition, buyback_unit_price_snapshot, adjustment_amount, confirmed_by)
+                        VALUES (?, 'BUYBACK', ?, ?, ?, ?, ?, ?)
+                        """, anchor.id(), bb.quantity(), brandId, bb.condition(), unitPrice, -credit, actorId);
+                inventoryService.applyEmptyDelta(pm.warehouseId(), brandId, BigDecimal.valueOf(bb.cylinderWeightKg()), bb.quantity());
+            }
         }
 
         String paymentStatus = debtAmount == 0 ? "PAID" : (cashReceived > 0 ? "PARTIALLY_PAID" : "UNPAID");

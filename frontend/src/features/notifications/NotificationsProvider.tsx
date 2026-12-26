@@ -104,3 +104,7 @@ export function useNotifications(): NotificationsContextValue {
   if (!context) throw new Error('useNotifications phải được dùng bên trong <NotificationsProvider>.')
   return context
 }
+
+export function useOptionalNotifications(): NotificationsContextValue | null {
+  return useContext(NotificationsContext)
+}

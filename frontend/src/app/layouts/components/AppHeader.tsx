@@ -11,6 +11,7 @@ import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { Breadcrumbs } from './Breadcrumbs'
 import { GlobalSearch } from './GlobalSearch'
 import { NotificationPopover } from './NotificationPopover'
+import { QuickGuidePopover } from './QuickGuidePopover'
 import { UserMenu } from './UserMenu'
 
 const SEARCH_SCOPES: readonly { path: string; label: string }[] = [
@@ -35,7 +36,7 @@ export function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
   }).map((scope) => scope.label)
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/80 bg-card/95 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-6">
       <Button type="button" variant="ghost" size="icon" className="md:hidden" onClick={onOpenMenu} aria-label="Mở menu">
         <Menu className="h-5 w-5" aria-hidden="true" />
       </Button>
@@ -49,6 +50,7 @@ export function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
       </div>
 
       <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+        <QuickGuidePopover />
         <ThemeToggle />
         {showNotifications ? <NotificationPopover /> : null}
         {headerItems.map((item) => {

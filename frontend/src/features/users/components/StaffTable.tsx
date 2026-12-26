@@ -8,6 +8,8 @@ import type { StaffAction } from './StaffActionDialog'
 
 interface StaffTableProps {
   items: readonly StaffUser[]
+  /** Offset STT theo trang hiện tại. */
+  startIndex?: number
   /** Id người đang đăng nhập/xem thử, dùng để chặn tự khóa/hạ quyền. */
   viewerId: string | null
   /** ADMIN (USER_WRITE) mới thấy cột thao tác. MANAGER chỉ xem. */
@@ -47,11 +49,12 @@ function RowAction({ label, icon, onClick, disabledReason, destructive = false }
   )
 }
 
-export function StaffTable({ items, viewerId, canWrite, onEdit, onAction }: StaffTableProps) {
+export function StaffTable({ items, startIndex = 0, viewerId, canWrite, onEdit, onAction }: StaffTableProps) {
   return (
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
+          <TableHead className="w-12 text-center">STT</TableHead>
           <TableHead>Họ tên</TableHead>
           <TableHead>Tài khoản</TableHead>
           <TableHead>Vai trò</TableHead>
@@ -62,12 +65,13 @@ export function StaffTable({ items, viewerId, canWrite, onEdit, onAction }: Staf
         </TableRow>
       </TableHeader>
       <TableBody>
-        {items.map((staff) => {
+        {items.map((staff, index) => {
           const isSelf = staff.id === viewerId
           const left = staff.employmentStatus === 'DA_NGHI'
           const locked = staff.accountStatus === 'LOCKED'
           return (
             <TableRow key={staff.id} className={left ? 'text-muted-foreground' : undefined}>
+              <TableCell className="text-center text-xs tabular-nums text-muted-foreground">{startIndex + index + 1}</TableCell>
               <TableCell>
                 <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
                   {staff.fullName}

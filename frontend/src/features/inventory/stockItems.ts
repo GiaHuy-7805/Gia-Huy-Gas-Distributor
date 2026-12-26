@@ -13,6 +13,8 @@ export const DEFAULT_MIN_STOCK: Readonly<Record<StockCategory, number>> = {
   GAS_NHO: 15,
   GAO: 10,
   NUOC: 10,
+  BEP_GAS: 3,
+  LINH_KIEN_BEP: 10,
 }
 
 /**

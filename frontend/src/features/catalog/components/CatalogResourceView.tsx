@@ -103,7 +103,7 @@ export function CatalogResourceView({ service, noun, access, withWarehouse = fal
   }
 
   const showActions = access.canUpdate || access.canDelete
-  const columnCount = 6 + (showActions ? 1 : 0) + (withWarehouse ? 1 : 0)
+  const columnCount = 7 + (showActions ? 1 : 0) + (withWarehouse ? 1 : 0)
 
   const closeDelete = () => {
     setDeleting(null)
@@ -206,6 +206,7 @@ export function CatalogResourceView({ service, noun, access, withWarehouse = fal
             <Table aria-busy={state.status === 'loading'}>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-12 text-center">STT</TableHead>
                   <TableHead>Mã</TableHead>
                   <TableHead>{capitalize(noun)}</TableHead>
                   {withWarehouse ? <TableHead>Kho</TableHead> : null}
@@ -251,8 +252,11 @@ export function CatalogResourceView({ service, noun, access, withWarehouse = fal
                   </TableRow>
                 ) : null}
 
-                {data?.items.map((item) => (
+                {data?.items.map((item, index) => (
                   <TableRow key={item.id} className={state.status === 'loading' ? 'opacity-60' : undefined}>
+                    <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
+                      {(data.page - 1) * data.pageSize + index + 1}
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{item.code}</TableCell>
                     <TableCell className="font-semibold">{item.name}</TableCell>
                     {withWarehouse ? <TableCell className="whitespace-nowrap">{item.warehouse ? WAREHOUSE_LABELS[item.warehouse] : '—'}</TableCell> : null}

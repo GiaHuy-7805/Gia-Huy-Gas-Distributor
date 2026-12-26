@@ -15,6 +15,7 @@ export const ROUTE_PATHS = {
   customerEdit: (customerId: string) => `/customers/${encodeURIComponent(customerId)}/edit`,
   products: '/products',
   productNew: '/products/new',
+  stoves: '/stoves',
   catalog: '/catalog',
   catalogBrands: '/catalog/brands',
   catalogCategories: '/catalog/categories',

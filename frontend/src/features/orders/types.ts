@@ -15,7 +15,7 @@ export type { CustomerGroup, CustomerRef, StaffRef }
 /**
  * Loại hàng theo BR-01. Quy ước kích cỡ: GAS_LON = bình 45kg (lớn), GAS_NHO = bình 12kg (nhỏ).
  */
-export type ProductCategory = 'GAS_LON' | 'GAS_NHO' | 'GAO' | 'NUOC'
+export type ProductCategory = 'GAS_LON' | 'GAS_NHO' | 'GAO' | 'NUOC' | 'BEP_GAS' | 'LINH_KIEN_BEP'
 
 export type DeliveryMode = 'PICKUP' | 'DELIVERY'
 

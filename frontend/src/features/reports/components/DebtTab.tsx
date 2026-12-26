@@ -1,7 +1,7 @@
 import { Banknote, CalendarClock, CalendarDays, TriangleAlert } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { EmptyState, ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
@@ -9,7 +9,7 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Label, Select,
 import { formatDate, formatDateTime, formatVnd } from '../../../shared/utils/format'
 import { reportService } from '../services/reportService'
 import type { CustomerGroup, DebtReport } from '../types'
-import { CHART_COLORS, ChartFrame, ChartTooltip, compactVnd } from './chartParts'
+import { CHART_AXIS_TICK, CHART_COLORS, ChartFrame, ChartLegendBar, ChartTooltip, compactVnd } from './chartParts'
 import { ExportCsvButton, Kpi } from './ReportParts'
 
 const GROUP_NAMES = { ALL: 'Tất cả nhóm', LE: 'Khách lẻ (LE)', QUAN: 'Khách quán (QUAN)' } as const
@@ -32,6 +32,7 @@ function csvRows(report: DebtReport) {
 
 /** Công nợ tại thời điểm hiện tại, tách LE/QUAN. Phân loại hạn theo hôm nay (giờ Việt Nam). */
 export function DebtTab({ group }: { group: CustomerGroup | 'ALL' }) {
+  const gradId = useId().replace(/:/g, '')
   const load = useCallback(() => reportService.debt(group), [group])
   const { status, data, error, reload } = useAsyncResource(load)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
@@ -44,6 +45,11 @@ export function DebtTab({ group }: { group: CustomerGroup | 'ALL' }) {
     overdue: data.byGroup[key].overdue,
     other: data.byGroup[key].total - data.byGroup[key].overdue,
   }))
+  const donutData = [
+    { name: 'Quá hạn', value: data.overdue.amount, color: CHART_COLORS.destructive },
+    { name: 'Đến hạn hôm nay', value: data.dueToday.amount, color: CHART_COLORS.amber },
+    { name: 'Chưa đến hạn', value: data.notDue.amount, color: CHART_COLORS.primary },
+  ].filter((item) => item.value > 0)
   const listParams = new URLSearchParams({ debt: '1', ...(group === 'ALL' ? {} : { group }) })
 
   return (
@@ -67,20 +73,85 @@ export function DebtTab({ group }: { group: CustomerGroup | 'ALL' }) {
           </div>
         </CardHeader>
         <CardContent className="space-y-6 px-0 pb-0">
-          <div className="px-6">
-            <ChartFrame label="Biểu đồ công nợ theo nhóm khách, tách phần quá hạn">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                  <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis tickFormatter={compactVnd} tick={{ fontSize: 12 }} width={56} />
-                  <Tooltip content={(props) => <ChartTooltip {...props} kind="vnd" />} cursor={{ fill: 'hsl(var(--muted))' }} />
-                  <Legend verticalAlign="top" height={32} />
-                  <Bar dataKey="other" name="Chưa quá hạn" stackId="debt" fill={CHART_COLORS.primary} maxBarSize={72} />
-                  <Bar dataKey="overdue" name="Quá hạn" stackId="debt" fill={CHART_COLORS.destructive} radius={[3, 3, 0, 0]} maxBarSize={72} />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartFrame>
+          <div className="grid gap-6 px-6 lg:grid-cols-12">
+            <div className="space-y-3 lg:col-span-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cơ cấu tuổi nợ</p>
+              <div className="relative h-64 w-full min-w-0">
+                {donutData.length > 0 ? (
+                  <>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Tooltip content={(props) => <ChartTooltip {...props} kind="vnd" />} />
+                        <Pie
+                          data={donutData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={62}
+                          outerRadius={92}
+                          paddingAngle={3}
+                          strokeWidth={0}
+                        >
+                          {donutData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span className="text-[11px] font-medium text-muted-foreground">Tổng công nợ</span>
+                      <span className="text-base font-extrabold tabular-nums text-foreground">{compactVnd(data.totalDebt)}</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex h-full items-center justify-center rounded-xl bg-muted/40 text-sm text-muted-foreground">
+                    Không có công nợ mở
+                  </div>
+                )}
+              </div>
+              <ChartLegendBar
+                items={[
+                  { label: 'Quá hạn', color: CHART_COLORS.destructive },
+                  { label: 'Hôm nay', color: CHART_COLORS.amber },
+                  { label: 'Chưa đến hạn', color: CHART_COLORS.primary },
+                ]}
+              />
+            </div>
+
+            <div className="space-y-3 lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Phân bổ theo nhóm khách</p>
+                <ChartLegendBar
+                  items={[
+                    { label: 'Chưa quá hạn', color: CHART_COLORS.primary },
+                    { label: 'Quá hạn', color: CHART_COLORS.destructive },
+                  ]}
+                />
+              </div>
+              <ChartFrame label="Biểu đồ công nợ theo nhóm khách, tách phần quá hạn" heightClass="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} layout="vertical" margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
+                    <defs>
+                      <linearGradient id={`debtNorm-${gradId}`} x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#0a4685" />
+                        <stop offset="100%" stopColor="#38bdf8" />
+                      </linearGradient>
+                      <linearGradient id={`debtLate-${gradId}`} x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#be123c" />
+                        <stop offset="100%" stopColor="#fb7185" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="4 4" strokeOpacity={0.55} horizontal={false} />
+                    <XAxis type="number" axisLine={false} tickLine={false} tickFormatter={compactVnd} tick={CHART_AXIS_TICK} />
+                    <YAxis type="category" dataKey="name" axisLine={false} tickLine={false} width={96} tick={{ fontSize: 13, fontWeight: 600, fill: 'hsl(var(--foreground))' }} />
+                    <Tooltip content={(props) => <ChartTooltip {...props} kind="vnd" />} cursor={{ fill: 'hsl(var(--primary) / 0.05)', radius: 10 }} />
+                    <Bar dataKey="other" name="Chưa quá hạn" stackId="debt" fill={`url(#debtNorm-${gradId})`} radius={[8, 0, 0, 8]} maxBarSize={36} />
+                    <Bar dataKey="overdue" name="Quá hạn" stackId="debt" fill={`url(#debtLate-${gradId})`} radius={[0, 8, 8, 0]} maxBarSize={36} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartFrame>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-end justify-between gap-3 border-t px-6 pt-4">
@@ -101,7 +172,8 @@ export function DebtTab({ group }: { group: CustomerGroup | 'ALL' }) {
           ) : (
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-12 text-center">STT</TableHead>
                   <TableHead>Khách hàng</TableHead>
                   <TableHead>Nhóm</TableHead>
                   <TableHead className="text-right">Tổng nợ</TableHead>
@@ -110,8 +182,9 @@ export function DebtTab({ group }: { group: CustomerGroup | 'ALL' }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((row) => (
+                {rows.map((row, index) => (
                   <TableRow key={row.customerId}>
+                    <TableCell className="text-center text-xs tabular-nums text-muted-foreground">{index + 1}</TableCell>
                     <TableCell className="font-semibold">
                       <Link to={ROUTE_PATHS.customerDetail(row.customerId)} className="text-primary hover:underline">{row.name}</Link>
                       <p className="font-mono text-xs font-normal text-muted-foreground">{row.code}</p>

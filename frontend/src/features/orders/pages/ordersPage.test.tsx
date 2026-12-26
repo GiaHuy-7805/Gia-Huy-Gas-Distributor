@@ -36,7 +36,7 @@ const newDraft = (customerId = 'c-quan-sau', shellCount = 0) =>
 const rowOf = async (code: string) => (await screen.findByText(code, {}, WAIT)).closest('tr') as HTMLElement
 
 describe('Trang Đơn hàng: danh sách', () => {
-  it('bỏ cột Thời gian, Người bán, Thanh toán, Thao tác; có nút Xác nhận và menu 3 chấm theo trạng thái', async () => {
+  it('bảng gọn không cuộn ngang: bỏ nút Xác nhận/In trực tiếp trên dòng, đưa vào menu 3 chấm và bấm dòng để mở chi tiết', async () => {
     const user = userEvent.setup()
     const draft = newDraft()
     const done = getOrderStore().orders.find((order) => order.status === 'HOAN_THANH' && toVietnamDateKey(order.createdAt) === today)!
@@ -44,20 +44,29 @@ describe('Trang Đơn hàng: danh sách', () => {
     const row = await rowOf(draft.code)
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent ?? '')
     for (const removed of ['Thời gian', 'Người bán', 'Thanh toán', 'Thao tác']) expect(headers.join('|')).not.toContain(removed)
-    expect(within(row).getByRole('button', { name: `Xác nhận đơn ${draft.code}` })).toBeTruthy()
-    expect(within(row).getByRole('button', { name: `In hóa đơn tạm tính ${draft.code}` })).toBeTruthy()
+    // Không còn nút Xác nhận / In cồng kềnh làm tràn ngang bảng
+    expect(within(row).queryByRole('button', { name: `Xác nhận đơn ${draft.code}` })).toBeNull()
+    expect(within(row).queryByRole('button', { name: `In hóa đơn tạm tính ${draft.code}` })).toBeNull()
     expect(within(row).queryByText(/Khách (lẻ|quán)/)).toBeNull()
 
     await user.click(within(row).getByRole('button', { name: 'Thao tác' }))
     const menu = await screen.findByRole('menu')
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Xem', 'Sửa', 'Xóa'])
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Xác nhận đơn',
+      'In hóa đơn tạm tính',
+      'Xem chi tiết',
+      'Sửa đơn nháp',
+      'Xóa',
+    ])
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 
     const doneRow = await rowOf(done.code)
-    expect(within(doneRow).queryByRole('button', { name: /^Xác nhận đơn/ })).toBeNull()
     await user.click(within(doneRow).getByRole('button', { name: 'Thao tác' }))
-    expect(within(await screen.findByRole('menu')).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Xem'])
+    expect(within(await screen.findByRole('menu')).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Xem chi tiết',
+      'In hóa đơn',
+    ])
   })
 
   it('mặc định chỉ đơn hôm nay; chọn khoảng ngày thì thấy cả đơn cũ', async () => {
@@ -172,7 +181,8 @@ describe('Hộp Xác nhận', () => {
     const user = userEvent.setup()
     const draft = newDraft('c-quan-sau', 1)
     renderPage()
-    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: `Xác nhận đơn ${draft.code}` }))
+    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: 'Thao tác' }))
+    await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Xác nhận đơn' }))
     const dialog = await screen.findByRole('dialog', {}, WAIT)
     const region = await within(dialog).findByRole('region', { name: 'Tiền đơn' }, WAIT)
     // 2 bình × 405.000 + 1 vỏ kèm theo × 250.000
@@ -224,7 +234,8 @@ describe('Hộp Xác nhận', () => {
     const draft = createDraftOrder(getOrderStore(), { customerId: 'c-le-hoa', lines: [{ productId: 'p-gas12-hp', quantity: 5, shellCount: 0 }] })
     getOrderStore().products.find((product) => product.id === 'p-gas12-hp')!.stockFull = 3
     renderPage()
-    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: `Xác nhận đơn ${draft.code}` }))
+    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: 'Thao tác' }))
+    await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Xác nhận đơn' }))
     const dialog = await screen.findByRole('dialog', {}, WAIT)
     expect(await within(dialog).findByText(/đặt 5, kho 3\. Đề xuất giảm còn 3, giao sau 2/, {}, WAIT)).toBeTruthy()
     expect(within(dialog).queryByLabelText(/(Mua|Mượn) vỏ/)).toBeNull()

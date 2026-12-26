@@ -54,4 +54,28 @@ public class ReportController {
             @RequestParam(defaultValue = "ALL") String group) {
         return ApiResponse.ok(reportService.debtReport(group));
     }
+
+    @GetMapping("/reports/shipper-settlement")
+    @PreAuthorize("hasAuthority('REPORT_READ')")
+    @Operation(summary = "Bảng chốt giao nhận cuối ngày theo từng người giao (tiền mặt & vỏ 12kg/45kg)")
+    public ApiResponse<ReportService.ShipperSettlementReportDto> shipperSettlement(
+            @RequestParam(required = false) LocalDate date) {
+        return ApiResponse.ok(reportService.shipperSettlement(date));
+    }
+
+    @GetMapping("/reports/refill-reminders")
+    @PreAuthorize("hasAuthority('REPORT_READ')")
+    @Operation(summary = "Danh sách khách hàng đến chu kỳ sắp hết gas cần gọi chăm sóc")
+    public ApiResponse<ReportService.RefillReminderReportDto> refillReminders() {
+        return ApiResponse.ok(reportService.refillReminders());
+    }
+
+    @GetMapping("/reports/shipper-performance")
+    @PreAuthorize("hasAuthority('REPORT_READ')")
+    @Operation(summary = "Báo cáo tổng tiền đơn và năng suất theo từng nhân viên giao hàng (so sánh thưởng cuối năm)")
+    public ApiResponse<ReportService.ShipperPerformanceReportDto> shipperPerformance(
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to) {
+        return ApiResponse.ok(reportService.shipperPerformance(from, to));
+    }
 }

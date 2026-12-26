@@ -7,6 +7,7 @@ import { cn } from '../../shared/ui'
 import { buildBreadcrumbs } from '../navigation'
 import { AppHeader } from './components/AppHeader'
 import { SidebarContent } from './components/Sidebar'
+import { useSidebarBadges } from './hooks/useSidebarBadges'
 
 const SIDEBAR_STORAGE_KEY = 'GiaHuyGas.sidebar.collapsed'
 
@@ -29,6 +30,7 @@ export function AppLayout() {
   const { user } = useAuth()
   const { pathname } = useLocation()
   const { syncDocument } = useTheme()
+  const badges = useSidebarBadges()
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -81,16 +83,16 @@ export function AppLayout() {
           collapsed ? 'w-16' : 'w-16 lg:w-60',
         )}
       >
-        <SidebarContent mode="desktop" collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+        <SidebarContent mode="desktop" collapsed={collapsed} badges={badges} onToggleCollapsed={toggleCollapsed} />
       </aside>
 
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title="Menu điều hướng">
-        <SidebarContent mode="drawer" collapsed={false} onNavigate={() => setDrawerOpen(false)} />
+        <SidebarContent mode="drawer" collapsed={false} badges={badges} onNavigate={() => setDrawerOpen(false)} />
       </Drawer>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader onOpenMenu={() => setDrawerOpen(true)} />
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-screen-2xl flex-1 p-4 focus:outline-none sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-screen-2xl flex-1 p-4 focus:outline-none sm:p-5 lg:p-6">
           <Outlet />
         </main>
       </div>

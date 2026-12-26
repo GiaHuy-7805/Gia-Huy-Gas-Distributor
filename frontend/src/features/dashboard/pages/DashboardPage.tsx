@@ -2,9 +2,7 @@ import { PageHeader } from '../../../shared/components/PageHeader'
 import { formatDate } from '../../../shared/utils/format'
 import { useAuth } from '../../auth/useAuth'
 import { DashboardError, NoDashboardAccess } from '../components/DashboardStates'
-import { QuickActions } from '../components/QuickActions'
 import { DASHBOARD_TITLE, canViewDashboard } from '../dashboardView'
-import { getVisibleQuickActions } from '../quickActions'
 import { useDashboard } from '../hooks/useDashboard'
 import { ManagementView } from '../views/ManagementView'
 
@@ -26,7 +24,6 @@ export function DashboardPage() {
     )
   }
 
-  const quickActions = getVisibleQuickActions(user)
   const data = state.status === 'ready' ? state.data : null
 
   return (
@@ -34,7 +31,6 @@ export function DashboardPage() {
       <PageHeader
         title={DASHBOARD_TITLE}
         description={`Xin chào, ${user?.fullName ?? ''}. Hôm nay ${formatDate(new Date())}.`}
-        {...(quickActions.length > 0 ? { actions: <QuickActions actions={quickActions} /> } : {})}
       />
       {state.status === 'error' ? <DashboardError error={state.error} onRetry={reload} /> : <ManagementView data={data} user={user} />}
     </>

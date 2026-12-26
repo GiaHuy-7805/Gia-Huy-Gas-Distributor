@@ -1,13 +1,13 @@
 import { Container, PackageCheck, PackageX, TriangleAlert } from 'lucide-react'
-import { useCallback } from 'react'
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useCallback, useId } from 'react'
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
 import { Badge, Card, CardContent, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
 import { formatDateTime, formatQuantity } from '../../../shared/utils/format'
 import { reportService } from '../services/reportService'
 import type { InventoryReport } from '../types'
-import { CHART_COLORS, ChartFrame, ChartTooltip } from './chartParts'
+import { CHART_AXIS_TICK, CHART_COLORS, ChartLegendBar, ChartTooltip } from './chartParts'
 import { ExportCsvButton, Kpi } from './ReportParts'
 
 function csvRows(report: InventoryReport) {
@@ -24,13 +24,22 @@ function csvRows(report: InventoryReport) {
 
 /** UC-20 · BR-22. Tồn hiện tại, không theo khoảng ngày. */
 export function InventoryTab() {
+  const gradId = useId().replace(/:/g, '')
   const load = useCallback(() => reportService.inventory(), [])
   const { status, data, error, reload } = useAsyncResource(load)
 
   if (!data) return status === 'error' ? <Card><ErrorState error={error} onRetry={reload} /></Card> : <Card><LoadingBlock label="Đang tổng hợp tồn kho…" /></Card>
 
   const low = data.rows.filter((row) => row.belowMin)
-  const chartData = data.rows.map((row) => ({ name: row.name, stock: row.stockQty, min: row.minStock ?? 0 }))
+  // Hiển thị tối đa 12 mặt hàng ưu tiên hàng dưới mức tối thiểu trước để biểu đồ luôn thoáng và dễ đọc.
+  const chartData = data.rows.slice(0, 12).map((row) => ({
+    name: row.name.length > 26 ? `${row.name.slice(0, 25)}…` : row.name,
+    fullName: row.name,
+    stock: row.stockQty,
+    min: row.minStock ?? 0,
+    belowMin: row.belowMin,
+  }))
+  const chartHeight = Math.max(260, chartData.length * 38)
 
   return (
     <div className="space-y-4" aria-busy={status === 'loading'}>
@@ -62,24 +71,45 @@ export function InventoryTab() {
           <ExportCsvButton fileName={`bao-cao-ton-kho.csv`} buildRows={() => csvRows(data)} />
         </CardHeader>
         <CardContent className="space-y-6 px-0 pb-0">
-          <div className="px-6">
-            <ChartFrame label="Biểu đồ tồn kho so với mức tối thiểu theo mặt hàng">
+          <div className="space-y-3 px-6">
+            <ChartLegendBar
+              items={[
+                { label: 'Đủ tồn kho', color: CHART_COLORS.primary },
+                { label: 'Dưới mức tối thiểu', color: CHART_COLORS.destructive },
+                { label: 'Mức tối thiểu', color: CHART_COLORS.amber },
+              ]}
+            />
+            <div role="group" aria-label="Biểu đồ tồn kho so với mức tối thiểu theo mặt hàng" style={{ height: chartHeight }} className="w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                  <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} interval={0} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} width={40} />
-                  <Tooltip content={(props) => <ChartTooltip {...props} kind="quantity" />} cursor={{ fill: 'hsl(var(--muted))' }} />
-                  <Legend verticalAlign="top" height={32} />
-                  <Bar dataKey="stock" name="Tồn hiện tại" fill={CHART_COLORS.primary} radius={[3, 3, 0, 0]} maxBarSize={40} />
-                  <Bar dataKey="min" name="Mức tối thiểu" fill={CHART_COLORS.accent} radius={[3, 3, 0, 0]} maxBarSize={40} />
+                <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }} barGap={3}>
+                  <defs>
+                    <linearGradient id={`invOk-${gradId}`} x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#0a4685" />
+                      <stop offset="100%" stopColor="#0ea5e9" />
+                    </linearGradient>
+                    <linearGradient id={`invLow-${gradId}`} x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#be123c" />
+                      <stop offset="100%" stopColor="#fb7185" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="4 4" strokeOpacity={0.55} horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={CHART_AXIS_TICK} />
+                  <YAxis type="category" dataKey="name" axisLine={false} tickLine={false} width={175} tick={{ fontSize: 12, fill: 'hsl(var(--foreground))' }} />
+                  <Tooltip content={(props) => <ChartTooltip {...props} kind="quantity" />} cursor={{ fill: 'hsl(var(--primary) / 0.05)', radius: 8 }} />
+                  <Bar dataKey="stock" name="Tồn hiện tại" radius={[0, 8, 8, 0]} maxBarSize={18}>
+                    {chartData.map((entry) => (
+                      <Cell key={entry.fullName} fill={entry.belowMin ? `url(#invLow-${gradId})` : `url(#invOk-${gradId})`} />
+                    ))}
+                  </Bar>
+                  <Bar dataKey="min" name="Mức tối thiểu" fill={CHART_COLORS.amber} fillOpacity={0.75} radius={[0, 6, 6, 0]} maxBarSize={10} />
                 </BarChart>
               </ResponsiveContainer>
-            </ChartFrame>
+            </div>
           </div>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-12 text-center">STT</TableHead>
                 <TableHead>Mặt hàng</TableHead>
                 <TableHead className="text-right">Tồn (đầy / số lượng)</TableHead>
                 <TableHead className="text-right">Vỏ rỗng</TableHead>
@@ -88,8 +118,9 @@ export function InventoryTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.rows.map((row) => (
+              {data.rows.map((row, index) => (
                 <TableRow key={row.productId}>
+                  <TableCell className="text-center text-xs tabular-nums text-muted-foreground">{index + 1}</TableCell>
                   <TableCell className="font-semibold">{row.name}<p className="text-xs font-normal text-muted-foreground">{row.hasShell ? 'Sản phẩm có vỏ' : 'Hàng khác'} · {row.unit}</p></TableCell>
                   <TableCell className="text-right tabular-nums">{formatQuantity(row.stockQty)}</TableCell>
                   <TableCell className="text-right tabular-nums">{row.emptyShellQty === null ? <span className="text-muted-foreground">—</span> : formatQuantity(row.emptyShellQty)}</TableCell>

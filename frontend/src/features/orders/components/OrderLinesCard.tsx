@@ -24,7 +24,7 @@ export function OrderLinesCard({ order }: { order: OrderDetail }) {
         <CardTitle>Hàng hóa</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 p-0">
-        <Table className="min-w-[640px]">
+        <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead>Sản phẩm</TableHead>

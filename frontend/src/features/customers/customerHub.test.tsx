@@ -63,7 +63,7 @@ describe('Trang Khách hàng gộp', () => {
     renderPage()
     const table = await screen.findByRole('table', {}, wait)
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(
-      ['Khách hàng', 'Nhóm', 'Nợ hiện tại', 'Vỏ đang mượn', 'Hạn gần nhất', 'Thao tác'],
+      ['STT', 'Khách hàng', 'Nhóm', 'Nợ hiện tại', 'Vỏ đang mượn', 'Hạn gần nhất', 'Thao tác'],
     )
     expect(screen.queryByRole('link', { name: /Thêm khách/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Thêm khách/ })).toBeNull()

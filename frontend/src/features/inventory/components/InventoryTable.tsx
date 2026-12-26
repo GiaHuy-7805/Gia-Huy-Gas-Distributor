@@ -82,6 +82,7 @@ export function InventoryTable({ items, canWrite, onAdjust }: InventoryTableProp
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-12 text-center">STT</TableHead>
                   <TableHead>Sản phẩm</TableHead>
                   <TableHead>Thương hiệu</TableHead>
                   <TableHead className="text-right">Bình đầy / Tồn</TableHead>
@@ -92,10 +93,11 @@ export function InventoryTable({ items, canWrite, onAdjust }: InventoryTableProp
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {group.items.map((item) => {
+                {group.items.map((item, index) => {
                   const hint = restockHint(item)
                   return (
                     <TableRow key={item.productId}>
+                      <TableCell className="text-center text-xs tabular-nums text-muted-foreground">{index + 1}</TableCell>
                       <TableCell className="font-medium">{item.name}</TableCell>
                       <TableCell className="text-muted-foreground">{item.brand}</TableCell>
                       <QuantityCells item={item} />

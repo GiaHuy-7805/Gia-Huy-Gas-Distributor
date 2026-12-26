@@ -1,6 +1,6 @@
 import { PackageSearch, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Pagination } from '../../../shared/components/Pagination'
 import { orderDetailPath } from '../../../shared/config/paths'
 import { Button, Card, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
@@ -29,15 +29,27 @@ export function OrdersListPage() {
     return searchParams.has('from') || searchParams.has('to') ? parsed : { ...parsed, dateFrom: today, dateTo: today }
   }, [searchParams, today])
   const navigate = useNavigate()
+  const location = useLocation()
   const creating = searchParams.get('create') === '1'
   const editId = searchParams.get('edit')
+  const initialCustomerId = creating ? searchParams.get('customerId') : null
+  const initialProductId = creating ? searchParams.get('productId') : null
   const { user, viewer, isPreview, previewKey } = useCurrentViewer()
   const { state, reload } = useOrderList(query, viewer)
   const [options, setOptions] = useState<OrderFilterOptions | null>(null)
 
   const showPayments = orderPolicy.canViewPayments(user)
   const [rowAction, setRowAction] = useState<{ action: OrderRowAction; order: OrderSummary } | null>(null)
-  const [toast, setToast] = useState<{ title: string; description: string } | null>(null)
+  const [toast, setToast] = useState<{ title: string; description: string } | null>(
+    () => (location.state as { toast?: { title: string; description: string } } | null)?.toast ?? null,
+  )
+
+  useEffect(() => {
+    const incoming = (location.state as { toast?: { title: string; description: string } } | null)?.toast
+    if (!incoming) return
+    setToast(incoming)
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+  }, [location.pathname, location.search, location.state, navigate])
 
   useEffect(() => {
     if (!viewer) return
@@ -103,9 +115,10 @@ export function OrdersListPage() {
   return (
     <ToastProvider duration={5000}>
     <div className="space-y-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Đơn hàng</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">Nhấn trực tiếp vào đơn hàng để xem chi tiết, xác nhận hoặc in hóa đơn.</p>
         </div>
         {orderPolicy.canCreate(user) && !creating && !editId ? (
           <Button type="button" onClick={() => setSearchParams({ create: '1' })}><Plus className="h-4 w-4" aria-hidden="true" />Tạo đơn</Button>
@@ -117,7 +130,7 @@ export function OrdersListPage() {
       {!viewer ? (
         <Card className="p-8 text-center text-sm text-muted-foreground">Bạn cần đăng nhập để xem danh sách đơn hàng.</Card>
       ) : (creating || editId) && orderPolicy.canCreate(user) ? (
-        <OrderForm key={editId ?? 'new'} viewer={viewer} orderId={editId} onClose={closeForm}
+        <OrderForm key={editId ?? initialCustomerId ?? initialProductId ?? 'new'} viewer={viewer} orderId={editId} initialCustomerId={initialCustomerId} initialProductId={initialProductId} onClose={closeForm}
           onSaved={(order) => {
             closeForm()
             setToast(editId ? { title: 'Đã lưu đơn nháp', description: order.code } : { title: 'Đã tạo đơn nháp', description: `${order.code} · hóa đơn ${order.invoiceNumber} (tạm tính)` })
