@@ -142,7 +142,7 @@ function CatalogsForm({ payload, onDirtyChange }: { payload: CatalogsPayload; on
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold">Loại hàng</p>
                 <Button asChild variant="link" size="sm" className="h-auto p-0">
-                  <Link to={ROUTE_PATHS.catalog}>Quản lý ở Thương hiệu, loại hàng <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+                  <Link to={ROUTE_PATHS.catalog}>Quản lý ở Thương hiệu & Loại hàng <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></Link>
                 </Button>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">

@@ -87,7 +87,7 @@
         <div class="grp">Bán hàng</div>
         <div>Tạo đơn mới</div><div>Danh sách đơn</div><div>Giao hàng</div>
         <div class="grp">Danh mục</div>
-        <div>Khách hàng</div><div>Sản phẩm</div><div>Thương hiệu, loại hàng</div>
+        <div>Khách hàng</div><div>Sản phẩm</div><div>Thương hiệu & Loại hàng</div>
         <div class="grp">Kho và công nợ</div>
         <div>Kho</div><div>Vỏ bình</div><div>Công nợ</div>
         <div class="grp">Quản trị</div>
@@ -125,7 +125,7 @@
         <div class="grp">Bán hàng</div>
         <div>Tạo đơn mới</div><div>Danh sách đơn</div><div>Giao hàng</div>
         <div class="grp">Danh mục</div>
-        <div>Khách hàng</div><div>Sản phẩm</div><div>Thương hiệu, loại hàng</div>
+        <div>Khách hàng</div><div>Sản phẩm</div><div>Thương hiệu & Loại hàng</div>
         <div class="grp">Kho và công nợ</div>
         <div>Kho</div><div>Vỏ bình</div><div>Công nợ</div>
         <div class="grp">Quản trị</div>
@@ -200,7 +200,7 @@
         <div class="grp">Bán hàng</div>
         <div>Tạo đơn mới</div><div>Danh sách đơn</div><div>Giao hàng</div>
         <div class="grp">Danh mục</div>
-        <div>Khách hàng</div><div>Sản phẩm</div><div>Thương hiệu, loại hàng</div>
+        <div>Khách hàng</div><div>Sản phẩm</div><div>Thương hiệu & Loại hàng</div>
         <div class="grp">Kho và công nợ</div>
         <div>Kho</div><div>Vỏ bình</div><div>Công nợ</div>
         <div class="grp">Quản trị</div>

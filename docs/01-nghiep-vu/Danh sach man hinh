@@ -15,7 +15,7 @@ Các wireframe đã vẽ: `WF-01-dang-nhap.png`, `WF-02-khung-chinh.png`, `WF-03
 | Giao hàng | ✓ | ✓ | ✓ | ✓ (đơn của mình) |
 | Khách hàng | ✓ | ✓ | ✓ | – |
 | Sản phẩm | ✓ | ✓ | xem | – |
-| Thương hiệu, loại hàng | ✓ | ✓ | xem | – |
+| Thương hiệu & Loại hàng | ✓ | ✓ | xem | – |
 | Kho | ✓ | ✓ | xem | – |
 | Vỏ bình | ✓ | ✓ | ✓ | ✓ (thu hồi) |
 | Công nợ | ✓ | ✓ | ✓ | – |
@@ -38,7 +38,7 @@ Mỗi module có ba loại màn: **Danh sách** (tìm kiếm, lọc, phân trang
 |---|---|---|
 | WF-04 | **Cài đặt** (đã vẽ) | Tab: Cửa hàng, Bảng giá, Nhân viên, Thông số, Danh mục |
 | WF-04a | Người dùng | Gán vai trò; khóa/mở tài khoản (nằm trong tab Nhân viên) |
-| WF-05 | Thương hiệu, loại hàng | CRUD đơn giản |
+| WF-05 | Thương hiệu & Loại hàng | CRUD đơn giản |
 | WF-06 | Sản phẩm | Cờ "có vỏ", giá mặc định, mức tồn tối thiểu |
 | WF-07 | Khách hàng | Nhóm LE/QUAN, hạn mức nợ, kỳ thu nợ, **giá thỏa thuận theo sản phẩm**, số vỏ đang mượn, tiền cọc |
 | WF-08 | Kho | Nhập kho; tồn bình đầy và vỏ rỗng; lịch sử phát sinh |

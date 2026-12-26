@@ -32,7 +32,10 @@ export function StockInfoCard({ product }: { product: ProductDetail }) {
           </Alert>
         ) : null}
         <p className="text-xs text-muted-foreground">
-          Nhập kho hoặc điều chỉnh tồn tại <Link className="font-semibold text-primary underline-offset-4 hover:underline" to={ROUTE_PATHS.inventory}>module Kho</Link> (chưa triển khai).
+          Nhập kho hoặc điều chỉnh tồn tại{' '}
+          <Link className="font-semibold text-primary underline-offset-4 hover:underline" to={ROUTE_PATHS.inventoryReceive}>
+            Kho hàng →
+          </Link>
         </p>
       </CardContent>
     </Card>

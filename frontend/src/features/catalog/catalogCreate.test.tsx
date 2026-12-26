@@ -41,7 +41,7 @@ function renderCatalog(role: 'ADMIN' | 'MANAGER', entry = '/catalog/brands') {
 
 const openMenu = async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Tạo thêm' }))
 
-describe('Thương hiệu, loại hàng · nút Tạo thêm', () => {
+describe('Thương hiệu & Loại hàng · nút Tạo thêm', () => {
   it('MANAGER chỉ thấy lựa chọn Thương hiệu', async () => {
     const user = userEvent.setup()
     renderCatalog('MANAGER')

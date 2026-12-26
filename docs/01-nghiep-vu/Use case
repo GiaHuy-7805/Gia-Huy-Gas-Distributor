@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | UC-01 | Đăng nhập, đăng xuất | Tất cả | M | |
 | UC-02 | Quản lý người dùng và vai trò | ADMIN | M | |
-| UC-03 | Quản lý thương hiệu, loại hàng | ADMIN, MANAGER | M | BR-01 |
+| UC-03 | Quản lý Thương hiệu & Loại hàng | ADMIN, MANAGER | M | BR-01 |
 | UC-04 | Quản lý sản phẩm | ADMIN, MANAGER | M | BR-01, 02 |
 | UC-05 | Quản lý khách hàng (nhóm LE/QUAN, hạn mức nợ) | ADMIN, MANAGER, STAFF | M | BR-06, 10 |
 | UC-06 | Thiết lập giá mặc định và giá thỏa thuận | ADMIN | M | BR-07, 08, 25 |

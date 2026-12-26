@@ -25,7 +25,7 @@ INSERT INTO permissions (code, name, module) VALUES
     ('PRICE_WRITE',           'Đổi giá bán mặc định sản phẩm',                'price'),
     ('CUSTOMER_PRICE_READ',   'Xem giá thỏa thuận theo khách',                'price'),
     ('CUSTOMER_PRICE_WRITE',  'Đổi giá thỏa thuận theo khách',                'price'),
-    ('CATALOG_READ',          'Xem thương hiệu, loại hàng, sản phẩm',         'catalog'),
+    ('CATALOG_READ',          'Xem Thương hiệu & Loại hàng, sản phẩm',         'catalog'),
     ('CATEGORY_WRITE',        'Tạo/sửa/xóa loại hàng và gán kho (ADMIN)',     'catalog'),
     ('BRAND_WRITE',           'Tạo/sửa thương hiệu',                          'catalog'),
     ('BRAND_DELETE',          'Xóa thương hiệu (ADMIN)',                      'catalog'),

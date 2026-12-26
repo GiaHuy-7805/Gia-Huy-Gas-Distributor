@@ -162,7 +162,9 @@ export function OrderForm({ viewer, orderId, initialCustomerId = null, initialPr
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Đóng</Button>
+        <Button type="button" variant="outline" size="sm" className="bg-card shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:text-primary" onClick={onClose}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />Đóng
+        </Button>
         <h2 className="text-lg font-bold">{orderId ? 'Sửa đơn nháp' : 'Tạo đơn'}</h2>
       </div>
       {error ? <Alert variant="destructive" title="Đơn chưa được lưu">{error}</Alert> : null}

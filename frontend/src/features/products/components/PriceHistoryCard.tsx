@@ -1,6 +1,6 @@
 import { History, Tag } from 'lucide-react'
 import { useState } from 'react'
-import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/ui'
+import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle } from '../../../shared/ui'
 import { formatDateKey, formatVnd, getVietnamDateKey } from '../../../shared/utils/format'
 import { describePriceHistory } from '../lib/priceHistory'
 import type { ProductDetail, PriceEntryState } from '../types'
@@ -55,27 +55,22 @@ export function PriceHistoryCard({ product, canEditPrice, onSaved }: PriceHistor
           {rows.length === 0 ? (
             <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Chưa có mức giá nào.</p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-9 px-2">Từ ngày</TableHead>
-                  <TableHead className="h-9 px-2 text-right">Giá</TableHead>
-                  <TableHead className="h-9 px-2">Trạng thái</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="whitespace-nowrap px-2 py-2">
-                      {formatDateKey(row.validFrom)}
-                      <span className="block text-xs text-muted-foreground">{row.createdBy}{row.note ? ` · ${row.note}` : ''}</span>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap px-2 py-2 text-right font-semibold tabular-nums">{formatVnd(row.price)}</TableCell>
-                    <TableCell className="px-2 py-2"><Badge variant={STATE_BADGE[row.state].variant}>{STATE_BADGE[row.state].label}</Badge></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <div className="divide-y rounded-lg border">
+              {rows.map((row) => (
+                <div key={row.id} className="flex flex-wrap items-start justify-between gap-2 p-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-semibold tabular-nums">{formatDateKey(row.validFrom)}</span>
+                      <Badge variant={STATE_BADGE[row.state].variant}>{STATE_BADGE[row.state].label}</Badge>
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {row.createdBy}{row.note ? ` · ${row.note}` : ''}
+                    </p>
+                  </div>
+                  <span className="whitespace-nowrap text-sm font-bold tabular-nums text-primary">{formatVnd(row.price)}</span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </CardContent>

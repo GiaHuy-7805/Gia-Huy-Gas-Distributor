@@ -19,7 +19,10 @@ export function PageHeader({ title, description, actions, className, back }: Pag
     <header className={cn('mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between', className)}>
       <div className="min-w-0 space-y-1">
         {back ? (
-          <Link to={back.to} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <Link
+            to={back.to}
+            className="mb-1.5 inline-flex items-center gap-1.5 rounded-lg border border-border/90 bg-card px-3 py-1.5 text-sm font-semibold text-foreground shadow-xs transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+          >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {back.label}
           </Link>
         ) : null}

@@ -46,7 +46,7 @@ export function CatalogPage() {
       <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">Thương hiệu, loại hàng</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Thương hiệu & Loại hàng</h1>
           </div>
         </div>
 

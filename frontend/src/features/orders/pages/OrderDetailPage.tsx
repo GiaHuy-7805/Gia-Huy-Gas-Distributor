@@ -19,8 +19,8 @@ import { orderPolicy } from '../permissions'
 import type { OrderDetail } from '../types'
 
 const BackLink = () => (
-  <Button asChild variant="ghost" size="sm" className="-ml-3">
-    <Link to={ROUTE_PATHS.orders}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Đơn hàng</Link>
+  <Button asChild variant="outline" size="sm" className="bg-card shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:text-primary">
+    <Link to={ROUTE_PATHS.orders}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Danh sách đơn hàng</Link>
   </Button>
 )
 

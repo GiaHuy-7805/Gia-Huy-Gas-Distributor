@@ -235,7 +235,7 @@ Toàn bộ API tuân theo định dạng chuẩn `{ "success", "data" | "error",
 |---|---|---|
 | **Xác thực** | `/api/v1/auth/*` | Đăng nhập, xoay vòng refresh token, đăng xuất, đổi mật khẩu, `/me` |
 | **Người dùng & Shipper** | `/api/v1/users/*`, `/api/v1/delivery-persons/*` | Quản lý tài khoản `ADMIN`/`MANAGER` và danh bạ người giao hàng |
-| **Danh mục & Sản phẩm** | `/api/v1/brands`, `/api/v1/categories`, `/api/v1/products` | Quản lý thương hiệu, loại hàng, sản phẩm và lịch sử giá mặc định |
+| **Danh mục & Sản phẩm** | `/api/v1/brands`, `/api/v1/categories`, `/api/v1/products` | Quản lý Thương hiệu & Loại hàng, sản phẩm và lịch sử giá mặc định |
 | **Khách hàng** | `/api/v1/customers/*` | Hồ sơ khách, trạng thái hoạt động, giá thỏa thuận, chế độ nợ theo kỳ |
 | **Đơn hàng & Hóa đơn** | `/api/v1/orders/*`, `/api/v1/invoices/*` | Tạo/sửa/hủy đơn nháp, hóa đơn tạm tính, xác nhận 1 bước, trả vỏ mượn |
 | **Kho & Vỏ bình** | `/api/v1/inventory/*`, `/api/v1/shells/*` | Nhập kho, điều chỉnh tồn, lịch sử xuất nhập, tổng hợp công nợ vỏ |
