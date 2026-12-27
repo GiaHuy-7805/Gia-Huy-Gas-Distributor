@@ -1,4 +1,5 @@
 import { MAX_LINE_QUANTITY } from '../lib/calculator'
+import { DEFAULT_RICE_BAG_KG, isRetailRiceProduct } from '../lib/riceUnits'
 import type { Customer, DeliveryMode, DraftLine, Product } from '../types'
 
 /**
@@ -43,14 +44,15 @@ export function orderDraftReducer(state: OrderDraftState, action: OrderDraftActi
     case 'CLEAR_CUSTOMER':
       return { ...state, customer: null }
     case 'ADD_PRODUCT': {
+      const step = isRetailRiceProduct(action.product) ? DEFAULT_RICE_BAG_KG : 1
       const existing = state.lines.find((line) => line.product.id === action.product.id)
       if (existing) {
         return {
           ...state,
-          lines: state.lines.map((line) => (line.key === existing.key ? { ...line, quantity: Math.min(MAX_LINE_QUANTITY, line.quantity + 1) } : line)),
+          lines: state.lines.map((line) => (line.key === existing.key ? { ...line, quantity: Math.min(MAX_LINE_QUANTITY, line.quantity + step) } : line)),
         }
       }
-      return { ...state, lines: [...state.lines, { key: action.key, product: action.product, quantity: 1 }] }
+      return { ...state, lines: [...state.lines, { key: action.key, product: action.product, quantity: step }] }
     }
     case 'SET_QUANTITY':
       return { ...state, lines: state.lines.map((line) => (line.key === action.key ? { ...line, quantity: action.quantity } : line)) }

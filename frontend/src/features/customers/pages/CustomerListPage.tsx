@@ -1,4 +1,4 @@
-import { Search, SearchX, Users, X } from 'lucide-react'
+import { Plus, Search, SearchX, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../../../shared/components/PageHeader'
@@ -66,7 +66,7 @@ function parseTab(value: string | null): DrawerTab | null {
 
 /**
  * UC-05 · Trang Khách hàng gộp Công nợ và Vỏ bình. Bộ lọc, khách đang mở (`customer`) và tab (`tab`) nằm trong URL.
- * Không có nút tạo khách: khách mới được tạo ở trang Tạo đơn.
+ * Cho phép thêm khách hàng mới trực tiếp tại `/customers/new` (song song với tạo nhanh ngay trong màn hình Tạo đơn).
  */
 export function CustomerListPage() {
   const actor = useActor()
@@ -150,12 +150,22 @@ export function CustomerListPage() {
     <div className="space-y-4">
       <PageHeader
         title="Khách hàng"
+        actions={
+          capabilities.canCreate ? (
+            <Button asChild>
+              <Link to={ROUTE_PATHS.customerNew}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Thêm khách hàng
+              </Link>
+            </Button>
+          ) : undefined
+        }
       />
 
       <Card>
-        <div className="space-y-4 p-4">
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_12rem_12rem]">
-            <div className="space-y-1.5">
+        <div className="space-y-3.5 p-3.5 sm:space-y-4 sm:p-4">
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-[minmax(0,1fr)_12rem_12rem] md:gap-3">
+            <div className="col-span-2 space-y-1.5 md:col-span-1">
               <Label htmlFor="customer-search">Tìm khách</Label>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

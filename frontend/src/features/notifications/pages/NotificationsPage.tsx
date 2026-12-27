@@ -1,4 +1,4 @@
-import { AlarmClock, BellOff, CheckCheck, PackageMinus, RefreshCw, TimerOff, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { AlarmClock, BellOff, CheckCheck, PackageMinus, QrCode, RefreshCw, TimerOff, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
@@ -15,6 +15,7 @@ const KIND_ICONS: Record<NotificationKind, LucideIcon> = {
   DEBT_DUE: AlarmClock,
   DEBT_OVERDUE: TimerOff,
   LOW_STOCK: PackageMinus,
+  PAYMENT_QR: QrCode,
 }
 
 const KIND_TONE: Record<NotificationKind, string> = {
@@ -22,6 +23,7 @@ const KIND_TONE: Record<NotificationKind, string> = {
   DEBT_DUE: 'bg-warning-soft text-warning',
   DEBT_OVERDUE: 'bg-destructive/10 text-destructive',
   LOW_STOCK: 'bg-info-soft text-info',
+  PAYMENT_QR: 'bg-success-soft text-success',
 }
 
 /** Chỉ cho phép liên kết nội bộ một dấu `/`, tránh chuyển người dùng ra ngoài hoặc tới giao thức lạ. */

@@ -1,27 +1,74 @@
-# Database baseline — GasGiaHuy
+# Cơ Sở Dữ Liệu & Lược Đồ ERD (PostgreSQL 16 · Flyway V1–V11)
 
-## Nguồn chuẩn
+Hệ thống quản trị CSDL sử dụng **PostgreSQL 16**, quản lý phiên bản schema hoàn toàn tự động qua **Flyway** trong thư mục [`backend/src/main/resources/db/migration/`](../../backend/src/main/resources/db/migration/). Mọi migration `V1`–`V11` đều được kiểm chứng tự động bằng **Testcontainers PostgreSQL 16** trong bộ integration test Backend.
 
-- `backend/src/main/resources/db/migration/V1__initial_schema.sql` hiện được thay bằng baseline schema đầy đủ cho các module Auth, Catalog, Customer, Inventory, Debt, Order, Payment, Invoice, Audit, Settings và Notification.
-- `backend/src/main/resources/db/migration/V2__initial_data.sql` seed role ADMIN/MANAGER, permissions, tài khoản ADMIN, 3 warehouses, 4 categories, 8 vị trí giá vỏ (V2 để trống tiền), hạn mức nợ chung và store profile.
-- `backend/src/main/resources/db/migration/V3__db_baseline_fix.sql` điền 8 giá vỏ, thêm tiền cửa hàng trả lại khách, `debt_reminder_days` và index số điện thoại khách.
-- `backend/src/main/resources/db/migration/V4__shell_price_45kg.sql` đính chính 4 giá vỏ 45kg và ghi `shell_price_history`; giá ADMIN đã tự sửa không bị ghi đè.
-- Mọi thay đổi tiếp theo phải là migration mới từ `V5+` (không sửa ngược `V1`–`V4` đã phát hành).
+---
 
-## schema-reference.sql
+## 1. Lịch sử phiên bản Migration (`V1` → `V11`)
 
-File schema-reference cũ người dùng cung cấp là dump từ schema trước khi sửa. Không được dùng nó làm căn cứ xác nhận schema mới. Chỉ tạo lại sau khi:
-1. Tạo database PostgreSQL 16 sạch.
-2. Áp dụng thành công V1 và V2 bằng Flyway.
-3. Kiểm tra `flyway_schema_history` có V1/V2 với `success = true`.
-4. Xuất `pg_dump --schema-only` từ database đó.
+| Phiên bản | Tệp SQL | Nội dung thay đổi chính |
+|---|---|---|
+| `V1` | `V1__initial_schema.sql` | Khởi tạo toàn bộ bảng lõi: Auth/RBAC (`users`, `roles`, `permissions`, `refresh_tokens`), Danh mục & Kho (`warehouses`, `product_categories`, `brands`, `products`, `product_prices`, `inventory_balances`, `empty_shell_balances`, `inventory_movements`), Khách hàng & Giá thỏa thuận (`customers`, `customer_product_prices`), Giao nhận (`delivery_persons`, `delivery_assignments`), Đơn hàng & Vỏ (`orders`, `order_items`, `order_shell_resolutions`, `borrowed_shell_balances`, `borrowed_shell_transactions`), Hóa đơn (`invoices`, `invoice_revisions`, `invoice_items`), Công nợ & Thanh toán (`debt_cycles`, `receivables`, `payments`, `payment_allocations`, `order_payment_confirmations`), Thông báo, Cài đặt & Audit Log. |
+| `V2` | `V2__initial_data.sql` | Seed dữ liệu cấu hình bắt buộc: 2 vai trò (`ADMIN`, `MANAGER`), danh sách quyền, tài khoản `admin`, 3 kho cố định (`WH-GAS`, `WH-GAO`, `WH-NUOC`), 4 loại hàng lõi (`GAS_LON`, `GAS_NHO`, `GAO`, `NUOC`), 8 ô giá vỏ và thông số hệ thống. |
+| `V3` | `V3__db_baseline_fix.sql` | Cập nhật 8 mức giá vỏ mặc định, thêm trường `store_payout_amount`, `debt_reminder_days` và index SĐT khách hàng. |
+| `V4` | `V4__shell_price_45kg.sql` | Đính chính 4 mức giá vỏ bình công nghiệp 45kg và ghi lịch sử `shell_price_history`. |
+| `V5` | `V5__customer_status.sql` | Bổ sung trạng thái giao dịch khách hàng (`HOAT_DONG` / `NGUNG`) để khóa tạo đơn mới nhưng vẫn giữ lịch sử nợ/vỏ. |
+| `V6` | `V6__stoves_and_parts.sql` | Thêm loại hàng `BEP_GAS`, `LINH_KIEN_BEP` và bảng `stove_part_compatibilities` ánh xạ linh kiện riêng theo từng mẫu bếp & linh kiện dùng chung bán lẻ. |
+| `V7` | `V7__product_images.sql` | Bổ sung cột `image_url` cho bảng `products` (hỗ trợ ảnh preset hoặc ảnh nén Data URL lưu trực tiếp). |
+| `V8` | `V8__payroll_and_vietqr.sql` | Thêm hệ thống **Bảng lương & Chấm công** (`payroll_bonus_settings`, `staff_salary_profiles`, `payroll_monthly_records`, `staff_attendance` kèm unique partial index `uq_staff_attendance_paid_leave_date` khóa trùng lịch nghỉ có lương giữa các nhân viên, `staff_salary_advances`, `staff_cash_shortages`) và **Thanh toán VietQR** (`vietqr_settings`, `vietqr_transactions`). |
+| `V9` | `V9__payroll_proposals_and_overtime.sql` | Bổ sung giờ tăng ca (`overtime_hours`) cho `staff_attendance` và bảng `staff_payroll_adjustments` (luồng `MANAGER` đề xuất thưởng/phạt → `ADMIN` duyệt). |
+| `V10` | `V10__rename_bep_gas_to_bep.sql` | Chuẩn hóa tên hiển thị danh mục & sản phẩm từ `Bếp gas` → `Bếp`, `Linh kiện bếp gas` → `Linh kiện bếp` để tối ưu tìm kiếm chuyên Gas. |
+| `V11` | `V11__rice_retail_per_kg.sql` | Chuyển nhóm `GAO` sang quản lý theo đơn vị `kg` (quy đổi đơn giá niêm yết, giá thỏa thuận, tồn kho & lịch sử phát sinh kho về `kg`, nâng tồn tối thiểu lên `50 kg` = 2 bao chuẩn `25 kg`). |
 
-Đến khi hoàn tất các bước trên, V1 là nguồn schema dạng SQL cần review; chưa có bản pg_dump mới được xác minh.
+---
 
-## Trạng thái kiểm chứng
+## 2. Sơ đồ quan hệ thực thể tổng quan (ERD Mermaid)
 
-Repository baseline được cập nhật theo các quyết định nghiệp vụ đã chốt. Việc chạy PostgreSQL 16/Flyway integration test chưa được thực hiện trong môi trường chỉnh sửa này. Không được coi schema-reference cũ hoặc code commit là bằng chứng rằng migration đã chạy trên database local của người dùng.
+```mermaid
+erDiagram
+    USERS ||--o{ USER_ROLES : has
+    ROLES ||--o{ USER_ROLES : assigned
+    ROLES ||--o{ ROLE_PERMISSIONS : grants
+    PERMISSIONS ||--o{ ROLE_PERMISSIONS : defines
+    USERS ||--o{ REFRESH_TOKENS : owns
 
-## Kiểm tra an toàn
+    WAREHOUSES ||--o{ PRODUCT_CATEGORIES : holds
+    PRODUCT_CATEGORIES ||--o{ PRODUCTS : classifies
+    BRANDS ||--o{ PRODUCTS : manufactures
+    PRODUCTS ||--o{ PRODUCT_PRICES : has_price_history
+    PRODUCTS ||--o{ INVENTORY_BALANCES : tracks_full_stock
+    PRODUCTS ||--o{ STOVE_PART_COMPATIBILITIES : stove_or_part
+    WAREHOUSES ||--o{ EMPTY_SHELL_BALANCES : tracks_empty_shells
 
-Database Docker `gas_gia_huy` (port host 5433) là môi trường phát triển mới, trước đó `flyway_schema_history` trả về 0 dòng. Database PostgreSQL cũ phải được giữ nguyên; không áp dụng migration mới lên database đó khi chưa kiểm tra trạng thái Flyway và backup.
+    CUSTOMERS ||--o{ CUSTOMER_PRODUCT_PRICES : negotiated_prices
+    CUSTOMERS ||--o{ ORDERS : places
+    CUSTOMERS ||--o{ BORROWED_SHELL_BALANCES : owes_shells
+    CUSTOMERS ||--o{ RECEIVABLES : owes_money
+    CUSTOMERS ||--o{ DEBT_CYCLES : monthly_cycles
+
+    ORDERS ||--o{ ORDER_ITEMS : contains
+    ORDER_ITEMS ||--o{ ORDER_SHELL_RESOLUTIONS : resolves_shells
+    ORDERS ||--o| INVOICES : issues
+    INVOICES ||--o{ INVOICE_REVISIONS : versions
+    INVOICE_REVISIONS ||--o{ INVOICE_ITEMS : snapshots
+    ORDERS ||--o{ PAYMENTS : receives
+    ORDERS ||--o{ VIETQR_TRANSACTIONS : tracks_qr
+    ORDERS ||--o{ DELIVERY_ASSIGNMENTS : assigned_to
+
+    DELIVERY_PERSONS ||--o{ DELIVERY_ASSIGNMENTS : delivers
+    DELIVERY_PERSONS ||--o| STAFF_SALARY_PROFILES : salary_config
+    DELIVERY_PERSONS ||--o{ PAYROLL_MONTHLY_RECORDS : monthly_sheet
+    DELIVERY_PERSONS ||--o{ STAFF_ATTENDANCE : daily_work_and_leave
+    DELIVERY_PERSONS ||--o{ STAFF_SALARY_ADVANCES : advances
+    DELIVERY_PERSONS ||--o{ STAFF_CASH_SHORTAGES : cash_shortages
+    DELIVERY_PERSONS ||--o{ STAFF_PAYROLL_ADJUSTMENTS : bonus_penalty_proposals
+```
+
+---
+
+## 3. Các ràng buộc toàn vẹn dữ liệu nổi bật (Database-level Guarantees)
+
+1. **Không xuất âm kho**: `inventory_balances.full_quantity >= 0` và `empty_shell_balances.quantity_on_hand >= 0` được ép bằng `CHECK` constraint kết hợp khóa cập nhật trong transaction.
+2. **Khóa trùng lịch nghỉ phép có lương tuyệt đối**: Unique partial index `uq_staff_attendance_paid_leave_date ON staff_attendance (work_date) WHERE status = 'PAID_LEAVE'` đảm bảo dù 2 quản lý bấm cùng 1 thời điểm cũng không thể xếp 2 nhân viên nghỉ có lương trùng ngày.
+3. **Chống cộng tiền trùng VietQR (Idempotency)**: `vietqr_transactions.reference_code` đặt `UNIQUE`, giúp webhook từ ngân hàng gọi lặp lại không bao giờ ghi nhận thanh toán 2 lần.
+4. **Hóa đơn & sổ kho bất biến (Immutable Ledger)**: `inventory_movements`, `invoice_revisions` và `audit_logs` chỉ ghi thêm (`INSERT`), không sửa xóa lịch sử đối soát.

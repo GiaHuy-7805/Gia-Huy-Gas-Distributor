@@ -59,14 +59,13 @@ function borrowShells() {
 }
 
 describe('Trang Khách hàng gộp', () => {
-  it('bảng có đúng các cột, không có nút tạo khách và không nhắc cọc vỏ', async () => {
+  it('bảng có đúng các cột, có nút thêm khách hàng và không nhắc cọc vỏ', async () => {
     renderPage()
     const table = await screen.findByRole('table', {}, wait)
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(
       ['STT', 'Khách hàng', 'Nhóm', 'Nợ hiện tại', 'Vỏ đang mượn', 'Hạn gần nhất', 'Thao tác'],
     )
-    expect(screen.queryByRole('link', { name: /Thêm khách/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Thêm khách/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Thêm khách hàng/ }).getAttribute('href')).toBe('/customers/new')
     expect(document.body.textContent).not.toMatch(/cọc/i)
   })
 

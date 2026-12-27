@@ -6,7 +6,7 @@ export const CATEGORY_LABELS: Record<StockCategory, string> = {
   GAS_NHO: 'Gas nhỏ',
   GAO: 'Gạo',
   NUOC: 'Nước',
-  BEP_GAS: 'Bếp gas',
+  BEP_GAS: 'Bếp',
   LINH_KIEN_BEP: 'Linh kiện bếp',
 }
 

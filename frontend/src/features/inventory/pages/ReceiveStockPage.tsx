@@ -176,7 +176,7 @@ export function ReceiveStockPage() {
                 <Input id="receive-actor" value={actorName} readOnly aria-readonly="true" />
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="receive-reference">Số chứng từ (nếu có)</Label>
+                <Label htmlFor="receive-reference">Số chứng từ</Label>
                 <Input id="receive-reference" value={reference} onChange={(event) => setReference(event.target.value)} maxLength={60} placeholder="Ví dụ: số phiếu giao hàng của nhà cung cấp" />
               </div>
               <div className="space-y-2 sm:col-span-2 lg:col-span-4">
@@ -214,6 +214,20 @@ export function ReceiveStockPage() {
                     <div className="space-y-1.5">
                       <Label htmlFor={`qty-${line.key}`}>Số lượng{unitText ? ` (${unitText})` : ''}</Label>
                       <Input id={`qty-${line.key}`} inputMode="numeric" autoComplete="off" value={line.quantity} onChange={(event) => updateLine(line.key, { quantity: event.target.value })} aria-invalid={error?.quantity ? true : undefined} className={cn(error?.quantity && 'border-destructive')} />
+                      {item && item.category === 'GAO' && item.unit.toLowerCase() === 'kg' ? (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {[25, 125, 250].map((kg) => (
+                            <button
+                              key={kg}
+                              type="button"
+                              onClick={() => updateLine(line.key, { quantity: String((quantity ?? 0) + kg) })}
+                              className="rounded-md border border-border/80 bg-muted/40 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground hover:border-primary/40 hover:bg-primary/10"
+                            >
+                              +{kg}kg ({kg / 25} bao)
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
                       {error?.quantity ? <p className="text-sm font-medium text-destructive">{error.quantity}</p> : null}
                     </div>
                     <div className="space-y-1.5 text-sm md:pt-7" aria-live="polite">

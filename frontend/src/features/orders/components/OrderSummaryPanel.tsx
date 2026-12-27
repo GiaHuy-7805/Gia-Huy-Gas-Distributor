@@ -23,7 +23,7 @@ export function OrderSummaryPanel({ preview, submitting, onSubmit, submitLabel }
       <CardContent className="space-y-5">
         <dl className="space-y-2 text-sm" aria-label="Tổng tiền">
           <Row label="Tiền hàng" value={formatVnd(preview.goodsTotal)} />
-          <Row label="Tiền vỏ (nếu có)" value={formatVnd(preview.shellChargeTotal)} />
+          <Row label="Tiền vỏ" value={formatVnd(preview.shellChargeTotal)} />
           <div className="flex items-baseline justify-between gap-3 border-t pt-2">
             <dt className="font-semibold">Tạm tính</dt>
             <dd className="text-2xl font-extrabold tabular-nums" aria-live="polite">{formatVnd(preview.grandTotal)}</dd>

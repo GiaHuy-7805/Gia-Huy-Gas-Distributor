@@ -23,10 +23,10 @@ export function CustomerSection({ customer, onSelect, onClear, onRepeatLastOrder
   const errorId = error && !customer ? id : undefined
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle>1. Khách hàng</CardTitle>
+      <CardHeader className="px-4 pb-2 pt-3.5">
+        <CardTitle className="text-sm font-bold">1. Khách hàng</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-4 pb-3.5 pt-0">
         {customer ? (
           <SelectedCustomer
             customer={customer}
@@ -106,10 +106,10 @@ function SelectedCustomer({
   const isMonthly = !isWalkIn && customer.debtMode === 'THEO_KY'
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <UserRound className="h-5 w-5" aria-hidden="true" />
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <UserRound className="h-4 w-4" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -142,18 +142,16 @@ function SelectedCustomer({
         </p>
       ) : null}
 
-      <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-xl bg-muted/50 px-3 py-2 text-xs sm:grid-cols-4">
         <Stat label="Công nợ hiện tại" value={formatVnd(customer.currentDebt)} tone={customer.currentDebt > 0 ? 'warning' : undefined} />
         <Stat label="Vỏ đang mượn" value={isWalkIn ? 'Không mượn vỏ' : `${customer.borrowedContainers} vỏ`} tone={customer.borrowedContainers > 0 ? 'warning' : undefined} />
         <Stat
           label="Ngưỡng đơn nợ"
           value={isWalkIn ? 'Không ghi nợ' : `${customer.concurrentDebtThreshold ?? 1} đơn đồng thời`}
-          hint={isWalkIn ? 'Thu đủ tiền khi giao' : 'Tự động tăng khi trả đúng hạn'}
         />
         <Stat
           label="Chế độ công nợ"
           value={isWalkIn ? 'Thanh toán ngay' : isMonthly ? 'Theo kỳ tháng' : 'Theo từng đơn'}
-          hint={isMonthly ? 'Chốt hạn cuối tháng' : isWalkIn ? undefined : 'Hẹn ngày theo từng đơn'}
         />
       </dl>
     </div>

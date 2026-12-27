@@ -67,13 +67,13 @@ WITH prod_seed(code, name, cat_code, brand_code, unit, has_shell, weight_kg, pri
     ('GAS45-SP',     'Gas Saigon Petro công nghiệp 45kg',      'GAS_LON', 'SAIGON_PETRO', 'bình',  TRUE,  45::numeric, 2280000::bigint, 12::bigint,  5::bigint, 'Bình gas công nghiệp Saigon Petro 45kg'),
     ('GAS45-PV',     'Gas PetroVietnam công nghiệp 45kg',      'GAS_LON', 'PVGAS',        'bình',  TRUE,  45::numeric, 2350000::bigint,  4::bigint,  3::bigint, 'Bình gas công nghiệp PV Gas 45kg'),
     ('GAS45-GD',     'Gas Gia Đình công nghiệp 45kg',          'GAS_LON', 'GIADINH_GAS',  'bình',  TRUE,  45::numeric, 2250000::bigint, 10::bigint,  4::bigint, 'Bình gas công nghiệp Gia Đình 45kg'),
-    ('GAO-ST25-OC5', 'Gạo ST25 Ông Cua túi 5kg',               'GAO',     'ONG_CUA',      'túi',   FALSE, NULL,         215000::bigint, 34::bigint,  0::bigint, 'Gạo đặc sản ST25 chính hãng Hồ Quang Trí'),
-    ('GAO-ST25-VG5', 'Gạo Vua Gạo ST25 túi 5kg',               'GAO',     'VUA_GAO',      'túi',   FALSE, NULL,         185000::bigint, 26::bigint,  0::bigint, 'Gạo thơm ST25 Vua Gạo túi 5kg'),
-    ('GAO-HNT-TL5',  'Gạo Hạt Ngọc Trời Thiên Long túi 5kg',   'GAO',     'LOC_TROI',     'túi',   FALSE, NULL,         130000::bigint, 42::bigint,  0::bigint, 'Gạo thơm dẻo Lộc Trời chuẩn SRP'),
-    ('GAO-HNT-BD5',  'Gạo Hạt Ngọc Trời Bắc Đẩu túi 5kg',      'GAO',     'LOC_TROI',     'túi',   FALSE, NULL,         155000::bigint,  8::bigint,  0::bigint, 'Gạo thơm dẻo Hạt Ngọc Trời Bắc Đẩu'),
-    ('GAO-NH-10',    'Gạo Nàng Hoa bao 10kg',                  'GAO',     'NANG_HOA',     'bao',   FALSE, NULL,         220000::bigint, 25::bigint,  0::bigint, 'Gạo Nàng Hoa bao 10kg'),
-    ('GAO-NH-25',    'Gạo Nàng Hoa bao 25kg (cho quán)',       'GAO',     'NANG_HOA',     'bao',   FALSE, NULL,         530000::bigint, 15::bigint,  0::bigint, 'Gạo Nàng Hoa bao 25kg cho quán cơm'),
-    ('GAO-TT-10',    'Gạo Thơm Thái hạt dài bao 10kg',         'GAO',     'VUA_GAO',      'bao',   FALSE, NULL,         200000::bigint, 30::bigint,  0::bigint, 'Gạo Thơm Thái bao 10kg'),
+    ('GAO-ST25-OC5', 'Gạo ST25 Ông Cua',                      'GAO',     'ONG_CUA',      'kg',    FALSE, NULL,          43000::bigint, 170::bigint, 0::bigint, 'Gạo đặc sản ST25 chính hãng Hồ Quang Trí (chuẩn bao 25kg, bán lẻ theo kg)'),
+    ('GAO-ST25-VG5', 'Gạo Vua Gạo ST25',                      'GAO',     'VUA_GAO',      'kg',    FALSE, NULL,          37000::bigint, 130::bigint, 0::bigint, 'Gạo thơm ST25 Vua Gạo (chuẩn bao 25kg, bán lẻ theo kg)'),
+    ('GAO-HNT-TL5',  'Gạo Hạt Ngọc Trời Thiên Long',          'GAO',     'LOC_TROI',     'kg',    FALSE, NULL,          26000::bigint, 210::bigint, 0::bigint, 'Gạo thơm dẻo Lộc Trời chuẩn SRP (chuẩn bao 25kg, bán lẻ theo kg)'),
+    ('GAO-HNT-BD5',  'Gạo Hạt Ngọc Trời Bắc Đẩu',             'GAO',     'LOC_TROI',     'kg',    FALSE, NULL,          31000::bigint,  40::bigint, 0::bigint, 'Gạo thơm dẻo Hạt Ngọc Trời Bắc Đẩu (chuẩn bao 25kg, bán lẻ theo kg)'),
+    ('GAO-NH-10',    'Gạo Nàng Hoa',                          'GAO',     'NANG_HOA',     'kg',    FALSE, NULL,          22000::bigint, 250::bigint, 0::bigint, 'Gạo Nàng Hoa hạt dài dẻo ngọt (chuẩn bao 25kg, bán lẻ theo kg)'),
+    ('GAO-NH-25',    'Gạo Nàng Hoa (cho quán)',               'GAO',     'NANG_HOA',     'kg',    FALSE, NULL,          21200::bigint, 375::bigint, 0::bigint, 'Gạo Nàng Hoa chuẩn bao 25kg cho quán cơm, cho phép sớt lẻ theo kg'),
+    ('GAO-TT-10',    'Gạo Thơm Thái hạt dài',                 'GAO',     'VUA_GAO',      'kg',    FALSE, NULL,          20000::bigint, 300::bigint, 0::bigint, 'Gạo Thơm Thái mềm cơm (chuẩn bao 25kg, bán lẻ theo kg)'),
     ('NUOC-LV-19L',  'Nước khoáng La Vie bình 19L',            'NUOC',    'LAVIE',        'bình',  FALSE, NULL,          72000::bigint, 55::bigint,  0::bigint, 'Nước khoáng thiên nhiên La Vie 19L'),
     ('NUOC-LV-VIVA', 'Nước tinh khiết La Vie Viva có vòi 18.5L','NUOC',   'LAVIE',        'bình',  FALSE, NULL,          64000::bigint, 48::bigint,  0::bigint, 'Nước tinh khiết La Vie Viva có vòi'),
     ('NUOC-VH-20L',  'Nước khoáng Vĩnh Hảo bình 20L',          'NUOC',    'VINH_HAO',     'bình',  FALSE, NULL,          75000::bigint, 40::bigint,  0::bigint, 'Nước khoáng thiên nhiên Vĩnh Hảo 20L'),
@@ -95,8 +95,8 @@ WITH price_seed(code, unit_price) AS (
     VALUES
     ('GAS12-PLX', 615000), ('GAS12-SP', 605000), ('GAS12-PV', 620000), ('GAS12-GD', 595000), ('GAS12-TT', 610000),
     ('GAS45-PLX', 2320000), ('GAS45-SP', 2280000), ('GAS45-PV', 2350000), ('GAS45-GD', 2250000),
-    ('GAO-ST25-OC5', 215000), ('GAO-ST25-VG5', 185000), ('GAO-HNT-TL5', 130000), ('GAO-HNT-BD5', 155000),
-    ('GAO-NH-10', 220000), ('GAO-NH-25', 530000), ('GAO-TT-10', 200000),
+    ('GAO-ST25-OC5', 43000), ('GAO-ST25-VG5', 37000), ('GAO-HNT-TL5', 26000), ('GAO-HNT-BD5', 31000),
+    ('GAO-NH-10', 22000), ('GAO-NH-25', 21200), ('GAO-TT-10', 20000),
     ('NUOC-LV-19L', 72000), ('NUOC-LV-VIVA', 64000), ('NUOC-VH-20L', 75000), ('NUOC-VHW-20L', 62000),
     ('NUOC-IL-19L', 76000), ('NUOC-BD-19L', 42000), ('NUOC-AQF-500', 102000), ('NUOC-STR-20L', 60000)
 )
@@ -112,8 +112,8 @@ WITH stock_seed(code, full_qty) AS (
     VALUES
     ('GAS12-PLX', 28), ('GAS12-SP', 24), ('GAS12-PV', 7), ('GAS12-GD', 19), ('GAS12-TT', 6),
     ('GAS45-PLX', 14), ('GAS45-SP', 12), ('GAS45-PV', 4), ('GAS45-GD', 10),
-    ('GAO-ST25-OC5', 34), ('GAO-ST25-VG5', 26), ('GAO-HNT-TL5', 42), ('GAO-HNT-BD5', 8),
-    ('GAO-NH-10', 25), ('GAO-NH-25', 15), ('GAO-TT-10', 30),
+    ('GAO-ST25-OC5', 170), ('GAO-ST25-VG5', 130), ('GAO-HNT-TL5', 210), ('GAO-HNT-BD5', 40),
+    ('GAO-NH-10', 250), ('GAO-NH-25', 375), ('GAO-TT-10', 300),
     ('NUOC-LV-19L', 55), ('NUOC-LV-VIVA', 48), ('NUOC-VH-20L', 40), ('NUOC-VHW-20L', 65),
     ('NUOC-IL-19L', 9), ('NUOC-BD-19L', 72), ('NUOC-AQF-500', 38), ('NUOC-STR-20L', 32)
 )
@@ -140,58 +140,58 @@ JOIN brands b ON b.code = es.brand_code
 CROSS JOIN (SELECT id FROM warehouses WHERE code = 'WH-GAS' LIMIT 1) w
 ON CONFLICT (warehouse_id, brand_id, cylinder_weight_kg) DO NOTHING;
 
--- 4e. Thương hiệu, 22 mẫu Bếp gas & 18 Linh kiện bếp gas thực tế (riêng theo bếp + dùng chung bán lẻ)
+-- 4e. Thương hiệu, 22 mẫu Bếp & 18 Linh kiện bếp thực tế (riêng theo bếp + dùng chung bán lẻ)
 INSERT INTO brands (code, name, description, is_active) VALUES
-    ('RINNAI',    'Rinnai',    'Bếp gas dương, bếp âm và linh kiện công nghệ Nhật Bản Rinnai', TRUE),
-    ('NAMILUX',   'Namilux',   'Bếp gas đôi, bếp mini và van điều áp tự ngắt an toàn Namilux', TRUE),
-    ('SUNHOUSE',  'Sunhouse',  'Bếp gas đôi mặt kính cường lực và phụ kiện Sunhouse', TRUE),
-    ('PALOMA',    'Paloma',    'Bếp gas Nhật Bản Paloma bền bỉ, đầu đốt tiết kiệm gas', TRUE),
-    ('SAKURA',    'Sakura',    'Bếp gas mặt kính và inox công nghệ Đài Loan Sakura bền đẹp', TRUE),
-    ('BLUESTAR',  'Bluestar',  'Bếp gas đôi mặt kính phổ thông Bluestar tiết kiệm gas', TRUE),
-    ('WONDERFUL', 'Wonderful', 'Bếp gas công nghiệp khò và linh kiện bếp gas phổ thông', TRUE)
+    ('RINNAI',    'Rinnai',    'Bếp dương, bếp âm và linh kiện công nghệ Nhật Bản Rinnai', TRUE),
+    ('NAMILUX',   'Namilux',   'Bếp đôi, bếp mini và van điều áp tự ngắt an toàn Namilux', TRUE),
+    ('SUNHOUSE',  'Sunhouse',  'Bếp đôi mặt kính cường lực và phụ kiện Sunhouse', TRUE),
+    ('PALOMA',    'Paloma',    'Bếp Nhật Bản Paloma bền bỉ, đầu đốt tiết kiệm gas', TRUE),
+    ('SAKURA',    'Sakura',    'Bếp mặt kính và inox công nghệ Đài Loan Sakura bền đẹp', TRUE),
+    ('BLUESTAR',  'Bluestar',  'Bếp đôi mặt kính phổ thông Bluestar tiết kiệm gas', TRUE),
+    ('WONDERFUL', 'Wonderful', 'Bếp công nghiệp khò và linh kiện bếp phổ thông', TRUE)
 ON CONFLICT (code) DO NOTHING;
 
 WITH stove_seed(code, name, cat_code, brand_code, unit, price, full_qty, descr) AS (
     VALUES
-    -- 22 mẫu Bếp gas phổ biến tại Việt Nam (Namilux, Rinnai, Sunhouse, Paloma, Sakura, Bluestar, công nghiệp)
-    ('BEP-RN-360',    'Bếp gas đôi Rinnai RV-360(G)N mặt men',             'BEP_GAS',       'RINNAI',    'cái', 1150000::bigint,  6::bigint, 'Bếp gas đôi dương mặt phủ men chống dính, đánh lửa Magneto, đầu đốt gang bền bỉ'),
-    ('BEP-RN-260',    'Bếp gas đôi Rinnai RV-260(G)N đầu đốt đồng',        'BEP_GAS',       'RINNAI',    'cái',  980000::bigint,  5::bigint, 'Bếp gas đôi Rinnai phổ thông, đầu đốt đồng thau ngọn lửa xanh'),
-    ('BEP-RN-375',    'Bếp gas đôi Rinnai RV-375(G)N mặt men có đầu hâm',  'BEP_GAS',       'RINNAI',    'cái', 1350000::bigint,  5::bigint, 'Bếp gas đôi Rinnai có đầu hâm tiện lợi, đánh lửa Magneto siêu nhạy'),
-    ('BEP-RN-4680',   'Bếp gas đôi mặt kính Rinnai RV-4680(G) nguyên khối','BEP_GAS',       'RINNAI',    'cái', 2150000::bigint,  4::bigint, 'Bếp gas đôi mặt kính cường lực nguyên khối Rinnai, đầu đốt đồng tiết kiệm gas'),
-    ('BEP-RN-715GL',  'Bếp gas đôi mặt kính Rinnai RV-715Slim(GL-D)',      'BEP_GAS',       'RINNAI',    'cái', 2650000::bigint,  4::bigint, 'Bếp gas đôi dương mặt kính cường lực thiết kế Slim mỏng gọn, đầu đốt đồng thau siêu bền'),
-    ('BEP-RN-AM2G',   'Bếp gas âm Rinnai RVB-2Gi(B) mặt kính cường lực',   'BEP_GAS',       'RINNAI',    'cái', 3450000::bigint,  3::bigint, 'Bếp gas âm 2 lò mặt kính Schott chịu nhiệt, đánh lửa IC, cảm biến ngắt gas tự động'),
-    ('BEP-NM-601',    'Bếp gas đôi Namilux NA-601ASM mặt inox',            'BEP_GAS',       'NAMILUX',   'cái',  690000::bigint,  8::bigint, 'Bếp gas đôi dương mặt inox chống gỉ, công nghệ Nhật Bản, tiết kiệm gas'),
-    ('BEP-NM-682',    'Bếp gas đôi Namilux NA-682AFM mặt men chống dính',  'BEP_GAS',       'NAMILUX',   'cái',  760000::bigint,  7::bigint, 'Bếp gas đôi dương Namilux mặt men dễ lau chùi, kiềng 5 chân chắc chắn'),
-    ('BEP-NM-705',    'Bếp gas đôi Namilux NA-705AXM mặt inox dày',        'BEP_GAS',       'NAMILUX',   'cái',  820000::bigint,  7::bigint, 'Bếp gas đôi dương Namilux khung inox dày chắc chắn, đầu đốt hợp kim bền bỉ'),
-    ('BEP-NM-DL2163', 'Bếp gas đôi mặt kính Namilux DL2163PG',             'BEP_GAS',       'NAMILUX',   'cái', 1050000::bigint,  5::bigint, 'Bếp gas đôi dương mặt kính cường lực chịu lực chịu nhiệt Namilux, dễ vệ sinh'),
-    ('BEP-NM-DL2463', 'Bếp gas đôi mặt kính Namilux DL2463PG đầu đốt đồng','BEP_GAS',       'NAMILUX',   'cái', 1180000::bigint,  5::bigint, 'Bếp gas đôi mặt kính Namilux cao cấp, đầu đốt đồng thau chống ăn mòn'),
-    ('BEP-NM-MINI',   'Bếp gas mini du lịch Namilux NA-192PF',             'BEP_GAS',       'NAMILUX',   'cái',  320000::bigint, 12::bigint, 'Bếp gas mini van ngắt an toàn Inline-Cut dùng bình gas lon'),
-    ('BEP-NM-MINI2',  'Bếp gas mini chống gió Namilux Mother NA-242PF',    'BEP_GAS',       'NAMILUX',   'cái',  390000::bigint, 10::bigint, 'Bếp gas mini cao cấp Namilux Mother công suất mạnh, vòng chắn gió tốt'),
-    ('BEP-SH-3105',   'Bếp gas đôi mặt kính Sunhouse SHB3105MD',           'BEP_GAS',       'SUNHOUSE',  'cái',  920000::bigint,  7::bigint, 'Bếp gas đôi mặt kính cường lực phổ thông Sunhouse, họng inox chịu nhiệt'),
-    ('BEP-SH-3223',   'Bếp gas đôi mặt kính Sunhouse SHB3223MT',           'BEP_GAS',       'SUNHOUSE',  'cái', 1090000::bigint,  6::bigint, 'Bếp gas đôi mặt kính cường lực họa tiết sang trọng, họng thép không gỉ'),
-    ('BEP-SH-3365',   'Bếp gas đôi mặt kính Sunhouse SHB3365 đầu đốt đồng','BEP_GAS',       'SUNHOUSE',  'cái', 1290000::bigint,  6::bigint, 'Bếp gas đôi mặt kính cường lực toàn phần Sunhouse, đầu đốt đồng thau ngọn lửa xanh'),
-    ('BEP-SH-AM88',   'Bếp gas âm mặt kính Sunhouse Mama MMB0782L',        'BEP_GAS',       'SUNHOUSE',  'cái', 2890000::bigint,  3::bigint, 'Bếp gas âm 2 lò mặt kính cường lực Sunhouse Mama, đánh lửa IC, kiềng gang dày'),
-    ('BEP-PL-V71',    'Bếp gas đôi Paloma PA-V71ER mặt men Nhật',          'BEP_GAS',       'PALOMA',    'cái', 2250000::bigint,  4::bigint, 'Bếp gas đôi Nhật Bản siêu bền, đầu đốt Eco siêu tiết kiệm gas'),
-    ('BEP-PL-7PSJ',   'Bếp gas đôi Paloma PA-7PSJ mặt men cao cấp Nhật',   'BEP_GAS',       'PALOMA',    'cái', 2950000::bigint,  3::bigint, 'Bếp gas đôi nhập khẩu nguyên chiếc Nhật Bản, cảm biến ngắt gas an toàn'),
-    ('BEP-SK-690G',   'Bếp gas đôi mặt kính Sakura SG-690G đầu đốt đồng',  'BEP_GAS',       'SAKURA',    'cái', 1590000::bigint,  5::bigint, 'Bếp gas đôi mặt kính cường lực Sakura Đài Loan, đầu đốt đồng 2 vòng lửa'),
-    ('BEP-BS-290',    'Bếp gas đôi mặt kính Bluestar NG-5780C tiết kiệm',  'BEP_GAS',       'BLUESTAR',  'cái',  850000::bigint,  8::bigint, 'Bếp gas đôi mặt kính cường lực Bluestar giá tốt, điếu inox bền bỉ'),
-    ('BEP-CN-5A1',    'Bếp gas công nghiệp khò Wonderful 5A1',             'BEP_GAS',       'WONDERFUL', 'cái',  750000::bigint,  7::bigint, 'Bếp khò cao áp gang đúc chuyên dụng cho quán ăn, nhà hàng, nấu tiệc'),
+    -- 22 mẫu Bếp phổ biến tại Việt Nam (Namilux, Rinnai, Sunhouse, Paloma, Sakura, Bluestar, công nghiệp)
+    ('BEP-RN-360',    'Bếp đôi Rinnai RV-360(G)N mặt men',             'BEP_GAS',       'RINNAI',    'cái', 1150000::bigint,  6::bigint, 'Bếp đôi dương mặt phủ men chống dính, đánh lửa Magneto, đầu đốt gang bền bỉ'),
+    ('BEP-RN-260',    'Bếp đôi Rinnai RV-260(G)N đầu đốt đồng',        'BEP_GAS',       'RINNAI',    'cái',  980000::bigint,  5::bigint, 'Bếp đôi Rinnai phổ thông, đầu đốt đồng thau ngọn lửa xanh'),
+    ('BEP-RN-375',    'Bếp đôi Rinnai RV-375(G)N mặt men có đầu hâm',  'BEP_GAS',       'RINNAI',    'cái', 1350000::bigint,  5::bigint, 'Bếp đôi Rinnai có đầu hâm tiện lợi, đánh lửa Magneto siêu nhạy'),
+    ('BEP-RN-4680',   'Bếp đôi mặt kính Rinnai RV-4680(G) nguyên khối','BEP_GAS',       'RINNAI',    'cái', 2150000::bigint,  4::bigint, 'Bếp đôi mặt kính cường lực nguyên khối Rinnai, đầu đốt đồng tiết kiệm gas'),
+    ('BEP-RN-715GL',  'Bếp đôi mặt kính Rinnai RV-715Slim(GL-D)',      'BEP_GAS',       'RINNAI',    'cái', 2650000::bigint,  4::bigint, 'Bếp đôi dương mặt kính cường lực thiết kế Slim mỏng gọn, đầu đốt đồng thau siêu bền'),
+    ('BEP-RN-AM2G',   'Bếp âm Rinnai RVB-2Gi(B) mặt kính cường lực',   'BEP_GAS',       'RINNAI',    'cái', 3450000::bigint,  3::bigint, 'Bếp âm 2 lò mặt kính Schott chịu nhiệt, đánh lửa IC, cảm biến ngắt gas tự động'),
+    ('BEP-NM-601',    'Bếp đôi Namilux NA-601ASM mặt inox',            'BEP_GAS',       'NAMILUX',   'cái',  690000::bigint,  8::bigint, 'Bếp đôi dương mặt inox chống gỉ, công nghệ Nhật Bản, tiết kiệm gas'),
+    ('BEP-NM-682',    'Bếp đôi Namilux NA-682AFM mặt men chống dính',  'BEP_GAS',       'NAMILUX',   'cái',  760000::bigint,  7::bigint, 'Bếp đôi dương Namilux mặt men dễ lau chùi, kiềng 5 chân chắc chắn'),
+    ('BEP-NM-705',    'Bếp đôi Namilux NA-705AXM mặt inox dày',        'BEP_GAS',       'NAMILUX',   'cái',  820000::bigint,  7::bigint, 'Bếp đôi dương Namilux khung inox dày chắc chắn, đầu đốt hợp kim bền bỉ'),
+    ('BEP-NM-DL2163', 'Bếp đôi mặt kính Namilux DL2163PG',             'BEP_GAS',       'NAMILUX',   'cái', 1050000::bigint,  5::bigint, 'Bếp đôi dương mặt kính cường lực chịu lực chịu nhiệt Namilux, dễ vệ sinh'),
+    ('BEP-NM-DL2463', 'Bếp đôi mặt kính Namilux DL2463PG đầu đốt đồng','BEP_GAS',       'NAMILUX',   'cái', 1180000::bigint,  5::bigint, 'Bếp đôi mặt kính Namilux cao cấp, đầu đốt đồng thau chống ăn mòn'),
+    ('BEP-NM-MINI',   'Bếp mini du lịch Namilux NA-192PF',             'BEP_GAS',       'NAMILUX',   'cái',  320000::bigint, 12::bigint, 'Bếp mini van ngắt an toàn Inline-Cut dùng bình gas lon'),
+    ('BEP-NM-MINI2',  'Bếp mini chống gió Namilux Mother NA-242PF',    'BEP_GAS',       'NAMILUX',   'cái',  390000::bigint, 10::bigint, 'Bếp mini cao cấp Namilux Mother công suất mạnh, vòng chắn gió tốt'),
+    ('BEP-SH-3105',   'Bếp đôi mặt kính Sunhouse SHB3105MD',           'BEP_GAS',       'SUNHOUSE',  'cái',  920000::bigint,  7::bigint, 'Bếp đôi mặt kính cường lực phổ thông Sunhouse, họng inox chịu nhiệt'),
+    ('BEP-SH-3223',   'Bếp đôi mặt kính Sunhouse SHB3223MT',           'BEP_GAS',       'SUNHOUSE',  'cái', 1090000::bigint,  6::bigint, 'Bếp đôi mặt kính cường lực họa tiết sang trọng, họng thép không gỉ'),
+    ('BEP-SH-3365',   'Bếp đôi mặt kính Sunhouse SHB3365 đầu đốt đồng','BEP_GAS',       'SUNHOUSE',  'cái', 1290000::bigint,  6::bigint, 'Bếp đôi mặt kính cường lực toàn phần Sunhouse, đầu đốt đồng thau ngọn lửa xanh'),
+    ('BEP-SH-AM88',   'Bếp âm mặt kính Sunhouse Mama MMB0782L',        'BEP_GAS',       'SUNHOUSE',  'cái', 2890000::bigint,  3::bigint, 'Bếp âm 2 lò mặt kính cường lực Sunhouse Mama, đánh lửa IC, kiềng gang dày'),
+    ('BEP-PL-V71',    'Bếp đôi Paloma PA-V71ER mặt men Nhật',          'BEP_GAS',       'PALOMA',    'cái', 2250000::bigint,  4::bigint, 'Bếp đôi Nhật Bản siêu bền, đầu đốt Eco siêu tiết kiệm gas'),
+    ('BEP-PL-7PSJ',   'Bếp đôi Paloma PA-7PSJ mặt men cao cấp Nhật',   'BEP_GAS',       'PALOMA',    'cái', 2950000::bigint,  3::bigint, 'Bếp đôi nhập khẩu nguyên chiếc Nhật Bản, cảm biến ngắt gas an toàn'),
+    ('BEP-SK-690G',   'Bếp đôi mặt kính Sakura SG-690G đầu đốt đồng',  'BEP_GAS',       'SAKURA',    'cái', 1590000::bigint,  5::bigint, 'Bếp đôi mặt kính cường lực Sakura Đài Loan, đầu đốt đồng 2 vòng lửa'),
+    ('BEP-BS-290',    'Bếp đôi mặt kính Bluestar NG-5780C tiết kiệm',  'BEP_GAS',       'BLUESTAR',  'cái',  850000::bigint,  8::bigint, 'Bếp đôi mặt kính cường lực Bluestar giá tốt, điếu inox bền bỉ'),
+    ('BEP-CN-5A1',    'Bếp công nghiệp khò Wonderful 5A1',             'BEP_GAS',       'WONDERFUL', 'cái',  750000::bigint,  7::bigint, 'Bếp khò cao áp gang đúc chuyên dụng cho quán ăn, nhà hàng, nấu tiệc'),
     -- 10 Linh kiện riêng theo từng dòng bếp (vẫn bán lẻ từng món cho khách)
     ('LK-MD-RN360',   'Miếng đồng (mâm chia lửa) Rinnai RV-360 / RV-260',  'LINH_KIEN_BEP', 'RINNAI',    'cái',   95000::bigint, 22::bigint, 'Mâm chia lửa đồng thau nguyên khối lắp vừa bếp Rinnai RV-360, RV-260'),
     ('LK-MD-RN715',   'Mâm chia lửa đồng thau Rinnai RV-715Slim (lớn)',    'LINH_KIEN_BEP', 'RINNAI',    'cái',  145000::bigint, 12::bigint, 'Mâm chia lửa đồng thau chính hãng cho dòng bếp mặt kính Rinnai RV-715Slim'),
-    ('LK-DIEU-RN',    'Điếu inox bếp dương Rinnai (trái / phải)',          'LINH_KIEN_BEP', 'RINNAI',    'cái',   65000::bigint, 18::bigint, 'Ống điếu inox không gỉ chịu nhiệt cao dành cho bếp gas dương Rinnai'),
+    ('LK-DIEU-RN',    'Điếu inox bếp dương Rinnai (trái / phải)',          'LINH_KIEN_BEP', 'RINNAI',    'cái',   65000::bigint, 18::bigint, 'Ống điếu inox không gỉ chịu nhiệt cao dành cho bếp dương Rinnai'),
     ('LK-MD-RNAM',    'Mâm chia lửa đồng thau bếp âm Rinnai RVB-2Gi',      'LINH_KIEN_BEP', 'RINNAI',    'cái',  220000::bigint,  8::bigint, 'Mâm chia lửa đồng thau 2 vòng lửa có đầu hâm cho bếp âm Rinnai'),
-    ('LK-KIENG-RNAM', 'Kiềng gang đúc vuông bếp âm Rinnai RVB-2Gi',        'LINH_KIEN_BEP', 'RINNAI',    'cái',  115000::bigint, 10::bigint, 'Kiềng gang đúc nặng chống trượt nồi chuyên cho bếp gas âm Rinnai'),
-    ('LK-NUT-KIM',    'Nút vặn hợp kim nhôm sang trọng cho bếp gas âm',    'LINH_KIEN_BEP', 'RINNAI',    'cái',   48000::bigint, 16::bigint, 'Núm xoay kim loại chịu nhiệt cao cấp dùng thay thế cho bếp âm mặt kính'),
+    ('LK-KIENG-RNAM', 'Kiềng gang đúc vuông bếp âm Rinnai RVB-2Gi',        'LINH_KIEN_BEP', 'RINNAI',    'cái',  115000::bigint, 10::bigint, 'Kiềng gang đúc nặng chống trượt nồi chuyên cho bếp âm Rinnai'),
+    ('LK-NUT-KIM',    'Nút vặn hợp kim nhôm sang trọng cho bếp âm',    'LINH_KIEN_BEP', 'RINNAI',    'cái',   48000::bigint, 16::bigint, 'Núm xoay kim loại chịu nhiệt cao cấp dùng thay thế cho bếp âm mặt kính'),
     ('LK-MD-NM601',   'Mâm chia lửa hợp kim Namilux NA-601 / 705 / Kính',  'LINH_KIEN_BEP', 'NAMILUX',   'cái',   55000::bigint, 24::bigint, 'Đầu đốt hợp kim chịu nhiệt lắp vừa bếp đôi Namilux NA-601, NA-705, DL2163 & Sunhouse'),
     ('LK-MD-PLV71',   'Đầu đốt đồng thau chính hãng Paloma PA-V71',        'LINH_KIEN_BEP', 'PALOMA',    'cái',  165000::bigint,  9::bigint, 'Đầu đốt Eco đồng thau chính hãng Paloma Nhật Bản'),
     ('LK-DIEU-CN5A1', 'Điếu gang đúc + hoa sen bếp khò công nghiệp 5A1',   'LINH_KIEN_BEP', 'WONDERFUL', 'bộ',   120000::bigint, 14::bigint, 'Cụm điếu gang và bát chia lửa bếp khò cao áp 5A1 cho quán ăn'),
-    ('LK-IC-BEPAM',   'Bộ đánh lửa IC dùng pin bếp gas âm (2 đầu)',        'LINH_KIEN_BEP', 'RINNAI',    'bộ',   145000::bigint,  7::bigint, 'Hộp đánh lửa IC 1.5V kèm dây cao áp dùng thay thế cho bếp gas âm'),
-    -- 8 Linh kiện dùng chung (phù hợp đa số bếp gas dương & bán lẻ phổ biến)
-    ('LK-KIENG-5C',   'Kiềng bếp gas dương 5 chân tráng men (dùng chung)', 'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   35000::bigint, 35::bigint, 'Kiềng thép tráng men 5 chân tiêu chuẩn lắp vừa hầu hết bếp gas dương'),
+    ('LK-IC-BEPAM',   'Bộ đánh lửa IC dùng pin bếp âm (2 đầu)',        'LINH_KIEN_BEP', 'RINNAI',    'bộ',   145000::bigint,  7::bigint, 'Hộp đánh lửa IC 1.5V kèm dây cao áp dùng thay thế cho bếp âm'),
+    -- 8 Linh kiện dùng chung (phù hợp đa số bếp dương & bán lẻ phổ biến)
+    ('LK-KIENG-5C',   'Kiềng bếp dương 5 chân tráng men (dùng chung)', 'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   35000::bigint, 35::bigint, 'Kiềng thép tráng men 5 chân tiêu chuẩn lắp vừa hầu hết bếp dương'),
     ('LK-KIENG-CG',   'Kiềng chắn gió tiết kiệm gas 5 chân',               'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   55000::bigint, 20::bigint, 'Kiềng chắn gió tập trung nhiệt giúp giảm hao gas khi nấu'),
-    ('LK-KHAY-INOX',  'Khay hứng mỡ inox tròn bếp gas dương (dùng chung)', 'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   25000::bigint, 30::bigint, 'Khay hứng dầu mỡ inox 304 dễ tháo rửa, lắp vừa đa số bếp gas dương 2 lò'),
-    ('LK-NUT-8MM',    'Nút vặn bếp gas nhựa chịu nhiệt trục 8mm',          'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   18000::bigint, 45::bigint, 'Núm vặn bật bếp lỗ trục bán nguyệt 8mm dùng chung nhiều dòng bếp'),
+    ('LK-KHAY-INOX',  'Khay hứng mỡ inox tròn bếp dương (dùng chung)', 'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   25000::bigint, 30::bigint, 'Khay hứng dầu mỡ inox 304 dễ tháo rửa, lắp vừa đa số bếp dương 2 lò'),
+    ('LK-NUT-8MM',    'Nút vặn bếp nhựa chịu nhiệt trục 8mm',          'LINH_KIEN_BEP', 'WONDERFUL', 'cái',   18000::bigint, 45::bigint, 'Núm vặn bật bếp lỗ trục bán nguyệt 8mm dùng chung nhiều dòng bếp'),
     ('LK-VAN-NM',     'Van điều áp tự ngắt an toàn Namilux NA-336S',       'LINH_KIEN_BEP', 'NAMILUX',   'cái',  240000::bigint, 18::bigint, 'Van giảm áp có cầu chì tự ngắt gas khi tuột/đứt dây, an toàn tuyệt đối'),
     ('LK-VAN-CHUP',   'Van chụp an toàn Petrolimex chính hãng',            'LINH_KIEN_BEP', 'PETROLIMEX','cái',  295000::bigint, 14::bigint, 'Van chụp cao cấp chuyên dụng cho bình gas Petrolimex 12kg van chụp'),
     ('LK-DAY-THEP',   'Dây dẫn gas lõi thép chống chuột 1.5m + cổ dê',     'LINH_KIEN_BEP', 'NAMILUX',   'bộ',    85000::bigint, 30::bigint, 'Dây dẫn gas cao su 3 lớp lõi thép chống chuột cắn kèm 2 cổ dê inox'),
@@ -291,13 +291,13 @@ ON CONFLICT DO NOTHING;
 -- Ánh xạ linh kiện dùng chung (bán lẻ cho đa số các dòng bếp)
 WITH universal_links(part_code, part_role, note) AS (
     VALUES
-    ('LK-KIENG-5C',  'KIENG_BEP',   'Lắp vừa hầu hết bếp gas dương 5 chân phổ thông'),
+    ('LK-KIENG-5C',  'KIENG_BEP',   'Lắp vừa hầu hết bếp dương 5 chân phổ thông'),
     ('LK-KIENG-CG',  'KIENG_BEP',   'Đặt trực tiếp lên kiềng bếp dương để chắn gió'),
     ('LK-KHAY-INOX', 'KIENG_BEP',   'Khay hứng dầu mỡ inox lắp vừa đa số bếp dương'),
     ('LK-NUT-8MM',   'NUT_VAN',     'Trục bán nguyệt 8mm phổ thông'),
-    ('LK-VAN-NM',    'VAN_DAY_GAS', 'Dùng cho mọi bình gas 12kg dân dụng & bếp gas đôi'),
+    ('LK-VAN-NM',    'VAN_DAY_GAS', 'Dùng cho mọi bình gas 12kg dân dụng & bếp đôi'),
     ('LK-VAN-CHUP',  'VAN_DAY_GAS', 'Dùng cho bình gas van chụp Petrolimex & bếp gia đình'),
-    ('LK-DAY-THEP',  'VAN_DAY_GAS', 'Dây nối chuẩn phi 9mm cho mọi bếp gas'),
+    ('LK-DAY-THEP',  'VAN_DAY_GAS', 'Dây nối chuẩn phi 9mm cho mọi bếp'),
     ('LK-SU-DL',     'DANH_LUA',    'Sứ đánh lửa Magneto dùng chung cho bếp dương')
 )
 INSERT INTO stove_part_compatibilities (stove_product_id, part_product_id, is_universal, part_role, note)

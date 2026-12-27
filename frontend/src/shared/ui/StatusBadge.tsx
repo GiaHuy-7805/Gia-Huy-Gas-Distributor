@@ -40,39 +40,39 @@ export type StatusCode = keyof typeof STATUS_LABELS
 
 /** Keep every business-status color mapping in this single component. */
 const STATUS_CLASSNAMES: Record<StatusCode, string> = {
-  MOI: 'bg-status-new/10 text-status-new',
-  NHAP: 'bg-status-new/10 text-status-new',
-  HOAN_THANH: 'bg-status-completed/10 text-status-completed',
-  HUY: 'bg-status-cancelled/10 text-status-cancelled',
-  DA_TRA: 'bg-status-paid/10 text-status-paid',
-  TRA_MOT_PHAN: 'bg-status-partial/15 text-status-partial',
-  GHI_NO: 'bg-status-credit/10 text-status-credit',
-  CHUA_THANH_TOAN: 'bg-status-credit/10 text-status-credit',
-  CHUA_XAC_NHAN: 'bg-secondary text-muted-foreground',
-  DA_THU: 'bg-success-soft text-success',
-  MUON_VO: 'bg-warning-soft text-warning',
-  THU_VO_MOI: 'bg-info-soft text-info',
-  V1: 'bg-info-soft text-info',
-  V2: 'bg-warning-soft text-warning',
-  V3: 'bg-success-soft text-success',
-  V4: 'bg-secondary text-secondary-foreground',
-  LE: 'bg-secondary text-secondary-foreground',
-  QUAN: 'bg-info-soft text-info',
-  VANG_LAI: 'bg-muted text-muted-foreground',
-  DANG_KINH_DOANH: 'bg-success-soft text-success',
-  NGUNG_KINH_DOANH: 'bg-secondary text-muted-foreground',
-  DANG_LAM: 'bg-success-soft text-success',
-  DA_NGHI: 'bg-secondary text-muted-foreground',
-  CHUA_THU_HOI: 'bg-warning-soft text-warning',
-  DA_THU_HOI: 'bg-success-soft text-success',
-  HOAT_DONG: 'bg-success-soft text-success',
-  NGUNG: 'bg-secondary text-muted-foreground',
-  DANG_GIU: 'bg-warning-soft text-warning',
-  DA_HOAN: 'bg-success-soft text-success',
-  CHUA_DEN_HAN: 'bg-info-soft text-info',
-  DEN_HAN: 'bg-warning-soft text-warning',
-  QUA_HAN: 'bg-destructive/10 text-destructive',
-  DA_THANH_TOAN: 'bg-success-soft text-success',
+  MOI: 'border-status-new/25 bg-status-new/12 text-status-new',
+  NHAP: 'border-status-new/25 bg-status-new/12 text-status-new',
+  HOAN_THANH: 'border-status-completed/25 bg-status-completed/12 text-status-completed',
+  HUY: 'border-status-cancelled/25 bg-status-cancelled/12 text-status-cancelled',
+  DA_TRA: 'border-status-paid/25 bg-status-paid/12 text-status-paid',
+  TRA_MOT_PHAN: 'border-status-partial/25 bg-status-partial/15 text-status-partial',
+  GHI_NO: 'border-status-credit/25 bg-status-credit/12 text-status-credit',
+  CHUA_THANH_TOAN: 'border-status-credit/25 bg-status-credit/12 text-status-credit',
+  CHUA_XAC_NHAN: 'border-border/70 bg-secondary/90 text-muted-foreground',
+  DA_THU: 'border-success/25 bg-success-soft text-success',
+  MUON_VO: 'border-warning/25 bg-warning-soft text-warning',
+  THU_VO_MOI: 'border-info/25 bg-info-soft text-info',
+  V1: 'border-info/25 bg-info-soft text-info',
+  V2: 'border-warning/25 bg-warning-soft text-warning',
+  V3: 'border-success/25 bg-success-soft text-success',
+  V4: 'border-border/70 bg-secondary/90 text-secondary-foreground',
+  LE: 'border-border/70 bg-secondary/90 text-secondary-foreground',
+  QUAN: 'border-info/25 bg-info-soft text-info',
+  VANG_LAI: 'border-border/60 bg-muted text-muted-foreground',
+  DANG_KINH_DOANH: 'border-success/25 bg-success-soft text-success',
+  NGUNG_KINH_DOANH: 'border-border/70 bg-secondary/90 text-muted-foreground',
+  DANG_LAM: 'border-success/25 bg-success-soft text-success',
+  DA_NGHI: 'border-border/70 bg-secondary/90 text-muted-foreground',
+  CHUA_THU_HOI: 'border-warning/25 bg-warning-soft text-warning',
+  DA_THU_HOI: 'border-success/25 bg-success-soft text-success',
+  HOAT_DONG: 'border-success/25 bg-success-soft text-success',
+  NGUNG: 'border-border/70 bg-secondary/90 text-muted-foreground',
+  DANG_GIU: 'border-warning/25 bg-warning-soft text-warning',
+  DA_HOAN: 'border-success/25 bg-success-soft text-success',
+  CHUA_DEN_HAN: 'border-info/25 bg-info-soft text-info',
+  DEN_HAN: 'border-warning/25 bg-warning-soft text-warning',
+  QUA_HAN: 'border-destructive/25 bg-destructive/12 text-destructive',
+  DA_THANH_TOAN: 'border-success/25 bg-success-soft text-success',
 }
 
 interface StatusBadgeProps {
@@ -85,7 +85,8 @@ export function StatusBadge({ status, showDescription = false }: StatusBadgeProp
   const visibleLabel = showDescription ? label : label.split(' · ')[0]
 
   return (
-    <Badge variant="outline" className={STATUS_CLASSNAMES[status]}>
+    <Badge variant="outline" className={`gap-1.5 font-semibold ${STATUS_CLASSNAMES[status]}`}>
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
       {visibleLabel}
     </Badge>
   )

@@ -6,6 +6,8 @@ import { Badge, Card, CardContent, CardHeader, CardTitle } from '../../../shared
 import { formatVnd } from '../../../shared/utils/format'
 import { MAX_LINE_QUANTITY } from '../lib/calculator'
 import { PRODUCT_CATEGORY_LABELS } from '../lib/labels'
+import { filterAndSortOrderProducts } from '../lib/productSearch'
+import { isRetailRiceProduct } from '../lib/riceUnits'
 import { orderService } from '../services/orderService'
 import type { Customer, DraftLine, OrderIssue, OrderPreview, Product } from '../types'
 import { OrderLineItem } from './OrderLineItem'
@@ -31,16 +33,17 @@ export function ProductSection({
   const search = useCallback((value: string) => orderService.searchProducts(value), [])
   const { results, loading, error } = useAsyncSearch(search, query, { enabled: customer !== null })
 
-  // Chỉ hiện hàng còn bình đầy/hàng khả dụng; báo rõ số mặt hàng đã ẩn vì hết tồn.
-  const available = useMemo(() => results.filter((product) => product.stockFull > 0), [results])
-  const hiddenCount = results.length - available.length
+  // Luôn ưu tiên Gas lên đầu; gõ "gas" chỉ hiện sản phẩm gas (không lẫn bếp/linh kiện); ẩn hàng hết tồn.
+  const rankedResults = useMemo(() => filterAndSortOrderProducts(results, query), [results, query])
+  const available = useMemo(() => rankedResults.filter((product) => product.stockFull > 0), [rankedResults])
+  const hiddenCount = rankedResults.length - available.length
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle>2. Hàng hóa</CardTitle>
+      <CardHeader className="px-4 pb-2 pt-3.5">
+        <CardTitle className="text-sm font-bold">2. Hàng hóa</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3 px-4 pb-3.5 pt-0">
         <SearchPicker<Product>
           label="Tìm sản phẩm"
           errorId={formError ? errorId : undefined}
@@ -58,28 +61,37 @@ export function ProductSection({
           }}
           emptyMessage="Không có mặt hàng còn tồn phù hợp."
           footer={hiddenCount > 0 ? `Đã ẩn ${hiddenCount} mặt hàng hết tồn.` : undefined}
-          renderItem={(item) => (
-            <div className="flex items-center gap-3">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{item.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {item.code} · {item.brand} · {PRODUCT_CATEGORY_LABELS[item.category]}
+          renderItem={(item) => {
+            const retailRice = isRetailRiceProduct(item)
+            return (
+              <div className="flex items-center gap-2 sm:gap-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{item.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {item.code} · {item.brand} · {PRODUCT_CATEGORY_LABELS[item.category]}
+                    {retailRice ? ' · Bán lẻ theo kg (mặc định 25kg)' : ''}
+                  </span>
                 </span>
-              </span>
-              <span className="shrink-0 text-right">
-                <span className="block font-semibold tabular-nums">{formatVnd(item.defaultPrice)}</span>
-                <span className="block text-xs text-muted-foreground">
-                  Đầy {item.stockFull}{item.stockEmpty !== null ? ` · vỏ rỗng ${item.stockEmpty}` : ''}
+                <span className="shrink-0 text-right">
+                  <span className="block text-sm font-semibold tabular-nums">
+                    {formatVnd(item.defaultPrice)}
+                    {retailRice ? <span className="text-xs font-normal text-muted-foreground">/kg</span> : null}
+                  </span>
+                  <span className="block text-[11px] text-muted-foreground sm:text-xs">
+                    {retailRice
+                      ? `Tồn ${item.stockFull} kg (≈ ${Math.floor(item.stockFull / 25)} bao)`
+                      : <>Đầy {item.stockFull}{item.stockEmpty !== null ? ` · vỏ ${item.stockEmpty}` : ''}</>}
+                  </span>
                 </span>
-              </span>
-              {item.hasContainer ? <Badge variant="warning">Có vỏ</Badge> : null}
-            </div>
-          )}
+                {item.hasContainer ? <Badge variant="warning" className="hidden sm:inline-flex">Có vỏ</Badge> : null}
+              </div>
+            )
+          }}
         />
         {formError ? <p id={errorId} role="alert" className="text-sm font-medium text-destructive">{formError}</p> : null}
 
         {lines.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-10 text-center">
+          <div className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed py-6 text-center">
             {customer ? <ShoppingBasket className="h-8 w-8 text-muted-foreground" aria-hidden="true" /> : <PackageSearch className="h-8 w-8 text-muted-foreground" aria-hidden="true" />}
             <p className="font-semibold">Chưa có hàng trong đơn</p>
             <p className="max-w-sm text-sm text-muted-foreground">

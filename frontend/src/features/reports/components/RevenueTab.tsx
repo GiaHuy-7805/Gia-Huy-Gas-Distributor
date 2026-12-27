@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Banknote, Ban, ReceiptText, Wallet } from 'lucide-react'
-import { useCallback, useId } from 'react'
-import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useCallback } from 'react'
+import { RevenueAreaChart } from '../../../shared/components/RevenueAreaChart'
 import { ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '../../../shared/ui'
@@ -8,7 +8,6 @@ import { formatDate, formatQuantity, formatVnd } from '../../../shared/utils/for
 import { GRANULARITY_LABELS } from '../dateRange'
 import { reportService } from '../services/reportService'
 import type { ReportFilter, RevenueReport } from '../types'
-import { CHART_AXIS_TICK, CHART_COLORS, ChartFrame, ChartLegendBar, ChartTooltip, compactVnd } from './chartParts'
 import { DeltaBadge } from './DeltaBadge'
 import { ExportCsvButton, Kpi } from './ReportParts'
 
@@ -42,14 +41,13 @@ function csvRows(report: RevenueReport) {
 
 /** UC-21 · BR-23. */
 export function RevenueTab({ filter }: { filter: ReportFilter }) {
-  const gradId = useId().replace(/:/g, '')
   const load = useCallback(() => reportService.revenue(filter), [filter])
   const { status, data, error, reload } = useAsyncResource(load)
 
   if (!data) return status === 'error' ? <Card><ErrorState error={error} onRetry={reload} /></Card> : <Card><LoadingBlock label="Đang tổng hợp doanh thu…" /></Card>
 
   const { current, buckets } = data
-  const chartData = buckets.map((bucket) => ({ label: bucket.label, revenue: bucket.revenue, previous: bucket.previousRevenue }))
+  const chartData = buckets.map((bucket) => ({ label: bucket.label, current: bucket.revenue, previous: bucket.previousRevenue }))
   const sharePercent = (value: number) => (data.current.revenue > 0 ? Math.round((value / data.current.revenue) * 100) : 0)
 
   return (
@@ -82,62 +80,34 @@ export function RevenueTab({ filter }: { filter: ReportFilter }) {
           />
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="space-y-3">
-            <ChartLegendBar
-              items={[
-                { label: 'Doanh thu kỳ này', color: CHART_COLORS.primary },
-                { label: 'Doanh thu kỳ trước', color: CHART_COLORS.amber, dashed: true },
-              ]}
-            />
-            <ChartFrame label={`Biểu đồ doanh thu ${GRANULARITY_LABELS[data.granularity].toLowerCase()} so với kỳ trước`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
-                  <defs>
-                    <linearGradient id={`revBar-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.95} />
-                      <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.72} />
-                    </linearGradient>
-                    <linearGradient id={`revPrev-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={CHART_COLORS.amber} stopOpacity={0.22} />
-                      <stop offset="100%" stopColor={CHART_COLORS.amber} stopOpacity={0.01} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="4 4" strokeOpacity={0.55} vertical={false} />
-                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={CHART_AXIS_TICK} interval="preserveStartEnd" minTickGap={18} dy={6} />
-                  <YAxis axisLine={false} tickLine={false} tickFormatter={compactVnd} tick={CHART_AXIS_TICK} width={56} />
-                  <Tooltip content={(props) => <ChartTooltip {...props} kind="vnd" />} cursor={{ fill: 'hsl(var(--primary) / 0.06)', radius: 8 }} />
-                  <Area
-                    dataKey="previous"
-                    name="Kỳ trước"
-                    type="monotone"
-                    stroke={CHART_COLORS.amber}
-                    strokeWidth={2.25}
-                    strokeDasharray="5 4"
-                    fill={`url(#revPrev-${gradId})`}
-                    dot={false}
-                    activeDot={{ r: 4.5, fill: CHART_COLORS.amber, stroke: 'hsl(var(--card))', strokeWidth: 2 }}
-                  />
-                  <Bar
-                    dataKey="revenue"
-                    name="Kỳ này"
-                    fill={`url(#revBar-${gradId})`}
-                    radius={[8, 8, 0, 0]}
-                    maxBarSize={38}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </ChartFrame>
-          </div>
+          <RevenueAreaChart
+            data={chartData}
+            previousLabel="Doanh thu kỳ trước"
+            ariaLabel={`Biểu đồ doanh thu ${GRANULARITY_LABELS[data.granularity].toLowerCase()} so với kỳ trước`}
+            heightClass="h-80"
+          />
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(['LE', 'QUAN'] as const).map((group) => (
-              <div key={group} className="rounded-lg border p-3">
-                <p className="text-sm font-semibold">{GROUP_NAMES[group]}</p>
-                <p className="text-lg font-bold tabular-nums">{formatVnd(data.revenueByGroup[group])}</p>
-                <p className="text-xs text-muted-foreground">{sharePercent(data.revenueByGroup[group])}% tổng doanh thu kỳ này</p>
+          {(() => {
+            const otherRevenue = Math.max(0, data.current.revenue - data.revenueByGroup.LE - data.revenueByGroup.QUAN)
+            return (
+              <div className={otherRevenue > 0 ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3 sm:grid-cols-2'}>
+                {(['LE', 'QUAN'] as const).map((group) => (
+                  <div key={group} className="rounded-lg border p-3">
+                    <p className="text-sm font-semibold">{GROUP_NAMES[group]}</p>
+                    <p className="text-lg font-bold tabular-nums">{formatVnd(data.revenueByGroup[group])}</p>
+                    <p className="text-xs text-muted-foreground">{sharePercent(data.revenueByGroup[group])}% tổng doanh thu kỳ này</p>
+                  </div>
+                ))}
+                {otherRevenue > 0 ? (
+                  <div className="rounded-lg border p-3">
+                    <p className="text-sm font-semibold">Khách vãng lai / khác</p>
+                    <p className="text-lg font-bold tabular-nums">{formatVnd(otherRevenue)}</p>
+                    <p className="text-xs text-muted-foreground">{sharePercent(otherRevenue)}% tổng doanh thu kỳ này</p>
+                  </div>
+                ) : null}
               </div>
-            ))}
-          </div>
+            )
+          })()}
 
           {data.cashCollectedAmount !== undefined ? (
             <div className="rounded-xl border border-primary/20 bg-primary/[0.03] p-4">

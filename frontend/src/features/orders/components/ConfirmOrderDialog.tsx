@@ -1,11 +1,12 @@
-import { Loader2 } from 'lucide-react'
+import { CalendarClock, Loader2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { Alert, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../shared/ui'
+import { addDaysIso } from '../../../shared/utils/date'
 import { formatVnd, getVietnamDateKey } from '../../../shared/utils/format'
 import { DEFAULT_MIN_STOCK } from '../../inventory/stockItems'
 import { findShortages, planConfirmation, productOfLine, splitByShortage } from '../lib/confirmPlan'
-import { getDebtWarnings, resolveDebtTerms } from '../lib/debtTerms'
+import { endOfMonthKey, getDebtWarnings, resolveDebtTerms } from '../lib/debtTerms'
 import { BUYBACK_CONDITION_LABELS, BUYBACK_CONDITIONS, SHELL_SIZE_LABELS } from '../lib/shellPricing'
 import { orderRecordsService } from '../services/orderRecordsService'
 import { orderService } from '../services/orderService'
@@ -100,7 +101,7 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
   const debt = paymentLocked ? 0 : Math.max(0, total - paying)
   const today = getVietnamDateKey()
   const debtTerms = order ? resolveDebtTerms(data?.customer ?? null, order, openedAt) : null
-  const due = debtTerms?.locked ? debtTerms.suggestedDueDate : (dueDate ?? debtTerms?.suggestedDueDate ?? '')
+  const due = dueDate ?? debtTerms?.suggestedDueDate ?? ''
   const tooMuch = !paymentLocked && paying > total
   const vangLaiDebtBlocked = Boolean(isVangLai && debt > 0)
   const shortageReady = !view?.shortages.length || (approved && shortageReason.trim().length > 0)
@@ -175,8 +176,8 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
         ) : null}
 
         {view?.rows.map(({ line, buy, expected, exchange, borrow }) => (
-          <fieldset key={line.id} className="rounded-lg border p-3">
-            <legend className="px-1 text-sm font-semibold">{line.productName} × {line.quantity}</legend>
+          <fieldset key={line.id} className="mt-2 rounded-lg border p-3.5">
+            <legend className="px-1.5 text-sm font-semibold">{line.productName} × {line.quantity}</legend>
             <div className="flex flex-wrap items-end gap-4 text-sm">
               <label className="space-y-1">
                 <span className="block text-xs text-muted-foreground">Trả vỏ</span>
@@ -229,16 +230,51 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
             ) : null}
             {tooMuch ? <p role="alert" className="text-destructive">Không được vượt {formatVnd(total)}.</p> : null}
             {debt > 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-2.5 rounded-lg border border-border/80 bg-card p-3">
                 <p className="font-semibold text-status-credit">Còn nợ {formatVnd(debt)}</p>
                 {vangLaiDebtBlocked ? (
                   <p role="alert" className="text-destructive">Khách vãng lai không được mua nợ — cần thu đủ {formatVnd(total)}.</p>
-                ) : debtTerms?.locked ? (
-                  <p className="text-xs text-muted-foreground">Chế độ công nợ kỳ tháng: hạn thanh toán tự động là ngày cuối tháng ({due}).</p>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Label htmlFor={`${ids}-due`}>Ngày hẹn thanh toán</Label>
-                    <Input id={`${ids}-due`} type="date" className="h-9 w-44" min={today} value={due} onChange={(event) => setDueDate(event.target.value)} />
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Label htmlFor={`${ids}-due`} className="inline-flex items-center gap-1.5 font-semibold">
+                        <CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />
+                        Ngày hẹn thanh toán
+                      </Label>
+                      <Input
+                        id={`${ids}-due`}
+                        type="date"
+                        className="h-9 w-44"
+                        min={today}
+                        value={due}
+                        onChange={(event) => setDueDate(event.target.value)}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs text-muted-foreground">Hẹn nhanh:</span>
+                      {[
+                        { label: '+7 ngày', value: addDaysIso(today, 7) },
+                        { label: '+15 ngày', value: addDaysIso(today, 15) },
+                        { label: '+30 ngày', value: addDaysIso(today, 30) },
+                        { label: 'Cuối tháng', value: endOfMonthKey(today) },
+                      ].map((preset) => (
+                        <Button
+                          key={preset.label}
+                          type="button"
+                          size="sm"
+                          variant={due === preset.value ? 'default' : 'outline'}
+                          className="h-7 px-2.5 text-xs"
+                          onClick={() => setDueDate(preset.value)}
+                        >
+                          {preset.label}
+                        </Button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {debtTerms?.mode === 'MONTHLY_CYCLE'
+                        ? `Khách đang theo kỳ tháng (gợi ý cuối tháng ${debtTerms.suggestedDueDate}), bạn vẫn có thể chọn ngày hẹn riêng để hệ thống nhắc nợ.`
+                        : 'Ngày hẹn sẽ tự động lưu vào Công nợ & Chuông nhắc nợ trước hạn.'}
+                    </p>
                   </div>
                 )}
                 {!isVangLai && data?.customer && !data.customer.allowCredit ? <p className="text-warning">Khách này đang tắt quyền mua nợ.</p> : null}

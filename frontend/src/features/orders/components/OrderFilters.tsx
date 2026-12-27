@@ -67,9 +67,9 @@ export function OrderFilters({ query, options, showShipperFilter, onChange, onCl
 
   return (
     <form role="search" aria-label="Bộ lọc đơn hàng" onSubmit={(event) => event.preventDefault()} className="space-y-3 bg-muted/20 p-3.5">
-      {/* Hàng 1 gọn: Tìm kiếm + Từ ngày + Đến ngày + Nút mở Lọc thêm */}
-      <div className="grid gap-2.5 md:grid-cols-12">
-        <div className="space-y-1 md:col-span-5">
+      {/* Hàng 1 gọn: Tìm kiếm + Từ ngày/Đến ngày cạnh nhau trên mobile + Nút mở Lọc thêm */}
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-12">
+        <div className="col-span-2 space-y-1 md:col-span-5">
           <Label htmlFor="order-search" className="text-xs font-medium text-muted-foreground">Tìm kiếm</Label>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -92,7 +92,7 @@ export function OrderFilters({ query, options, showShipperFilter, onChange, onCl
           <Label htmlFor="order-date-to" className="text-xs font-medium text-muted-foreground">Đến ngày</Label>
           <Input id="order-date-to" type="date" value={query.dateTo} min={query.dateFrom || undefined} onChange={(event) => onChange({ dateTo: event.target.value })} />
         </div>
-        <div className="flex items-end gap-2 md:col-span-3">
+        <div className="col-span-2 flex items-end gap-2 md:col-span-3">
           <Button
             type="button"
             variant={showAdvanced || extraActiveCount > 0 ? 'secondary' : 'outline'}
@@ -124,7 +124,7 @@ export function OrderFilters({ query, options, showShipperFilter, onChange, onCl
         <FilterChip pressed={isMonthRange} onClick={() => onChange({ dateFrom: monthStart, dateTo: today })}>
           Tháng này
         </FilterChip>
-        <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+        <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-border sm:inline-block" />
         <FilterChip pressed={query.status === 'NHAP'} onClick={() => onChange({ status: query.status === 'NHAP' ? '' : 'NHAP' })}>
           Chờ xác nhận
         </FilterChip>

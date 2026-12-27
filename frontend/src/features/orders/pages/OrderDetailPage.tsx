@@ -1,4 +1,4 @@
-import { ArrowLeft, Ban, CircleCheck, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Ban, CircleCheck, QrCode, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
@@ -12,6 +12,7 @@ import { OrderPaymentCard } from '../components/OrderPaymentCard'
 import { OrderShellCard } from '../components/OrderShellCard'
 import { CustomerCard, InvoiceCard, StaffCard } from '../components/OrderSideCards'
 import { OrderTimeline } from '../components/OrderTimeline'
+import { VietQrPaymentDialog } from '../components/VietQrPaymentDialog'
 import { PreviewViewerSwitch } from '../../auth/preview/PreviewViewerSwitch'
 import { useCurrentViewer } from '../../auth/preview/useCurrentViewer'
 import { useOrderDetail } from '../hooks/useOrderDetail'
@@ -44,7 +45,7 @@ export function OrderDetailPage() {
   const navigate = useNavigate()
   const { user, viewer, isPreview, previewKey } = useCurrentViewer()
   const { state, reload, replaceOrder } = useOrderDetail(orderId, viewer)
-  const [dialog, setDialog] = useState<'confirm' | 'delete' | 'invoice' | 'print' | null>(null)
+  const [dialog, setDialog] = useState<'confirm' | 'delete' | 'invoice' | 'print' | 'qr' | null>(null)
   const [toast, setToast] = useState<{ title: string; description: string } | null>(null)
 
   const handleChanged = (order: OrderDetail, title: string, description: string) => {
@@ -86,19 +87,24 @@ export function OrderDetailPage() {
       <>
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-mono text-2xl font-bold tracking-tight">{order.code}</h1>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h1 className="font-mono text-xl font-bold tracking-tight sm:text-2xl">{order.code}</h1>
               <StatusBadge status={order.status} />
               {showPayments && order.paymentStatus ? <StatusBadge status={order.paymentStatus} /> : null}
             </div>
-            <p className="text-sm text-muted-foreground">Tạo lúc {formatDateTime(order.createdAt)} bởi {order.seller.fullName}</p>
+            <p className="text-xs text-muted-foreground sm:text-sm">Tạo lúc {formatDateTime(order.createdAt)} bởi {order.seller.fullName}</p>
           </div>
           {draft ? (
             <div className="flex flex-wrap gap-2">
+              <Button variant="accent" onClick={() => setDialog('qr')}><QrCode className="h-4 w-4" aria-hidden="true" />Thanh toán QR</Button>
               <Button onClick={() => setDialog('confirm')}><CircleCheck className="h-4 w-4" aria-hidden="true" />Xác nhận</Button>
               <Button asChild variant="outline"><Link to={`${ROUTE_PATHS.orders}?edit=${order.id}`}>Sửa</Link></Button>
               <Button variant="outline" onClick={() => setDialog('print')}>In hóa đơn tạm tính</Button>
               <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => setDialog('delete')}><Ban className="h-4 w-4" aria-hidden="true" />Xóa</Button>
+            </div>
+          ) : order.status === 'HOAN_THANH' && order.debtAmount > 0 && orderPolicy.canCreate(user) ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="accent" onClick={() => setDialog('qr')}><QrCode className="h-4 w-4" aria-hidden="true" />Thu nợ qua QR</Button>
             </div>
           ) : null}
         </header>
@@ -120,6 +126,19 @@ export function OrderDetailPage() {
           </div>
         </div>
 
+        {viewer && dialog === 'qr' ? (
+          <VietQrPaymentDialog
+            orderId={order.id}
+            orderCode={order.code}
+            fallbackAmount={draft ? order.totalAmount : order.debtAmount}
+            open
+            onOpenChange={(open) => { if (!open) setDialog(null) }}
+            onAutoConfirmed={(message) => {
+              setToast({ title: 'Đã nhận thanh toán VietQR', description: message })
+              reload()
+            }}
+          />
+        ) : null}
         {viewer && draft && (dialog === 'invoice' || dialog === 'print') ? (
           <InvoiceDialog orderId={order.id} viewer={viewer} open autoPrint={dialog === 'print'} onOpenChange={(open) => { if (!open) setDialog(null) }} />
         ) : null}

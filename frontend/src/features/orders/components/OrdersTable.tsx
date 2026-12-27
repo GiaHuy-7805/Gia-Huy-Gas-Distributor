@@ -81,13 +81,13 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="w-12 text-center">STT</TableHead>
-            <SortableHead field="code" label="Mã đơn" {...sortProps} className="w-[132px]" />
-            <SortableHead field="customer" label="Khách hàng" {...sortProps} className="w-[190px]" />
-            <TableHead>Hàng hóa & Vỏ</TableHead>
-            <SortableHead field="totalAmount" label={showPayments ? 'Số tiền' : 'Tổng tiền'} align="right" {...sortProps} className="w-[165px]" />
-            <TableHead className="w-[185px]">Trạng thái & Giao nhận</TableHead>
-            <TableHead className="w-11 text-right"><span className="sr-only">Menu</span></TableHead>
+            <TableHead className="hidden w-12 text-center md:table-cell">STT</TableHead>
+            <SortableHead field="code" label="Mã đơn" {...sortProps} className="w-[120px] sm:w-[132px]" />
+            <SortableHead field="customer" label="Khách hàng" {...sortProps} className="sm:w-[190px]" />
+            <TableHead className="hidden lg:table-cell">Hàng hóa & Vỏ</TableHead>
+            <SortableHead field="totalAmount" label={showPayments ? 'Số tiền' : 'Tổng tiền'} align="right" {...sortProps} className="sm:w-[165px]" />
+            <TableHead className="hidden sm:table-cell sm:w-[185px]">Trạng thái & Giao nhận</TableHead>
+            <TableHead className="w-10 text-right"><span className="sr-only">Menu</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -108,7 +108,7 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
                   }
                 }}
               >
-                <TableCell className="text-center align-top text-xs tabular-nums text-muted-foreground">{stt}</TableCell>
+                <TableCell className="hidden text-center align-top text-xs tabular-nums text-muted-foreground md:table-cell">{stt}</TableCell>
                 <TableCell className="align-top">
                   <Link
                     to={orderDetailPath(order.id)}
@@ -116,6 +116,9 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
                   >
                     {order.code}
                   </Link>
+                  <div className="mt-1 sm:hidden">
+                    <StatusBadge status={order.status} />
+                  </div>
                   {order.supplementOf ? (
                     <p className="mt-0.5 whitespace-nowrap text-[11px] font-medium text-warning">
                       Bổ sung cho #{order.supplementOf.invoiceNumber}
@@ -123,14 +126,17 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
                   ) : null}
                 </TableCell>
 
-                <TableCell className="max-w-[200px] align-top">
-                  <p className="truncate font-semibold text-foreground" title={order.customer.name}>
+                <TableCell className="max-w-[145px] align-top sm:max-w-[200px]">
+                  <p className="truncate text-xs font-semibold text-foreground sm:text-sm" title={order.customer.name}>
                     {order.customer.name}
                   </p>
-                  <span className="text-xs tabular-nums text-muted-foreground">{order.customer.phone}</span>
+                  <span className="text-[11px] tabular-nums text-muted-foreground sm:text-xs">{order.customer.phone}</span>
+                  <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground lg:hidden" title={order.itemsSummary}>
+                    {order.itemsSummary}
+                  </p>
                 </TableCell>
 
-                <TableCell className="min-w-[200px] max-w-[320px] align-top">
+                <TableCell className="hidden min-w-[200px] max-w-[320px] align-top lg:table-cell">
                   <p className="line-clamp-2 text-sm text-foreground/90" title={order.itemsSummary}>
                     {order.itemsSummary}
                   </p>
@@ -166,7 +172,7 @@ export function OrdersTable({ orders, query, onSort, showPayments, refreshing, o
                   ) : null}
                 </TableCell>
 
-                <TableCell className="align-top">
+                <TableCell className="hidden align-top sm:table-cell">
                   <div className="flex flex-col items-start gap-1">
                     <StatusBadge status={order.status} />
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">

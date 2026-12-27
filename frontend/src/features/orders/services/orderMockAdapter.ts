@@ -4,6 +4,7 @@ import { getVietnamDateKey } from '../../../shared/utils/format'
 import { normalizeForSearch } from '../../../shared/utils/text'
 import { validateOrder } from '../lib/calculator'
 import { PRODUCT_CATEGORY_LABELS } from '../lib/labels'
+import { filterAndSortOrderProducts } from '../lib/productSearch'
 import { createDraftOrder } from '../mocks/draftOrder'
 import { getOrderStore } from '../mocks/orderStore'
 import type { Customer, DraftLine, Product } from '../types'
@@ -43,13 +44,14 @@ export function createMockOrderService(): OrderService {
     async searchProducts(query) {
       await wait()
       const { products } = getOrderStore()
-      const needle = normalizeForSearch(query)
-      const found = needle
-        ? products.filter((p) =>
-            [p.name, p.code, p.brand, PRODUCT_CATEGORY_LABELS[p.category]].some((field) => normalizeForSearch(field).includes(needle)),
-          )
+      const tokens = normalizeForSearch(query).split(' ').filter(Boolean)
+      const matched = tokens.length > 0
+        ? products.filter((p) => {
+            const haystack = normalizeForSearch(`${p.name} ${p.code} ${p.brand} ${PRODUCT_CATEGORY_LABELS[p.category]}`)
+            return tokens.every((token) => haystack.includes(token))
+          })
         : products
-      return found.map(copyProduct)
+      return filterAndSortOrderProducts(matched, query).map(copyProduct)
     },
 
     async createDraftOrder(request, viewer) {

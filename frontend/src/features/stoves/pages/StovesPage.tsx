@@ -196,8 +196,8 @@ export function StovesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Bếp gas & Linh kiện"
-        description="Quản lý danh mục bếp gas bán lẻ cùng linh kiện thay thế riêng theo từng mẫu bếp và linh kiện dùng chung (miếng đồng, điếu, kiềng, nút vặn, van dây...)."
+        title="Bếp & Linh kiện"
+        description="Quản lý danh mục bếp bán lẻ cùng linh kiện thay thế riêng theo từng mẫu bếp và linh kiện dùng chung (miếng đồng, điếu, kiềng, nút vặn, van dây...)."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {canEdit ? (
@@ -220,7 +220,7 @@ export function StovesPage() {
         status === 'error' ? (
           <Card><ErrorState error={error} onRetry={reload} /></Card>
         ) : (
-          <Card><LoadingBlock label="Đang tải danh mục bếp gas và linh kiện…" /></Card>
+          <Card><LoadingBlock label="Đang tải danh mục bếp và linh kiện…" /></Card>
         )
       ) : (
         <>
@@ -228,7 +228,7 @@ export function StovesPage() {
             <Card>
               <CardContent className="flex items-start justify-between p-4">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">Mẫu bếp gas kinh doanh</p>
+                  <p className="text-xs font-medium text-muted-foreground">Mẫu bếp kinh doanh</p>
                   <p className="mt-1 text-2xl font-extrabold tabular-nums">{formatQuantity(data.stoves.length)}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{brands.length} thương hiệu ({brands.slice(0, 3).join(', ')}{brands.length > 3 ? '…' : ''})</p>
                 </div>
@@ -286,13 +286,13 @@ export function StovesPage() {
 
           <Tabs value={activeTab} onValueChange={setTab}>
             <TabsList aria-label="Danh mục bếp và linh kiện">
-              <TabsTrigger value="stoves">Bếp gas ({data.stoves.length})</TabsTrigger>
+              <TabsTrigger value="stoves">Bếp ({data.stoves.length})</TabsTrigger>
               <TabsTrigger value="parts">Linh kiện bán lẻ ({data.parts.length})</TabsTrigger>
             </TabsList>
 
             <TabsContent value="stoves" className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 shadow-xs">
-                <div className="relative min-w-[15rem] flex-1">
+              <div className="flex flex-col gap-2.5 rounded-xl border bg-card p-3 shadow-xs sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                <div className="relative min-w-0 flex-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                   <Input
                     value={stoveQuery}
@@ -330,7 +330,7 @@ export function StovesPage() {
                   <EmptyState
                     icon={Flame}
                     title="Chưa có mẫu bếp phù hợp"
-                    description="Thử đổi từ khóa tìm kiếm hoặc thêm mẫu bếp mới với loại hàng 'Bếp gas'."
+                    description="Thử đổi từ khóa tìm kiếm hoặc thêm mẫu bếp mới với loại hàng 'Bếp'."
                   />
                 </Card>
               ) : (
@@ -338,7 +338,7 @@ export function StovesPage() {
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {filteredStoves.slice((stovePage - 1) * 9, stovePage * 9).map((stove) => {
                     const lowStock = stove.stockFull < stove.effectiveMinStock
-                    const img = resolveProductImage({ imageUrl: stove.imageUrl, code: stove.code, name: stove.name, categoryName: 'Bếp gas' })
+                    const img = resolveProductImage({ imageUrl: stove.imageUrl, code: stove.code, name: stove.name, categoryName: 'Bếp' })
                     return (
                       <Card key={stove.id} className="group flex flex-col justify-between overflow-hidden transition-all hover:shadow-md">
                         <div>
@@ -453,8 +453,8 @@ export function StovesPage() {
             </TabsContent>
 
             <TabsContent value="parts" className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 shadow-xs">
-                <div className="relative min-w-[15rem] flex-1">
+              <div className="flex flex-col gap-2.5 rounded-xl border bg-card p-3 shadow-xs sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                <div className="relative min-w-0 flex-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                   <Input
                     value={partQuery}
@@ -513,7 +513,7 @@ export function StovesPage() {
                       <TableBody>
                         {filteredParts.map((part, idx) => {
                           const lowStock = part.stockFull < part.effectiveMinStock
-                          const img = resolveProductImage({ imageUrl: part.imageUrl, code: part.code, name: part.name, categoryName: 'Linh kiện bếp gas' })
+                          const img = resolveProductImage({ imageUrl: part.imageUrl, code: part.code, name: part.name, categoryName: 'Linh kiện bếp' })
                           return (
                             <TableRow key={part.id}>
                               <TableCell className="text-center text-xs tabular-nums text-muted-foreground">{idx + 1}</TableCell>
@@ -588,7 +588,7 @@ export function StovesPage() {
               <DialogHeader>
                 <div className="flex items-start gap-4">
                   {(() => {
-                    const img = resolveProductImage({ imageUrl: selectedStove.imageUrl, code: selectedStove.code, name: selectedStove.name, categoryName: 'Bếp gas' })
+                    const img = resolveProductImage({ imageUrl: selectedStove.imageUrl, code: selectedStove.code, name: selectedStove.name, categoryName: 'Bếp' })
                     return img ? (
                       <img src={img} alt={selectedStove.name} className="h-20 w-28 shrink-0 rounded-xl border bg-white object-contain p-1.5 shadow-xs" />
                     ) : null

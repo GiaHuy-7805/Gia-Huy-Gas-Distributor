@@ -231,11 +231,19 @@ public class CatalogService {
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         List<Object> params = new ArrayList<>();
         if (search != null && !search.isBlank()) {
-            where.append(" AND (LOWER(p.code) LIKE ? OR LOWER(p.name) LIKE ? OR LOWER(b.name) LIKE ?)");
-            String like = "%" + search.trim().toLowerCase() + "%";
-            params.add(like);
-            params.add(like);
-            params.add(like);
+            String[] tokens = search.trim().toLowerCase(java.util.Locale.ROOT).split("\\s+");
+            for (String token : tokens) {
+                if (token.isBlank()) continue;
+                where.append(" AND (LOWER(p.code) LIKE ? OR LOWER(p.name) LIKE ? OR LOWER(b.name) LIKE ? OR LOWER(c.name) LIKE ?)");
+                String like = "%" + token + "%";
+                params.add(like);
+                params.add(like);
+                params.add(like);
+                params.add(like);
+            }
+            if (isGasOnlySearch(search)) {
+                where.append(" AND (c.code IN ('GAS_NHO', 'GAS_LON') OR p.has_shell = TRUE)");
+            }
         }
         if (categoryId != null) {
             where.append(" AND p.category_id = ?");
@@ -257,6 +265,7 @@ public class CatalogService {
 
         Long total = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM products p
+                JOIN product_categories c ON c.id = p.category_id
                 JOIN brands b ON b.id = p.brand_id
                 """ + where, Long.class, params.toArray());
 
@@ -289,7 +298,19 @@ public class CatalogService {
                 LEFT JOIN inventory_balances ib ON ib.warehouse_id = c.warehouse_id AND ib.product_id = p.id
                 LEFT JOIN empty_shell_balances esb ON esb.warehouse_id = c.warehouse_id
                      AND esb.brand_id = p.brand_id AND esb.cylinder_weight_kg = p.cylinder_weight_kg
-                """ + where + " ORDER BY p.name LIMIT ? OFFSET ?",
+                """ + where + "\n" + """
+                ORDER BY
+                  CASE c.code
+                    WHEN 'GAS_NHO' THEN 1
+                    WHEN 'GAS_LON' THEN 2
+                    WHEN 'NUOC' THEN 3
+                    WHEN 'GAO' THEN 4
+                    WHEN 'BEP_GAS' THEN 5
+                    WHEN 'LINH_KIEN_BEP' THEN 6
+                    ELSE 7
+                  END,
+                  p.name ASC
+                LIMIT ? OFFSET ?""",
                 (rs, rowNum) -> {
                     long cp = rs.getLong("current_price");
                     Long currentPrice = rs.wasNull() ? null : cp;
@@ -623,6 +644,31 @@ public class CatalogService {
             @Size(max = 600000) String imageUrl,
             String status
     ) {
+    }
+
+    private static boolean isGasOnlySearch(String search) {
+        if (search == null) return false;
+        String q = java.text.Normalizer.normalize(search.trim().toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .replace('đ', 'd')
+                .replaceAll("\\s+", " ");
+        boolean startsWithGas = q.equals("gas")
+                || q.startsWith("gas ")
+                || q.startsWith("gas12")
+                || q.startsWith("gas45")
+                || q.startsWith("gas-");
+        if (!startsWithGas) return false;
+        return !(q.contains("bep")
+                || q.contains("van")
+                || q.contains("day")
+                || q.contains("kieng")
+                || q.contains("mam")
+                || q.contains("dieu")
+                || q.contains("nut")
+                || q.contains("linh kien")
+                || q.contains("danh lua")
+                || q.contains("khay")
+                || q.contains("phu kien"));
     }
 
     public record ProductStatusRequest(@NotBlank String status) {

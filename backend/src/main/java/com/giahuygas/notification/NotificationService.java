@@ -48,9 +48,15 @@ public class NotificationService {
                     String milestone = rs.getString("milestone");
                     String kind = resolveKind(type, milestone);
                     UUID customerId = rs.getObject("customer_id", UUID.class);
-                    String link = "LOW_STOCK".equals(type)
-                            ? "/inventory"
-                            : (customerId != null ? "/customers?customer=" + customerId + "&tab=debts" : "/customers?tab=debts");
+                    String link;
+                    if ("LOW_STOCK".equals(type)) {
+                        link = "/inventory";
+                    } else if ("PAYMENT_QR".equals(type)) {
+                        UUID orderRefId = rs.getObject("reference_id", UUID.class);
+                        link = orderRefId != null ? "/orders/" + orderRefId : "/orders";
+                    } else {
+                        link = customerId != null ? "/customers?customer=" + customerId + "&tab=debts" : "/customers?tab=debts";
+                    }
                     return new NotificationDto(
                             rs.getObject("id", UUID.class),
                             kind,
@@ -177,6 +183,7 @@ public class NotificationService {
 
     private static String resolveKind(String type, String milestone) {
         if ("LOW_STOCK".equals(type)) return "LOW_STOCK";
+        if ("PAYMENT_QR".equals(type)) return "PAYMENT_QR";
         if ("OVERDUE".equals(milestone)) return "DEBT_OVERDUE";
         if ("UPCOMING".equals(milestone)) return "DEBT_UPCOMING";
         return "DEBT_DUE";
@@ -185,6 +192,7 @@ public class NotificationService {
     private static String resolveTitle(String kind) {
         return switch (kind) {
             case "LOW_STOCK" -> "Tồn kho dưới mức tối thiểu";
+            case "PAYMENT_QR" -> "Thanh toán chuyển khoản VietQR";
             case "DEBT_OVERDUE" -> "Nợ quá hạn thanh toán";
             case "DEBT_UPCOMING" -> "Nợ sắp đến hạn";
             default -> "Nợ đến hạn hôm nay";

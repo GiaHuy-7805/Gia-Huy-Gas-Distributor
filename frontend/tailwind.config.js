@@ -26,6 +26,15 @@ export default {
         border: color('border'),
         input: color('input'),
         ring: color('ring'),
+        sidebar: {
+          DEFAULT: color('sidebar'),
+          foreground: color('sidebar-foreground'),
+          muted: color('sidebar-muted'),
+          border: color('sidebar-border'),
+          active: color('sidebar-active'),
+          'active-foreground': color('sidebar-active-foreground'),
+          hover: color('sidebar-hover'),
+        },
         status: {
           new: color('status-new'),
           completed: color('status-completed'),

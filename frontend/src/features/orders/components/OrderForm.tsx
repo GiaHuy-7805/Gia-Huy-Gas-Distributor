@@ -160,19 +160,19 @@ export function OrderForm({ viewer, orderId, initialCustomerId = null, initialPr
   const issueMessage = (code: 'NO_CUSTOMER' | 'NO_LINES') => (attempted ? validation?.issues.find((issue) => issue.code === code)?.message : undefined)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" size="sm" className="bg-card shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:text-primary" onClick={onClose}>
+        <Button type="button" variant="outline" size="sm" onClick={onClose}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />Đóng
         </Button>
-        <h2 className="text-lg font-bold">{orderId ? 'Sửa đơn nháp' : 'Tạo đơn'}</h2>
+        <h1 className="text-lg font-bold tracking-tight">{orderId ? 'Sửa đơn nháp' : 'Tạo đơn'}</h1>
       </div>
       {error ? <Alert variant="destructive" title="Đơn chưa được lưu">{error}</Alert> : null}
       {!validation ? (
         error ? null : <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Đang tải…</p>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="min-w-0 space-y-4">
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0 space-y-3">
             <CustomerSection
               customer={draft.customer}
               error={issueMessage('NO_CUSTOMER')}
