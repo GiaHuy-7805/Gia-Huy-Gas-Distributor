@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import { formatDateTime, formatQuantity, formatVnd } from '../../../shared/utils/format'
 import { SHELL_SIZE_LABELS } from '../../orders/lib/shellPricing'
+import { buildDynamicVietQrUrl, DEFAULT_VIETQR_ACCOUNT } from '../../orders/services/vietQrService'
 import type { OrderLine } from '../../orders/types'
 import type { InvoiceDocument, PaperSize } from '../types'
 import '../invoice-print.css'
@@ -70,7 +71,7 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
         {invoice.discountAmount > 0 ? <div><dt>Thành tiền hàng</dt><dd>{formatVnd(invoice.goodsAmount)}</dd></div> : null}
         {invoice.shellChargeAmount > 0 ? (
           <div>
-            <dt>Tiền vỏ (nếu có)<span className="note">Chỉ thu khi khách mua thêm bình kèm vỏ</span></dt>
+            <dt>Tiền vỏ<span className="note">Chỉ thu khi khách mua thêm bình kèm vỏ</span></dt>
             <dd>{formatVnd(invoice.shellChargeAmount)}</dd>
           </div>
         ) : null}
@@ -99,6 +100,29 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
           </ul>
         ) : null}
       </div>
+
+      {!cancelled && (provisional ? invoice.totalAmount : invoice.debtAmount) > 0 ? (() => {
+        const qrAmount = provisional ? invoice.totalAmount : invoice.debtAmount
+        const qrUrl = buildDynamicVietQrUrl(qrAmount, invoice.order.code)
+        return (
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px dashed #cbd5e1', textAlign: 'center' }}>
+            <p style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>
+              Quét mã VietQR thanh toán nhanh ({formatVnd(qrAmount)})
+            </p>
+            <img
+              src={qrUrl}
+              alt={`VietQR thanh toán đơn ${invoice.order.code}`}
+              style={{ width: paper === 'K80' ? 148 : 164, height: paper === 'K80' ? 148 : 164, margin: '0 auto', display: 'block', objectFit: 'contain' }}
+            />
+            <p style={{ margin: '4px 0 0', fontSize: 10 }}>
+              {DEFAULT_VIETQR_ACCOUNT.bankCode} · <strong>{DEFAULT_VIETQR_ACCOUNT.accountNumber}</strong> · {DEFAULT_VIETQR_ACCOUNT.accountName}
+            </p>
+            <p style={{ margin: '2px 0 0', fontSize: 10 }}>
+              Nội dung CK: <strong>GH {invoice.order.code}</strong>
+            </p>
+          </div>
+        )
+      })() : null}
 
       <footer className="invoice-footer">
         <p className="thanks">{invoice.store.thankYouMessage}</p>

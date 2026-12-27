@@ -45,7 +45,7 @@ export function QuantityStepper({ value, onChange, productName, invalid = false 
         aria-invalid={invalid || undefined}
         onFocus={(event) => event.target.select()}
         onChange={(event) => {
-          const text = event.target.value.replace(/\D/g, '').slice(0, 3)
+          const text = event.target.value.replace(/\D/g, '').slice(0, 4)
           setDraft(text)
           const parsed = Number.parseInt(text, 10)
           if (!Number.isNaN(parsed) && parsed >= 1) onChange(Math.min(MAX_LINE_QUANTITY, parsed))

@@ -72,7 +72,7 @@ export function OrdersTab({ customer }: { customer: CustomerDetail }) {
                   ) : (
                     <>
                       {formatVnd(order.shellAmount)}
-                      <p className="text-xs text-muted-foreground">Tiền vỏ (nếu có)</p>
+                      <p className="text-xs text-muted-foreground">Tiền vỏ</p>
                     </>
                   )}
                 </TableCell>

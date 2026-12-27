@@ -33,7 +33,7 @@ export function TabList({ tabs, value, onValueChange, label, className }: TabLis
   }
 
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('flex gap-1 overflow-x-auto border-b', className)}>
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border', className)}>
       {tabs.map((tab) => {
         const selected = tab.id === value
         return (
@@ -51,7 +51,7 @@ export function TabList({ tabs, value, onValueChange, label, className }: TabLis
             tabIndex={selected ? 0 : -1}
             onClick={() => onValueChange(tab.id)}
             className={cn(
-              '-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors duration-fast focus-visible:rounded-t-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-semibold transition-colors duration-fast focus-visible:rounded-t-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               selected ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
@@ -104,7 +104,7 @@ export function TabsList({ children, ...props }: { children: ReactNode; 'aria-la
     target?.click()
   }
   return (
-    <div role="tablist" onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto border-b" {...props}>
+    <div role="tablist" onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border" {...props}>
       {children}
     </div>
   )
@@ -123,7 +123,7 @@ export function TabsTrigger({ value, children }: { value: string; children: Reac
       tabIndex={selected ? 0 : -1}
       onClick={() => tabs.onValueChange(value)}
       className={cn(
-        '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors duration-fast',
+        'flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-semibold transition-colors duration-fast',
         selected ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground',
       )}
     >

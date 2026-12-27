@@ -42,7 +42,7 @@ export function UserMenu() {
   return (
     <Popover
       label={`Menu tài khoản: ${user.fullName}`}
-      triggerClassName="flex items-center gap-2 rounded-md p-1 pr-2 transition-colors duration-fast hover:bg-muted"
+      triggerClassName="flex items-center gap-2 rounded-xl p-0.5 transition-colors duration-fast hover:bg-muted sm:p-1 sm:pr-2"
       panelClassName="sm:w-72"
       trigger={
         <>

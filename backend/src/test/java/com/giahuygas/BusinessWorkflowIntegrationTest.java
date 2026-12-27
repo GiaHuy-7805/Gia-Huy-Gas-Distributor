@@ -418,6 +418,19 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         assertEquals(1, linked.get("stoves").size());
         assertEquals(1, linked.get("stoves").get(0).get("dedicatedParts").size());
         assertEquals("Miếng đồng Rinnai IT", linked.get("stoves").get(0).get("dedicatedParts").get(0).get("name").asText());
+
+        // Kiểm tra quy tắc danh sách & tìm kiếm sản phẩm: luôn ưu tiên Gas lên đầu và gõ "gas" không lẫn bếp
+        JsonNode allProducts = getData(managerToken, "/api/v1/products?status=DANG_KINH_DOANH&page=1&pageSize=100");
+        assertTrue(allProducts.get("items").size() >= 2);
+        String firstCategory = allProducts.get("items").get(0).get("categoryCode").asText();
+        assertTrue("GAS_NHO".equals(firstCategory) || "GAS_LON".equals(firstCategory));
+
+        JsonNode gasOnly = getData(managerToken, "/api/v1/products?search=gas&status=DANG_KINH_DOANH&page=1&pageSize=100");
+        assertTrue(gasOnly.get("items").size() >= 1);
+        for (JsonNode item : gasOnly.get("items")) {
+            String cat = item.get("categoryCode").asText();
+            assertTrue("GAS_NHO".equals(cat) || "GAS_LON".equals(cat) || item.get("hasContainer").asBoolean());
+        }
     }
 
     @Test

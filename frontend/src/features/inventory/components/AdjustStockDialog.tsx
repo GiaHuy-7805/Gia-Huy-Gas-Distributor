@@ -201,7 +201,7 @@ function AdjustForm({ item, onClose, onAdjusted }: { item: InventoryItem; onClos
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="adjust-reason">Lý do điều chỉnh (bắt buộc)</Label>
+          <Label htmlFor="adjust-reason">Lý do điều chỉnh <span className="text-destructive" aria-hidden="true">*</span></Label>
           <Textarea
             id="adjust-reason"
             value={reason}

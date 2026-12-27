@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, CalendarClock, CheckCheck, Clock, PackageX, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Bell, CalendarClock, CheckCheck, Clock, PackageX, QrCode, RefreshCw } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useOptionalNotifications } from '../../../features/notifications/NotificationsProvider'
 import { NOTIFICATION_KIND_LABELS, type AppNotification, type NotificationKind } from '../../../features/notifications/types'
@@ -12,6 +12,7 @@ const KIND_STYLE: Record<NotificationKind, { icon: typeof AlertTriangle; classNa
   DEBT_DUE: { icon: CalendarClock, className: 'bg-warning-soft text-warning' },
   DEBT_UPCOMING: { icon: Clock, className: 'bg-info-soft text-info' },
   LOW_STOCK: { icon: PackageX, className: 'bg-warning-soft text-warning' },
+  PAYMENT_QR: { icon: QrCode, className: 'bg-success-soft text-success' },
 }
 
 export function NotificationPopover() {
@@ -36,7 +37,7 @@ export function NotificationPopover() {
   return (
     <Popover
       label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
-      triggerClassName="relative flex h-10 w-10 items-center justify-center rounded-md text-foreground transition-colors duration-fast hover:bg-muted"
+      triggerClassName="relative flex h-9 w-9 items-center justify-center rounded-xl text-foreground transition-colors duration-fast hover:bg-muted sm:h-10 sm:w-10"
       trigger={
         <>
           <Bell className="h-5 w-5" aria-hidden="true" />

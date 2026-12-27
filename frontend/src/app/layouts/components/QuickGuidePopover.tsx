@@ -77,7 +77,7 @@ export function QuickGuidePopover() {
         <div
           role="dialog"
           aria-label="Hướng dẫn sử dụng nhanh"
-          className="absolute right-0 top-12 z-50 w-80 rounded-xl border border-border/80 bg-card p-4 shadow-xl sm:w-96"
+          className="fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-4.75rem)] overflow-y-auto rounded-xl border border-border/80 bg-card p-4 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96"
         >
           <div className="flex items-start justify-between gap-2 border-b pb-2.5">
             <div>

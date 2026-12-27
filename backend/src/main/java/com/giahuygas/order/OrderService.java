@@ -288,13 +288,19 @@ public class OrderService {
                 WHERE p.order_id = ?
                 ORDER BY p.received_at ASC
                 """,
-                (rs, rowNum) -> new OrderPaymentDto(
-                        rs.getObject("id", UUID.class),
-                        rs.getTimestamp("received_at").toInstant(),
-                        rs.getLong("amount"),
-                        "CASH".equalsIgnoreCase(rs.getString("method")) ? "Tiền mặt" : rs.getString("method"),
-                        rs.getObject("actor_id", UUID.class),
-                        rs.getString("actor_name")),
+                (rs, rowNum) -> {
+                    String method = rs.getString("method");
+                    String methodLabel = "CASH".equalsIgnoreCase(method)
+                            ? "Tiền mặt"
+                            : ("VIETQR".equalsIgnoreCase(method) ? "Chuyển khoản VietQR" : method);
+                    return new OrderPaymentDto(
+                            rs.getObject("id", UUID.class),
+                            rs.getTimestamp("received_at").toInstant(),
+                            rs.getLong("amount"),
+                            methodLabel,
+                            rs.getObject("actor_id", UUID.class),
+                            rs.getString("actor_name"));
+                },
                 orderId);
 
         List<OrderShellResolutionDto> resolutions = jdbc.query("""
@@ -525,7 +531,7 @@ public class OrderService {
         if (debtAmount > 0 && "VANG_LAI".equals(customer.group())) {
             throw new BusinessException(HttpStatus.CONFLICT, "DEBT_NOT_ALLOWED", "Khách vãng lai không được mua nợ");
         }
-        if (debtAmount > 0 && !"THEO_KY".equals(customer.debtMode()) && req.debtDueDate() != null && req.debtDueDate().isBefore(today)) {
+        if (debtAmount > 0 && req.debtDueDate() != null && req.debtDueDate().isBefore(today)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Ngày hẹn thanh toán không được ở quá khứ");
         }
 
@@ -628,13 +634,14 @@ public class OrderService {
             LocalDate dueDate;
             if ("THEO_KY".equals(customer.debtMode())) {
                 LocalDate monthStart = today.withDayOfMonth(1);
-                dueDate = today.withDayOfMonth(today.lengthOfMonth());
-                cycleId = ensureDebtCycle(customer.id(), monthStart, dueDate);
+                LocalDate monthEnd = today.withDayOfMonth(today.lengthOfMonth());
+                cycleId = ensureDebtCycle(customer.id(), monthStart, monthEnd);
+                dueDate = req.debtDueDate() != null ? req.debtDueDate() : monthEnd;
             } else {
                 dueDate = req.debtDueDate() == null ? today.plusDays(30) : req.debtDueDate();
-                if (dueDate.isBefore(today)) {
-                    throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Ngày hẹn thanh toán không được ở quá khứ");
-                }
+            }
+            if (dueDate.isBefore(today)) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Ngày hẹn thanh toán không được ở quá khứ");
             }
             long creditLimit = settingService.getSystemParameters().defaultDebtLimit();
             Long outstandingBefore = jdbc.queryForObject(

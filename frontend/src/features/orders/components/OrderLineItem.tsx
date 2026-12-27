@@ -1,7 +1,8 @@
 import { Lock, Trash2 } from 'lucide-react'
-import { Badge, Button } from '../../../shared/ui'
+import { Badge, Button, cn } from '../../../shared/ui'
 import { formatDate, formatVnd } from '../../../shared/utils/format'
 import { PRODUCT_CATEGORY_LABELS } from '../lib/labels'
+import { formatRiceBagEquivalent, isRetailRiceProduct, RICE_QUICK_WEIGHTS } from '../lib/riceUnits'
 import { SHELL_SIZE_LABELS } from '../lib/shellPricing'
 import type { DraftLine, LinePreview, OrderIssue } from '../types'
 import { QuantityStepper } from './QuantityStepper'
@@ -22,11 +23,12 @@ export function OrderLineItem({ line, preview, issues, onQuantity, onRemove, onS
   const { product } = line
   const price = preview?.price
   const shellCount = line.shellCount ?? 0
+  const isRetailRice = isRetailRiceProduct(product)
   const stockIssue = issues.find((issue) => issue.code === 'INSUFFICIENT_STOCK')
   const quantityIssue = issues.find((issue) => issue.code === 'INVALID_QUANTITY')
 
   return (
-    <li className="rounded-xl border border-border/80 bg-card p-4 shadow-xs transition-colors hover:border-primary/25" aria-label={`Dòng hàng ${product.name}`}>
+    <li className="rounded-xl border border-border/80 bg-card p-3 shadow-xs transition-colors hover:border-primary/25 sm:p-4" aria-label={`Dòng hàng ${product.name}`}>
       {/* Hàng 1: Thông tin sản phẩm bên trái · Nút xóa gọn góc phải */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
@@ -61,11 +63,14 @@ export function OrderLineItem({ line, preview, issues, onQuantity, onRemove, onS
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4 border-t border-border/60 pt-3">
         <div className="flex flex-wrap items-end gap-4 sm:gap-5">
           <div>
-            <p className="mb-1 text-xs font-medium text-muted-foreground">Đơn giá tự áp dụng</p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">
+              {isRetailRice ? 'Đơn giá / 1 kg' : 'Đơn giá tự áp dụng'}
+            </p>
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="flex items-center gap-1 font-bold tabular-nums text-foreground">
                 <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 {formatVnd(price?.unitPrice ?? product.defaultPrice)}
+                {isRetailRice ? <span className="text-xs font-medium text-muted-foreground">/kg</span> : null}
               </p>
               {price ? (
                 <Badge variant={price.source === 'NEGOTIATED' ? 'success' : 'secondary'}>
@@ -87,7 +92,36 @@ export function OrderLineItem({ line, preview, issues, onQuantity, onRemove, onS
           <div>
             <p className="mb-1 text-xs font-medium text-muted-foreground">Số lượng ({product.unit})</p>
             <QuantityStepper value={line.quantity} onChange={onQuantity} productName={product.name} invalid={Boolean(stockIssue || quantityIssue)} />
+            {isRetailRice ? (
+              <p className="mt-1 text-[11px] font-medium text-primary/85">{formatRiceBagEquivalent(line.quantity)}</p>
+            ) : null}
           </div>
+
+          {isRetailRice ? (
+            <div>
+              <p className="mb-1 text-xs font-medium text-muted-foreground">Chọn nhanh (sớt lẻ / nguyên bao)</p>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Chọn nhanh số kg ${product.name}`}>
+                {RICE_QUICK_WEIGHTS.map((opt) => {
+                  const active = line.quantity === opt.kg
+                  return (
+                    <button
+                      key={opt.kg}
+                      type="button"
+                      onClick={() => onQuantity(opt.kg)}
+                      className={cn(
+                        'rounded-lg border px-2 py-1 text-xs font-semibold tabular-nums transition-colors',
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                          : 'border-border/80 bg-muted/40 text-foreground hover:border-primary/40 hover:bg-primary/10',
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
 
           {product.hasContainer ? (
             <div>
@@ -125,14 +159,16 @@ export function OrderLineItem({ line, preview, issues, onQuantity, onRemove, onS
           ) : null}
         </div>
 
-        <div className="ml-auto text-right">
+        <div className="flex w-full items-baseline justify-between border-t border-border/50 pt-2.5 sm:ml-auto sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right">
           <p className="mb-0.5 text-xs font-medium text-muted-foreground">Thành tiền</p>
-          <p className="text-lg font-extrabold tabular-nums text-primary">{formatVnd(preview?.goodsTotal ?? 0)}</p>
-          {preview && preview.shellCharge > 0 && preview.shellSize ? (
-            <p className="text-xs text-muted-foreground">
-              + tiền vỏ {formatVnd(preview.shellCharge)} ({SHELL_SIZE_LABELS[preview.shellSize]})
-            </p>
-          ) : null}
+          <div className="text-right">
+            <p className="text-base font-extrabold tabular-nums text-primary sm:text-lg">{formatVnd(preview?.goodsTotal ?? 0)}</p>
+            {preview && preview.shellCharge > 0 && preview.shellSize ? (
+              <p className="text-xs text-muted-foreground">
+                + tiền vỏ {formatVnd(preview.shellCharge)} ({SHELL_SIZE_LABELS[preview.shellSize]})
+              </p>
+            ) : null}
+          </div>
         </div>
       </div>
 

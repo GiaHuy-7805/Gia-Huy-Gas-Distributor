@@ -11,7 +11,7 @@ export const PRESET_PRODUCT_IMAGES: readonly ProductImagePreset[] = [
   { label: 'Nước bình 19L', url: '/images/products/water-bottle.jpg' },
   { label: 'Bếp mặt kính', url: '/images/products/stove-glass.jpg' },
   { label: 'Bếp inox/men', url: '/images/products/stove-classic.jpg' },
-  { label: 'Bếp gas âm', url: '/images/products/stove-builtin.jpg' },
+  { label: 'Bếp âm', url: '/images/products/stove-builtin.jpg' },
   { label: 'Bếp mini', url: '/images/products/stove-mini.jpg' },
   { label: 'Bếp khò CN', url: '/images/products/stove-industrial.jpg' },
   { label: 'Mâm đồng & điếu', url: '/images/products/part-burner.jpg' },
@@ -32,7 +32,7 @@ export function resolveProductImage(product: {
   const name = (product.name ?? '').toLowerCase()
   const cat = (product.categoryName ?? '').toLowerCase()
 
-  if (code.startsWith('BEP-') || cat.includes('bếp gas')) {
+  if (code.startsWith('BEP-') || (cat.includes('bếp') && !cat.includes('linh kiện'))) {
     if (name.includes('âm')) return '/images/products/stove-builtin.jpg'
     if (name.includes('mini')) return '/images/products/stove-mini.jpg'
     if (name.includes('công nghiệp') || name.includes('khò')) return '/images/products/stove-industrial.jpg'

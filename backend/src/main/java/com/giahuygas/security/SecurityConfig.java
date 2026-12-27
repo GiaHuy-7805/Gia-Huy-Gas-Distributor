@@ -74,6 +74,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/health",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
+                                "/api/v1/payments/vietqr/webhook",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**").permitAll()

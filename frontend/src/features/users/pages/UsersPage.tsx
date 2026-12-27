@@ -1,5 +1,6 @@
-import { CheckCircle2, Plus, RefreshCw, Search, ShieldAlert, TriangleAlert, Users, X } from 'lucide-react'
+import { CheckCircle2, Plus, RefreshCw, Search, ShieldAlert, TriangleAlert, Truck, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { env } from '../../../shared/config/env'
 import {
@@ -11,6 +12,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Toast,
   ToastDescription,
   ToastProvider,
@@ -18,7 +23,10 @@ import {
   ToastViewport,
   cn,
 } from '../../../shared/ui'
+import { hasPermission } from '../../auth/permissions'
 import { ROLE_LABELS, ROLES } from '../../auth/types'
+import { useAuth } from '../../auth/useAuth'
+import { DeliveryPeopleTab } from '../../settings/components/DeliveryPeopleTab'
 import { StaffActionDialog, type StaffAction } from '../components/StaffActionDialog'
 import { StaffFormDialog } from '../components/StaffFormDialog'
 import { StaffTable } from '../components/StaffTable'
@@ -44,7 +52,22 @@ type FormTarget = { staff: StaffUser | null } | null
 
 /** WF-04a · UC-02, UC-26, BR-26 — Người dùng và hồ sơ nhân viên. */
 export function UsersPage() {
+  const { user: authUser } = useAuth()
   const viewer = useStaffViewer()
+  const [params, setParams] = useSearchParams()
+  const activeTab = params.get('tab') === 'delivery' ? 'delivery' : 'accounts'
+  const canWriteDelivery = Boolean(authUser && hasPermission(authUser, 'DELIVERY_PERSON_WRITE'))
+
+  const setTab = (next: string) =>
+    setParams(
+      (prev) => {
+        const copy = new URLSearchParams(prev)
+        if (next === 'accounts') copy.delete('tab')
+        else copy.set('tab', next)
+        return copy
+      },
+      { replace: true },
+    )
 
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
@@ -128,8 +151,11 @@ export function UsersPage() {
               <Users className="h-6 w-6 text-primary" aria-hidden="true" />
               Người dùng và nhân viên
             </h1>
+            <p className="text-sm text-muted-foreground">
+              Quản lý tài khoản đăng nhập (ADMIN / MANAGER) và danh bạ người giao hàng của đại lý.
+            </p>
           </div>
-          {viewer.canWrite ? (
+          {activeTab === 'accounts' && viewer.canWrite ? (
             <Button onClick={() => setFormTarget({ staff: null })}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Thêm nhân viên
             </Button>
@@ -169,7 +195,18 @@ export function UsersPage() {
             </p>
           </Card>
         ) : (
-          <Card className="overflow-hidden">
+          <Tabs value={activeTab} onValueChange={setTab}>
+            <TabsList aria-label="Phân nhóm nhân sự">
+              <TabsTrigger value="accounts">
+                <Users className="h-4 w-4" aria-hidden="true" /> Tài khoản quản trị ({data?.counts.ALL ?? '…'})
+              </TabsTrigger>
+              <TabsTrigger value="delivery">
+                <Truck className="h-4 w-4" aria-hidden="true" /> Người giao hàng
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="accounts" className="space-y-3">
+              <Card className="overflow-hidden">
             <div className="space-y-3 border-b p-4">
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo trạng thái làm việc">
                 {EMPLOYMENT_TABS.map((tab) => {
@@ -308,14 +345,22 @@ export function UsersPage() {
                   ) : null}
                 </div>
               </div>
-            ) : null}
-          </Card>
-        )}
+                ) : null}
+              </Card>
 
-        <p className="text-xs text-muted-foreground">
-          Luôn phải còn ít nhất một chủ cửa hàng (ADMIN) đang hoạt động.
-          
-        </p>
+              <p className="text-xs text-muted-foreground">
+                Luôn phải còn ít nhất một chủ cửa hàng (ADMIN) đang hoạt động.
+              </p>
+            </TabsContent>
+
+            <TabsContent value="delivery" className="space-y-3">
+              <DeliveryPeopleTab canWrite={canWriteDelivery} />
+              <p className="text-xs text-muted-foreground">
+                Người giao hàng là danh bạ dùng để phân công trên đơn giao tận nơi và đối soát cuối ngày (không cần tài khoản đăng nhập).
+              </p>
+            </TabsContent>
+          </Tabs>
+        )}
       </div>
 
       {formTarget ? (

@@ -51,20 +51,40 @@ export function Pagination({
   return (
     <nav
       aria-label="Phân trang"
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-border/75 bg-muted/20 px-4 py-3 text-xs sm:text-sm"
+      className="flex flex-col gap-2.5 border-t border-border/75 bg-muted/20 px-3 py-2.5 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3"
     >
-      <p className="tabular-nums text-muted-foreground" aria-live="polite">
-        Hiển thị <strong className="font-semibold text-foreground">{from}–{to}</strong> trên{' '}
-        <strong className="font-semibold text-foreground">{total}</strong>
-        {suffix ? ` ${suffix}` : ''}
-      </p>
+      <div className="flex items-center justify-between gap-2 sm:contents">
+        <p className="font-medium tabular-nums text-muted-foreground" aria-live="polite">
+          <strong className="font-semibold text-foreground">{from}–{to}</strong> /{' '}
+          <strong className="font-semibold text-foreground">{total}</strong>{' '}
+          {suffix || 'bản ghi'}
+        </p>
 
-      <div className="flex flex-wrap items-center gap-3">
         {resize ? (
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>Hiển thị</span>
+          <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground sm:hidden">
+            <span>Dòng</span>
             <Select value={String(pageSize)} onValueChange={(value) => resize(Number(value))}>
-              <SelectTrigger className="h-8 w-[72px] text-xs" aria-label="Số dòng mỗi trang">
+              <SelectTrigger className="h-8 w-[66px] rounded-xl text-xs" aria-label="Số dòng mỗi trang (di động)">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {pageSizeOptions.map((option) => (
+                  <SelectItem key={option} value={String(option)}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+        ) : null}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-end">
+        {resize ? (
+          <label className="hidden items-center gap-2 text-xs font-medium text-muted-foreground sm:flex">
+            <span>Số dòng</span>
+            <Select value={String(pageSize)} onValueChange={(value) => resize(Number(value))}>
+              <SelectTrigger className="h-8 w-[72px] rounded-xl text-xs" aria-label="Số dòng mỗi trang">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

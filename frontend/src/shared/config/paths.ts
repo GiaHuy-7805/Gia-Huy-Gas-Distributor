@@ -26,6 +26,7 @@ export const ROUTE_PATHS = {
   debts: '/debts',
   invoices: '/invoices',
   reports: '/reports',
+  payroll: '/payroll',
   users: '/users',
   auditLog: '/audit-log',
   settings: '/settings',

@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import { formatQuantity, formatVnd } from '../../../shared/utils/format'
 
-/** Bảng màu biểu đồ đồng bộ chủ đề Deep Ocean Gas Blue + điểm nhấn phân tích hiện đại. */
+/** Bảng màu biểu đồ đồng bộ chủ đề Light Blue / Dark Blue + Orange thương hiệu Gia Huy Gas. */
 export const CHART_COLORS = {
   primary: 'hsl(var(--primary))',
+  revenue: 'hsl(var(--accent))',
   primaryLight: '#38bdf8',
-  primaryDeep: '#0a4685',
+  primaryDeep: '#1764be',
   teal: '#0d9488',
   amber: '#f59e0b',
   destructive: '#e11d48',

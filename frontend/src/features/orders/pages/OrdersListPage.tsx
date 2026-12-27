@@ -112,18 +112,22 @@ export function OrdersListPage() {
     }
   }, [result, query.page, query.pageSize, update])
 
+  const showingForm = Boolean((creating || editId) && viewer && orderPolicy.canCreate(user))
+
   return (
     <ToastProvider duration={5000}>
-    <div className="space-y-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Đơn hàng</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">Nhấn trực tiếp vào đơn hàng để xem chi tiết, xác nhận hoặc in hóa đơn.</p>
-        </div>
-        {orderPolicy.canCreate(user) && !creating && !editId ? (
-          <Button type="button" onClick={() => setSearchParams({ create: '1' })}><Plus className="h-4 w-4" aria-hidden="true" />Tạo đơn</Button>
-        ) : null}
-      </header>
+    <div className={showingForm ? 'space-y-3' : 'space-y-4'}>
+      {!showingForm ? (
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Đơn hàng</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">Nhấn trực tiếp vào đơn hàng để xem chi tiết, xác nhận hoặc in hóa đơn.</p>
+          </div>
+          {orderPolicy.canCreate(user) ? (
+            <Button type="button" onClick={() => setSearchParams({ create: '1' })}><Plus className="h-4 w-4" aria-hidden="true" />Tạo đơn</Button>
+          ) : null}
+        </header>
+      ) : null}
 
       {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}
 

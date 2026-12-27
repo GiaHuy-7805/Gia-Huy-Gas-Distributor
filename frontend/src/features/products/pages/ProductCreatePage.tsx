@@ -80,12 +80,12 @@ export function ProductCreatePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <header className="space-y-2">
-        <Button asChild variant="outline" size="sm" className="bg-card shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:text-primary">
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center gap-3">
+        <Button asChild variant="outline" size="sm">
           <Link to={ROUTE_PATHS.products}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Danh sách sản phẩm</Link>
         </Button>
-        <h1 className="text-2xl font-extrabold tracking-tight">Thêm sản phẩm</h1>
+        <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">Thêm sản phẩm</h1>
       </header>
 
 

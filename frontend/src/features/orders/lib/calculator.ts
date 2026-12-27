@@ -11,7 +11,7 @@ import { categoryToShellSize, shellChargeForLine } from './shellPricing'
  * Đơn nháp = tiền hàng + (giá vỏ bán theo cỡ × số "Vỏ kèm theo", mặc định 0).
  * Không có tình huống vỏ V1–V4, không thanh toán, không hạn mức nợ ở bước này.
  */
-export const MAX_LINE_QUANTITY = 999
+export const MAX_LINE_QUANTITY = 9999
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0)
 

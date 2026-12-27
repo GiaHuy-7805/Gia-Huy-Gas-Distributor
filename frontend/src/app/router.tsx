@@ -61,6 +61,7 @@ const modulePages: Record<string, RouteObject[]> = {
     child('history', () => import('../features/inventory/pages/StockHistoryPage'), 'StockHistoryPage'),
   ],
   [ROUTE_PATHS.reports]: [index(() => import('../features/reports/pages/ReportsPage'), 'ReportsPage')],
+  [ROUTE_PATHS.payroll]: [index(() => import('../features/payroll/pages/PayrollPage'), 'PayrollPage')],
   [ROUTE_PATHS.users]: [index(() => import('../features/users/pages/UsersPage'), 'UsersPage')],
   [ROUTE_PATHS.auditLog]: [index(() => import('../features/audit/pages/AuditLogPage'), 'AuditLogPage')],
   [ROUTE_PATHS.settings]: [index(() => import('../features/settings/pages/SettingsPage'), 'SettingsPage')],
