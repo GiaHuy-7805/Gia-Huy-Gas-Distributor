@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '../ui'
-import { Link } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { SubPageHeader } from './SubPageHeader'
 
 interface PageHeaderProps {
   title: ReactNode
@@ -10,22 +9,27 @@ interface PageHeaderProps {
   /** Vùng nút hành động của trang (ví dụ "Tạo đơn mới"); xuống dưới tiêu đề trên màn hình hẹp. */
   actions?: ReactNode
   className?: string
-  back?: {to: string; label: string}
+  back?: { to: string; label: string }
 }
 
-/** Đầu trang nội dung dùng chung: tiêu đề (h1), mô tả và action slot. Vùng nội dung là phần còn lại của trang. */
+/** Đầu trang nội dung dùng chung: tiêu đề (h1), mô tả và action slot. Khi có `back` sẽ dùng chung SubPageHeader chuẩn toàn hệ thống. */
 export function PageHeader({ title, description, actions, className, back }: PageHeaderProps) {
+  if (back) {
+    return (
+      <SubPageHeader
+        parentLabel={back.label}
+        parentTo={back.to}
+        title={title}
+        meta={description ? <span className="text-xs text-muted-foreground sm:text-sm">{description}</span> : undefined}
+        actions={actions}
+        className={cn('mb-4 sm:mb-5', className)}
+      />
+    )
+  }
+
   return (
-    <header className={cn('mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-start sm:justify-between', className)}>
+    <header className={cn('mb-4 flex flex-col gap-2.5 sm:mb-5 sm:flex-row sm:items-center sm:justify-between', className)}>
       <div className="min-w-0 space-y-1">
-        {back ? (
-          <Link
-            to={back.to}
-            className="mb-1.5 inline-flex items-center gap-1.5 rounded-lg border border-border/90 bg-card px-3 py-1.5 text-sm font-semibold text-foreground shadow-xs transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {back.label}
-          </Link>
-        ) : null}
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
         {description ? <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground sm:text-sm">{description}</p> : null}
       </div>

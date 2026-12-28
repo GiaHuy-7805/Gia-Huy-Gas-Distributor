@@ -1,6 +1,7 @@
-import { ArrowLeft, Ban, CircleCheck, QrCode, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { Ban, CircleCheck, Printer, QrCode, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { SubPageHeader } from '../../../shared/components/SubPageHeader'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { formatDateTime } from '../../../shared/utils/format'
 import { Button, Card, StatusBadge, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
@@ -18,12 +19,6 @@ import { useCurrentViewer } from '../../auth/preview/useCurrentViewer'
 import { useOrderDetail } from '../hooks/useOrderDetail'
 import { orderPolicy } from '../permissions'
 import type { OrderDetail } from '../types'
-
-const BackLink = () => (
-  <Button asChild variant="outline" size="sm" className="bg-card shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:text-primary">
-    <Link to={ROUTE_PATHS.orders}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Danh sách đơn hàng</Link>
-  </Button>
-)
 
 function CancellationBanner({ order }: { order: OrderDetail }) {
   const info = order.cancellation
@@ -54,13 +49,14 @@ export function OrderDetailPage() {
     setToast({ title, description })
   }
 
+  const showStandaloneBack = !viewer || state.phase !== 'ready'
   let content
   if (!viewer) {
     content = <Card className="p-8 text-center text-sm text-muted-foreground">Bạn cần đăng nhập để xem đơn hàng.</Card>
   } else if (state.phase === 'loading') {
     content = (
       <div role="status" aria-label="Đang tải chi tiết đơn" className="space-y-4">
-        <div className="h-24 animate-pulse rounded-xl bg-muted" />
+        <div className="h-12 animate-pulse rounded-xl bg-muted" />
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="h-72 animate-pulse rounded-xl bg-muted lg:col-span-2" />
           <div className="h-72 animate-pulse rounded-xl bg-muted" />
@@ -85,29 +81,43 @@ export function OrderDetailPage() {
     const draft = order.status === 'NHAP' && orderPolicy.canCreate(user)
     content = (
       <>
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <h1 className="font-mono text-xl font-bold tracking-tight sm:text-2xl">{order.code}</h1>
+        <SubPageHeader
+          parentLabel="Đơn hàng"
+          parentTo={ROUTE_PATHS.orders}
+          title={order.code}
+          titleClassName="font-mono"
+          meta={
+            <>
               <StatusBadge status={order.status} />
-              {showPayments && order.paymentStatus ? <StatusBadge status={order.paymentStatus} /> : null}
-            </div>
-            <p className="text-xs text-muted-foreground sm:text-sm">Tạo lúc {formatDateTime(order.createdAt)} bởi {order.seller.fullName}</p>
-          </div>
-          {draft ? (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="accent" onClick={() => setDialog('qr')}><QrCode className="h-4 w-4" aria-hidden="true" />Thanh toán QR</Button>
-              <Button onClick={() => setDialog('confirm')}><CircleCheck className="h-4 w-4" aria-hidden="true" />Xác nhận</Button>
-              <Button asChild variant="outline"><Link to={`${ROUTE_PATHS.orders}?edit=${order.id}`}>Sửa</Link></Button>
-              <Button variant="outline" onClick={() => setDialog('print')}>In hóa đơn tạm tính</Button>
-              <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => setDialog('delete')}><Ban className="h-4 w-4" aria-hidden="true" />Xóa</Button>
-            </div>
-          ) : order.status === 'HOAN_THANH' && order.debtAmount > 0 && orderPolicy.canCreate(user) ? (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="accent" onClick={() => setDialog('qr')}><QrCode className="h-4 w-4" aria-hidden="true" />Thu nợ qua QR</Button>
-            </div>
-          ) : null}
-        </header>
+              {showPayments && order.status === 'HOAN_THANH' && order.paymentStatus && order.paymentStatus !== 'DA_THANH_TOAN' ? (
+                <StatusBadge status={order.paymentStatus} />
+              ) : null}
+              <span className="text-xs text-muted-foreground">
+                · {formatDateTime(order.createdAt)} · {order.seller.fullName}
+              </span>
+            </>
+          }
+          actions={
+            draft ? (
+              <>
+                <Button size="sm" variant="accent" onClick={() => setDialog('qr')}><QrCode className="h-4 w-4" aria-hidden="true" />Thanh toán QR</Button>
+                <Button size="sm" onClick={() => setDialog('confirm')}><CircleCheck className="h-4 w-4" aria-hidden="true" />Xác nhận</Button>
+                <Button asChild size="sm" variant="outline"><Link to={`${ROUTE_PATHS.orders}?edit=${order.id}`}>Sửa</Link></Button>
+                <Button size="sm" variant="outline" onClick={() => setDialog('print')}>In hóa đơn tạm tính</Button>
+                <Button size="sm" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => setDialog('delete')}><Ban className="h-4 w-4" aria-hidden="true" />Xóa</Button>
+              </>
+            ) : order.status === 'HOAN_THANH' ? (
+              <>
+                {order.debtAmount > 0 && orderPolicy.canCreate(user) ? (
+                  <Button size="sm" variant="accent" onClick={() => setDialog('qr')}><QrCode className="h-4 w-4" aria-hidden="true" />Thu nợ qua QR</Button>
+                ) : null}
+                {orderPolicy.canViewInvoice(user) ? (
+                  <Button size="sm" variant="outline" onClick={() => setDialog('print')}><Printer className="h-4 w-4" aria-hidden="true" />In hóa đơn bán hàng</Button>
+                ) : null}
+              </>
+            ) : undefined
+          }
+        />
 
         <CancellationBanner order={order} />
         {order.supplementOf ? <p className="text-sm font-medium">Bổ sung cho #{order.supplementOf.invoiceNumber}</p> : null}
@@ -122,7 +132,7 @@ export function OrderDetailPage() {
           <div className="space-y-4">
             <CustomerCard order={order} />
             <StaffCard order={order} />
-            {orderPolicy.canViewInvoice(user) ? <InvoiceCard order={order} onViewProvisional={() => setDialog('invoice')} /> : null}
+            {orderPolicy.canViewInvoice(user) ? <InvoiceCard order={order} onViewInvoice={() => setDialog('invoice')} /> : null}
           </div>
         </div>
 
@@ -139,8 +149,15 @@ export function OrderDetailPage() {
             }}
           />
         ) : null}
-        {viewer && draft && (dialog === 'invoice' || dialog === 'print') ? (
-          <InvoiceDialog orderId={order.id} viewer={viewer} open autoPrint={dialog === 'print'} onOpenChange={(open) => { if (!open) setDialog(null) }} />
+        {viewer && (draft || order.status === 'HOAN_THANH') && (dialog === 'invoice' || dialog === 'print') ? (
+          <InvoiceDialog
+            orderId={order.id}
+            viewer={viewer}
+            open
+            autoPrint={dialog === 'print'}
+            mode={order.status === 'HOAN_THANH' ? 'official' : 'provisional'}
+            onOpenChange={(open) => { if (!open) setDialog(null) }}
+          />
         ) : null}
         {viewer && draft && dialog === 'confirm' ? (
           <ConfirmOrderDialog orderId={order.id} viewer={viewer} onClose={() => setDialog(null)}
@@ -167,8 +184,10 @@ export function OrderDetailPage() {
 
   return (
     <ToastProvider duration={5000}>
-      <div className="space-y-4">
-        <BackLink />
+      <div className="space-y-3">
+        {showStandaloneBack ? (
+          <SubPageHeader parentLabel="Đơn hàng" parentTo={ROUTE_PATHS.orders} title="Chi tiết đơn hàng" />
+        ) : null}
         {isPreview ? <PreviewViewerSwitch previewKey={previewKey} /> : null}
         {content}
       </div>

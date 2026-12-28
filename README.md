@@ -1,13 +1,5 @@
 # Hệ Thống Quản Lý & Vận Hành Kinh Doanh Gas Gia Huy
 
-![CI](https://github.com/GiaHuy-7805/Gia-Huy-Gas-Distributor/actions/workflows/ci.yml/badge.svg)
-![Java](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker%20Compose-Full--Stack-2496ED?logo=docker&logoColor=white)
-
 Ứng dụng web Full-Stack quản lý toàn diện hoạt động bán hàng, giao nhận, vỏ bình, tồn kho, công nợ, bếp & linh kiện, chấm công – bảng lương, thanh toán VietQR tự động và phân tích vận hành cho đại lý **Gas Gia Huy** (kinh doanh Gas dân dụng 12kg, Gas công nghiệp 45kg, Gạo bán lẻ theo kg, Nước uống và Bếp & Linh kiện tại Nha Trang — Khánh Hòa), triển khai theo chuẩn nghiệp vụ **Workflow v2**.
 
 ---

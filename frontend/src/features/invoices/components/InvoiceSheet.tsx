@@ -8,17 +8,33 @@ import '../invoice-print.css'
 
 const shellLabel = (line: OrderLine) => (line.shell ? SHELL_SIZE_LABELS[line.shell.size] : null)
 
+const formatPaymentMethodLabel = (method: string): string => {
+  const code = method.trim().toUpperCase()
+  if (code === 'VIETQR' || code === 'BANK_TRANSFER' || code === 'CHUYEN_KHOAN') return 'Chuyển khoản VietQR'
+  if (code === 'CASH' || code === 'TIEN_MAT') return 'Tiền mặt'
+  return method
+}
+
 /** Tờ hóa đơn bán hàng. Chỉ hiển thị số liệu backend trả về, không tự tính tiền. */
 export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; paper: PaperSize }) {
   const provisional = invoice.kind === 'TAM_TINH'
   const orderCancelledAt = invoice.kind === 'CHINH_THUC' ? invoice.orderCancelledAt : null
   const cancelled = orderCancelledAt !== null
+  const paidInFull = !provisional && !cancelled && invoice.debtAmount === 0 && invoice.totalAmount > 0
   const delivering = invoice.fulfillment === 'GIAO_TAN_NOI'
 
+  const provisionalPaymentSummary = (() => {
+    if (!provisional) return invoice.paymentMethodSummary
+    if (!invoice.paymentConfirmed) return 'Chưa xác nhận'
+    const methods = [...new Set(invoice.payments.map((p) => formatPaymentMethodLabel(p.method)))]
+    return methods.length > 0 ? methods.join(' + ') : 'Tiền mặt'
+  })()
+
   return (
-    <article className="invoice-sheet" data-paper={paper} aria-label={provisional ? `Hóa đơn tạm tính ${invoice.number}` : `Hóa đơn ${invoice.number}`}>
+    <article className="invoice-sheet" data-paper={paper} aria-label={provisional ? `Hóa đơn tạm tính ${invoice.number}` : `Hóa đơn bán hàng ${invoice.number}`}>
       {cancelled ? <div className="invoice-watermark" aria-hidden="true">ĐƠN ĐÃ HỦY</div> : null}
       {provisional ? <div className="invoice-stamp" role="note">TẠM TÍNH</div> : null}
+      {paidInFull ? <div className="invoice-stamp invoice-stamp-paid" role="note">ĐÃ THANH TOÁN</div> : null}
 
       <header className="invoice-store">
         <h2>{invoice.store.name}</h2>
@@ -39,7 +55,6 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
         <div><dt>Khách hàng</dt><dd>{invoice.customer.name}</dd></div>
         <div><dt>Điện thoại</dt><dd>{invoice.customer.phone}</dd></div>
         <div><dt>{delivering ? 'Địa chỉ giao' : 'Địa chỉ'}</dt><dd>{delivering ? (invoice.deliveryAddress ?? invoice.customerAddress) : invoice.customerAddress}</dd></div>
-        <div><dt>Người bán</dt><dd>{invoice.seller.fullName}</dd></div>
         <div><dt>Người giao</dt><dd>{delivering ? (invoice.shipper?.fullName ?? '—') : 'Mua tại cửa hàng'}</dd></div>
       </dl>
 
@@ -93,10 +108,10 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
       </dl>
 
       <div className="invoice-payment">
-        <strong>Hình thức thanh toán:</strong> {provisional ? (invoice.paymentConfirmed ? 'Tiền mặt' : 'Chưa xác nhận') : invoice.paymentMethodSummary}
+        <strong>Hình thức thanh toán:</strong> {provisionalPaymentSummary}
         {invoice.payments.length > 0 ? (
           <ul>
-            {invoice.payments.map((payment) => <li key={payment.id}>{formatDateTime(payment.paidAt)}: {formatVnd(payment.amount)} ({payment.method})</li>)}
+            {invoice.payments.map((payment) => <li key={payment.id}>{formatDateTime(payment.paidAt)}: {formatVnd(payment.amount)} ({formatPaymentMethodLabel(payment.method)})</li>)}
           </ul>
         ) : null}
       </div>

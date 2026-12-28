@@ -1,7 +1,8 @@
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { getErrorMessage, getFieldErrors } from '../../../shared/api/errors'
+import { SubPageHeader } from '../../../shared/components/SubPageHeader'
 import { ROUTE_PATHS, productDetailPath } from '../../../shared/config/paths'
 import { Alert, Button } from '../../../shared/ui'
 import { getVietnamDateKey } from '../../../shared/utils/format'
@@ -81,12 +82,7 @@ export function ProductCreatePage() {
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-center gap-3">
-        <Button asChild variant="outline" size="sm">
-          <Link to={ROUTE_PATHS.products}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Danh sách sản phẩm</Link>
-        </Button>
-        <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">Thêm sản phẩm</h1>
-      </header>
+      <SubPageHeader parentLabel="Sản phẩm" parentTo={ROUTE_PATHS.products} title="Thêm sản phẩm" disableEscape={dirty} />
 
 
       {!capabilities.canEdit ? (

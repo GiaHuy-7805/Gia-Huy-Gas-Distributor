@@ -29,10 +29,17 @@ function requireViewer(viewer: ViewerIdentity): void {
 }
 const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().trim()
 
+function formatPaymentMethod(method: string): string {
+  const code = method.trim().toUpperCase()
+  if (code === 'VIETQR' || code === 'BANK_TRANSFER' || code === 'CHUYEN_KHOAN') return 'Chuyển khoản VietQR'
+  if (code === 'CASH' || code === 'TIEN_MAT') return 'Tiền mặt'
+  return method
+}
+
 function methodSummary(order: OrderDetail): string {
-  const methods = [...new Set(order.payments.map((payment) => payment.method))]
+  const methods = [...new Set(order.payments.map((payment) => formatPaymentMethod(payment.method)))]
   if (methods.length === 0) return 'Ghi nợ'
-  return order.debtAmount > 0 ? `${methods.join(' + ')} (còn nợ)` : methods.join(' + ')
+  return order.debtAmount > 0 ? `${methods.join(' + ')} + Ghi nợ` : methods.join(' + ')
 }
 
 function toSummary(order: OrderDetail): InvoiceSummary | null {
@@ -90,7 +97,7 @@ export const mockInvoiceService: InvoiceService = {
 
   async get(invoiceId, viewer) {
     await delay(260)
-    const order = getMockOrderSnapshot().find((item) => item.invoice?.id === invoiceId)
+    const order = getMockOrderSnapshot().find((item) => item.invoice?.id === invoiceId || item.id === invoiceId)
     const summary = order ? toSummary(order) : null
     if (!order || !summary) throw new ApiError({ status: 404, code: 'INVOICE_NOT_FOUND', message: 'Không tìm thấy hóa đơn.' })
     requireViewer(viewer)

@@ -30,7 +30,7 @@ export function CustomerCreatePage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Thêm khách hàng" back={{ to: ROUTE_PATHS.customers, label: 'Danh sách khách hàng' }} />
+      <PageHeader title="Thêm khách hàng" back={{ to: ROUTE_PATHS.customers, label: 'Khách hàng' }} />
       {products.status === 'error' && !products.data ? (
         <ErrorState error={products.error} onRetry={products.reload} />
       ) : !products.data ? (

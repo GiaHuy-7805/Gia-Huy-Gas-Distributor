@@ -78,6 +78,7 @@ public class InvoiceService {
                        o.id AS order_id, o.code AS order_code, o.order_status, o.payment_status,
                        o.total_amount,
                        COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.order_id = o.id), 0) AS paid_amount,
+                       COALESCE((SELECT STRING_AGG(DISTINCT p.method, ',') FROM payments p WHERE p.order_id = o.id), '') AS payment_methods,
                        COALESCE((SELECT r.amount_due - r.amount_paid FROM receivables r WHERE r.order_id = o.id), 0) AS debt_amount,
                        c.id AS customer_id, c.name AS customer_name, c.phone AS customer_phone, c.group_code,
                        u.id AS seller_id, u.full_name AS seller_name,
@@ -92,7 +93,8 @@ public class InvoiceService {
                 (rs, rowNum) -> {
                     long paid = rs.getLong("paid_amount");
                     long debt = rs.getLong("debt_amount");
-                    String methodSummary = paid > 0 && debt > 0 ? "Tiền mặt + Ghi nợ" : (debt > 0 ? "Ghi nợ" : "Tiền mặt");
+                    String rawMethods = rs.getString("payment_methods");
+                    String methodSummary = formatPaymentMethodSummary(rawMethods, paid, debt);
                     return new InvoiceSummaryDto(
                             rs.getObject("id", UUID.class),
                             rs.getString("invoice_number"),
@@ -129,7 +131,8 @@ public class InvoiceService {
         List<InvoiceLineDto> lines = loadOrderLines(h.orderId());
         List<InvoicePaymentDto> payments = loadPayments(h.orderId());
         long paid = payments.stream().mapToLong(InvoicePaymentDto::amount).sum();
-        String methodSummary = paid > 0 && h.debtAmount() > 0 ? "Tiền mặt + Ghi nợ" : (h.debtAmount() > 0 ? "Ghi nợ" : "Tiền mặt");
+        String rawMethods = payments.stream().map(InvoicePaymentDto::method).distinct().reduce((a, b) -> a + "," + b).orElse("");
+        String methodSummary = formatPaymentMethodSummary(rawMethods, paid, h.debtAmount());
         return new InvoiceDetailDto(
                 h.invoiceId(), h.invoiceNumber(), h.issuedAt(),
                 h.orderId(), h.orderCode(), h.orderStatus(),
@@ -168,6 +171,29 @@ public class InvoiceService {
                 h.shellChargeAmount(), -h.shellBuybackCreditAmount(), h.storePayoutAmount(),
                 h.totalAmount(), Boolean.TRUE.equals(hasPayConf), paid, h.debtAmount(),
                 payments, h.note());
+    }
+
+    private String formatPaymentMethodSummary(String rawMethods, long paid, long debt) {
+        List<String> labels = new ArrayList<>();
+        if (rawMethods != null && !rawMethods.isBlank()) {
+            for (String m : rawMethods.split(",")) {
+                String code = m.trim().toUpperCase();
+                if (code.isEmpty()) continue;
+                String label = switch (code) {
+                    case "VIETQR", "BANK_TRANSFER", "CHUYEN_KHOAN" -> "Chuyển khoản VietQR";
+                    case "CASH", "TIEN_MAT" -> "Tiền mặt";
+                    default -> m.trim();
+                };
+                if (!labels.contains(label)) labels.add(label);
+            }
+        }
+        if (labels.isEmpty() && paid > 0) {
+            labels.add("Tiền mặt");
+        }
+        if (debt > 0) {
+            labels.add("Ghi nợ");
+        }
+        return labels.isEmpty() ? "Tiền mặt" : String.join(" + ", labels);
     }
 
     private List<InvoiceHeader> loadInvoiceHeaders(String where, Object... params) {
