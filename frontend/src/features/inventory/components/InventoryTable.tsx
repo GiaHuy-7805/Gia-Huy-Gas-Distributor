@@ -22,20 +22,20 @@ function restockHint(item: InventoryItem): string | null {
 function ItemActions({ item, canWrite, onAdjust }: { item: InventoryItem; canWrite: boolean; onAdjust: (item: InventoryItem) => void }) {
   const history = `${ROUTE_PATHS.inventoryHistory}?product=${encodeURIComponent(item.productId)}`
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
+    <div className="flex flex-wrap items-center justify-end gap-1.5 md:flex-nowrap">
       {canWrite ? (
-        <Button asChild size="sm" variant={stockStatus(item) === 'OK' ? 'outline' : 'default'}>
+        <Button asChild size="sm" variant={stockStatus(item) === 'OK' ? 'outline' : 'default'} className="whitespace-nowrap px-2.5">
           <Link to={`${ROUTE_PATHS.inventoryReceive}?product=${encodeURIComponent(item.productId)}`}>
             <PackagePlus className="h-4 w-4" aria-hidden="true" /> Nhập kho
           </Link>
         </Button>
       ) : null}
       {canWrite ? (
-        <Button type="button" size="sm" variant="ghost" onClick={() => onAdjust(item)} aria-label={`Điều chỉnh kho ${item.name} ${item.brand}`}>
+        <Button type="button" size="sm" variant="ghost" className="whitespace-nowrap px-2.5" onClick={() => onAdjust(item)} aria-label={`Điều chỉnh kho ${item.name} ${item.brand}`}>
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Điều chỉnh
         </Button>
       ) : null}
-      <Button asChild size="sm" variant="ghost">
+      <Button asChild size="sm" variant="ghost" className="whitespace-nowrap px-2.5">
         <Link to={history} aria-label={`Xem lịch sử ${item.name} ${item.brand}`}>
           <History className="h-4 w-4" aria-hidden="true" /> Lịch sử
         </Link>
@@ -49,11 +49,11 @@ function QuantityCells({ item }: { item: InventoryItem }) {
   const status = stockStatus(item)
   return (
     <>
-      <TableCell className="text-right tabular-nums">
+      <TableCell className="whitespace-nowrap text-right tabular-nums">
         <span className={cn('font-semibold', status === 'OUT' && 'text-destructive', status === 'LOW' && 'text-warning')}>{formatQuantity(item.fullQuantity)}</span>{' '}
         <span className="text-muted-foreground">{item.hasShell ? 'bình đầy' : item.unit}</span>
       </TableCell>
-      <TableCell className="text-right tabular-nums">
+      <TableCell className="whitespace-nowrap text-right tabular-nums">
         {item.emptyShells === null ? (
           <span className="text-muted-foreground" title="Sản phẩm không có vỏ thu hồi">—</span>
         ) : (
@@ -66,7 +66,7 @@ function QuantityCells({ item }: { item: InventoryItem }) {
   )
 }
 
-/** Tồn theo loại hàng. Desktop: bảng; màn hẹp: card. */
+/** Tồn theo loại hàng. Desktop: bảng cố định độ rộng cột để các nhóm thẳng hàng tuyệt đối; màn hẹp: card. */
 export function InventoryTable({ items, canWrite, onAdjust }: InventoryTableProps) {
   const groups = groupByCategory(items)
   return (
@@ -79,10 +79,20 @@ export function InventoryTable({ items, canWrite, onAdjust }: InventoryTableProp
               {CATEGORY_LABELS[group.category]}
               <span className="font-normal text-muted-foreground">({group.items.length} sản phẩm)</span>
             </h2>
-            <Table>
+            <Table className={cn('table-fixed', canWrite ? 'min-w-[1260px]' : 'min-w-[1020px]')}>
+              <colgroup>
+                <col className="w-[48px]" />
+                <col />
+                <col className="w-[120px]" />
+                <col className="w-[124px]" />
+                <col className="w-[100px]" />
+                <col className="w-[84px]" />
+                <col className="w-[216px]" />
+                <col className={canWrite ? 'w-[356px]' : 'w-[116px]'} />
+              </colgroup>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-12 text-center">STT</TableHead>
+                  <TableHead className="text-center">STT</TableHead>
                   <TableHead>Sản phẩm</TableHead>
                   <TableHead>Thương hiệu</TableHead>
                   <TableHead className="text-right">Bình đầy / Tồn</TableHead>
@@ -98,14 +108,14 @@ export function InventoryTable({ items, canWrite, onAdjust }: InventoryTableProp
                   return (
                     <TableRow key={item.productId}>
                       <TableCell className="text-center text-xs tabular-nums text-muted-foreground">{index + 1}</TableCell>
-                      <TableCell className="font-medium">{item.name}</TableCell>
-                      <TableCell className="text-muted-foreground">{item.brand}</TableCell>
+                      <TableCell className="font-medium leading-snug">{item.name}</TableCell>
+                      <TableCell className="truncate text-muted-foreground" title={item.brand}>{item.brand}</TableCell>
                       <QuantityCells item={item} />
-                      <TableCell className="text-right tabular-nums text-muted-foreground">{formatQuantity(item.minStock)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right tabular-nums text-muted-foreground">{formatQuantity(item.minStock)}</TableCell>
                       <TableCell>
                         <div className="space-y-1">
                           <StockStatusBadge status={stockStatus(item)} />
-                          {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+                          {hint ? <p className="text-xs leading-snug text-muted-foreground">{hint}</p> : null}
                         </div>
                       </TableCell>
                       <TableCell>

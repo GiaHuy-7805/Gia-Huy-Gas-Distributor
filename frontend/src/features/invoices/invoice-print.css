@@ -90,4 +90,10 @@
   background: rgb(255 255 255 / 0.85);
 }
 .invoice-sheet[data-paper='K80'] .invoice-stamp { top: 3mm; right: 3mm; font-size: 1.1em; }
+.invoice-stamp-paid {
+  border-color: #15803d;
+  color: #15803d;
+  font-size: 1.15em;
+  letter-spacing: 0.05em;
+}
 .invoice-totals .payout dd { font-weight: 700; }

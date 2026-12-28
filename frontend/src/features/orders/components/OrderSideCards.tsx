@@ -1,4 +1,4 @@
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { formatDateTime } from '../../../shared/utils/format'
 import { Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '../../../shared/ui'
@@ -49,7 +49,7 @@ export function StaffCard({ order }: { order: OrderDetail }) {
   )
 }
 
-export function InvoiceCard({ order, onViewProvisional }: { order: OrderDetail; onViewProvisional?: () => void }) {
+export function InvoiceCard({ order, onViewInvoice }: { order: OrderDetail; onViewInvoice?: () => void }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     if (!order.invoice) return
@@ -78,14 +78,19 @@ export function InvoiceCard({ order, onViewProvisional }: { order: OrderDetail; 
                 {copied ? 'Đã chép' : 'Sao chép'}
               </Button>
             </div>
-            <p className="rounded-md bg-muted px-3 py-2 text-muted-foreground">
-              Hóa đơn chính thức được lưu trong hệ thống, không sửa, không hủy và không in.
+            <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+              Hóa đơn bán hàng chính thức đã phát hành, không sửa và không hủy.
             </p>
+            {onViewInvoice ? (
+              <Button variant="outline" size="sm" className="w-full" onClick={onViewInvoice}>
+                <Printer className="h-4 w-4" aria-hidden="true" /> Xem &amp; in hóa đơn bán hàng
+              </Button>
+            ) : null}
           </>
         ) : order.status === 'NHAP' ? (
           <>
-            <p className="text-muted-foreground">Số hóa đơn {order.invoiceNumber}. Đơn nháp mới ở dạng TẠM TÍNH, thành hóa đơn chính thức khi xác nhận.</p>
-            {onViewProvisional ? <Button variant="outline" size="sm" className="w-full" onClick={onViewProvisional}>Xem hóa đơn tạm tính</Button> : null}
+            <p className="text-muted-foreground">Số hóa đơn {order.invoiceNumber}. Đơn nháp ở dạng tạm tính, tự động thành Hóa đơn bán hàng chính thức khi xác nhận.</p>
+            {onViewInvoice ? <Button variant="outline" size="sm" className="w-full" onClick={onViewInvoice}>Xem hóa đơn tạm tính</Button> : null}
           </>
         ) : (
           <p className="text-muted-foreground">Đơn bị hủy trước khi hoàn thành nên không có hóa đơn.</p>

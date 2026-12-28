@@ -195,7 +195,14 @@ export function OrdersListPage() {
         <DeleteDraftDialog order={rowAction.order} viewer={viewer} onClose={closeAction} onDeleted={(order) => finishAction('Đã xóa đơn nháp', order.code)} />
       ) : null}
       {viewer && rowAction?.action === 'print' ? (
-        <InvoiceDialog orderId={rowAction.order.id} viewer={viewer} open autoPrint onOpenChange={(open) => { if (!open) closeAction() }} />
+        <InvoiceDialog
+          orderId={rowAction.order.id}
+          viewer={viewer}
+          open
+          autoPrint
+          mode={rowAction.order.status === 'HOAN_THANH' ? 'official' : 'provisional'}
+          onOpenChange={(open) => { if (!open) closeAction() }}
+        />
       ) : null}
     </div>
     <Toast open={toast !== null} onOpenChange={(open) => !open && setToast(null)}>

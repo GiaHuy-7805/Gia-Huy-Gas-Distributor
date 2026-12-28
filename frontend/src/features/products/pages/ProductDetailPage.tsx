@@ -1,7 +1,8 @@
-import { ArrowLeft, Loader2, PackageCheck, PackageX, Trash2 } from 'lucide-react'
+import { Loader2, PackageCheck, PackageX, Trash2 } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getErrorMessage, getFieldErrors } from '../../../shared/api/errors'
+import { SubPageHeader } from '../../../shared/components/SubPageHeader'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
 import { useToastHost } from '../../../shared/hooks/useToastHost'
@@ -34,13 +35,13 @@ export function ProductDetailPage() {
   const load = useCallback(() => productService.getProduct(productId), [productId])
   const product = useLoadState(load, { key: productId })
 
+  const showStandaloneBack = !capabilities.canView || product.state.status !== 'success' || catalog.state.status !== 'success'
+
   return (
-    <div className="space-y-4">
-      <div>
-        <Button asChild variant="outline" size="sm" className="bg-card shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:text-primary">
-          <Link to={ROUTE_PATHS.products}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Danh sách sản phẩm</Link>
-        </Button>
-      </div>
+    <div className="space-y-3">
+      {showStandaloneBack ? (
+        <SubPageHeader parentLabel="Sản phẩm" parentTo={ROUTE_PATHS.products} title="Chi tiết sản phẩm" />
+      ) : null}
       {!capabilities.canView ? (
         <Alert variant="destructive" title="Bạn không có quyền xem sản phẩm">
           <p>Vai trò hiện tại không được truy cập danh mục sản phẩm.</p>
@@ -137,23 +138,28 @@ function ProductDetailView({ initial, catalog, capabilities }: { initial: Produc
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-extrabold tracking-tight">{product.name}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="font-mono text-sm text-muted-foreground">{product.code}</span>
+      <SubPageHeader
+        parentLabel="Sản phẩm"
+        parentTo={ROUTE_PATHS.products}
+        title={product.name}
+        disableEscape={dirty}
+        meta={
+          <>
+            <span className="font-mono text-xs text-muted-foreground">{product.code}</span>
             <StatusBadge status={product.status} />
             {product.hasContainer ? <Badge variant="info">Có vỏ</Badge> : <Badge variant="secondary">Không có vỏ</Badge>}
             {product.currentPrice === null ? <Badge variant="warning">Chưa có giá</Badge> : null}
-          </div>
-        </div>
-        {capabilities.canEdit ? (
-          <Button type="button" variant={stopped ? 'default' : 'outline'} onClick={() => setStatusTarget(stopped ? 'DANG_KINH_DOANH' : 'NGUNG_KINH_DOANH')}>
-            {stopped ? <PackageCheck className="h-4 w-4" aria-hidden="true" /> : <PackageX className="h-4 w-4" aria-hidden="true" />}
-            {stopped ? 'Mở lại kinh doanh' : 'Ngừng kinh doanh'}
-          </Button>
-        ) : null}
-      </header>
+          </>
+        }
+        actions={
+          capabilities.canEdit ? (
+            <Button type="button" size="sm" variant={stopped ? 'default' : 'outline'} onClick={() => setStatusTarget(stopped ? 'DANG_KINH_DOANH' : 'NGUNG_KINH_DOANH')}>
+              {stopped ? <PackageCheck className="h-4 w-4" aria-hidden="true" /> : <PackageX className="h-4 w-4" aria-hidden="true" />}
+              {stopped ? 'Mở lại kinh doanh' : 'Ngừng kinh doanh'}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {notice && !noticeDismissed ? (
         <Alert variant="success">

@@ -1,7 +1,9 @@
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
-import { Alert, Button } from '../../../shared/ui'
+import { SubPageHeader } from '../../../shared/components/SubPageHeader'
+import { ROUTE_PATHS } from '../../../shared/config/paths'
+import { Alert } from '../../../shared/ui'
 import { getVietnamDateKey } from '../../../shared/utils/format'
 import { initialDraft, orderDraftReducer } from '../hooks/orderDraftReducer'
 import { validateOrder } from '../lib/calculator'
@@ -161,12 +163,12 @@ export function OrderForm({ viewer, orderId, initialCustomerId = null, initialPr
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" size="sm" onClick={onClose}>
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />Đóng
-        </Button>
-        <h1 className="text-lg font-bold tracking-tight">{orderId ? 'Sửa đơn nháp' : 'Tạo đơn'}</h1>
-      </div>
+      <SubPageHeader
+        parentLabel="Đơn hàng"
+        parentTo={ROUTE_PATHS.orders}
+        title={orderId ? 'Sửa đơn nháp' : 'Tạo đơn'}
+        onBack={onClose}
+      />
       {error ? <Alert variant="destructive" title="Đơn chưa được lưu">{error}</Alert> : null}
       {!validation ? (
         error ? null : <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Đang tải…</p>

@@ -37,7 +37,7 @@ export function CustomerDetailPage() {
   if (!customer) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Chi tiết khách hàng" back={{ to: ROUTE_PATHS.customers, label: 'Danh sách khách hàng' }} />
+        <PageHeader title="Chi tiết khách hàng" back={{ to: ROUTE_PATHS.customers, label: 'Khách hàng' }} />
         {status === 'error' ? <ErrorState error={error} onRetry={reload} /> : <LoadingBlock label="Đang tải thông tin khách…" />}
       </div>
     )
@@ -62,7 +62,7 @@ export function CustomerDetailPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        back={{ to: ROUTE_PATHS.customers, label: 'Danh sách khách hàng' }}
+        back={{ to: ROUTE_PATHS.customers, label: 'Khách hàng' }}
         title={
           <span className="flex flex-wrap items-center gap-3">
             {customer.name}
