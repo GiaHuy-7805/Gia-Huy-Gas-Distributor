@@ -202,10 +202,10 @@ function StoreForm({ initial, onDirtyChange }: { initial: StoreAndQrBundle; onDi
             </div>
           </SettingsSection>
 
-          <SettingsSection
-            title="Tài khoản nhận chuyển khoản VietQR"
-            description="Thay đổi tài khoản tại đây sẽ cập nhật đồng bộ mã QR trên toàn bộ hóa đơn in và hộp thoại Thanh toán QR."
-          >
+          <SettingsSection title="Tài khoản nhận chuyển khoản VietQR">
+            <p className="mb-4 -mt-1 text-xs text-muted-foreground">
+              Thay đổi tài khoản tại đây sẽ cập nhật đồng bộ mã QR trên toàn bộ hóa đơn in và hộp thoại Thanh toán QR.
+            </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField id="vietqr-bank" label="Ngân hàng (chuẩn NAPAS)" required error={errors.bankCode} className="sm:col-span-2">
                 {(control) => (
