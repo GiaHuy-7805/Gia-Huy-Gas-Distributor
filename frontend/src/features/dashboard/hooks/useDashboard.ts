@@ -8,7 +8,6 @@ export type DashboardState =
   | { status: 'error'; error: unknown }
   | { status: 'ready'; data: ManagementDashboard }
 
-/** Tải số liệu dashboard quản lý (`enabled` false: người dùng không có quyền xem). `reload` thử lại sau lỗi. */
 export function useDashboard(enabled: boolean): { state: DashboardState; reload: () => void } {
   const [state, setState] = useState<DashboardState>(enabled ? { status: 'loading' } : { status: 'idle' })
   const [attempt, setAttempt] = useState(0)

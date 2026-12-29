@@ -4,9 +4,9 @@ import { NotificationsProvider } from '../features/notifications/NotificationsPr
 import { env } from '../shared/config/env'
 import { NotificationProvider } from '../shared/components/NotificationProvider'
 import { ToastHost } from '../shared/components/ToastHost'
+import { AntdThemeProvider } from '../shared/theme/AntdThemeProvider'
 import { ThemeProvider } from '../shared/theme/ThemeProvider'
 
-/** Hiện thay cho ứng dụng khi cấu hình môi trường sai: không render route nào, không có dữ liệu demo. */
 function ConfigErrorScreen({ errors }: { errors: readonly string[] }) {
   return (
     <main role="alert" className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
@@ -25,32 +25,27 @@ function ConfigErrorScreen({ errors }: { errors: readonly string[] }) {
   )
 }
 
-/**
- * Nơi gom mọi provider toàn cục. Thêm provider mới ở đây, không rải rác trong App.
- *
- * Ranh giới trách nhiệm:
- * - `ToastHost`: toast tạm thời DUY NHẤT (một viewport). `useToast`, `useNotify`, `useToastHost` đều dùng nó.
- * - `NotificationProvider`: chỉ giữ API `useNotify`, chuyển tiếp sang ToastHost nên phải nằm bên trong ToastHost.
- * - `NotificationsProvider` (số nhiều, features/notifications): thông báo nghiệp vụ lưu trữ (nhắc nợ, tồn thấp),
- *   cần phiên đăng nhập; KHÔNG phải toast.
- */
 export function AppProviders({ children }: { children: ReactNode }) {
   if (env.configErrors.length > 0) {
     return (
       <ThemeProvider>
-        <ConfigErrorScreen errors={env.configErrors} />
+        <AntdThemeProvider>
+          <ConfigErrorScreen errors={env.configErrors} />
+        </AntdThemeProvider>
       </ThemeProvider>
     )
   }
   return (
     <ThemeProvider>
-      <ToastHost>
-        <NotificationProvider>
-          <AuthProvider>
-            <NotificationsProvider>{children}</NotificationsProvider>
-          </AuthProvider>
-        </NotificationProvider>
-      </ToastHost>
+      <AntdThemeProvider>
+        <ToastHost>
+          <NotificationProvider>
+            <AuthProvider>
+              <NotificationsProvider>{children}</NotificationsProvider>
+            </AuthProvider>
+          </NotificationProvider>
+        </ToastHost>
+      </AntdThemeProvider>
     </ThemeProvider>
   )
 }

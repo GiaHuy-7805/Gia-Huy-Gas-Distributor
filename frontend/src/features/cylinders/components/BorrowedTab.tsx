@@ -19,7 +19,6 @@ interface BorrowedTabProps {
   viewer: ViewerIdentity
 }
 
-/** Vỏ khách đang mượn (quản lý chọn "Mượn vỏ" trên đơn). Đây là nợ vỏ, không phải công nợ tiền; chỉ theo dõi. */
 export function BorrowedTab({ viewer }: BorrowedTabProps) {
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState<CustomerGroup | ''>('')

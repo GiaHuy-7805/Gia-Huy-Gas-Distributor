@@ -14,11 +14,9 @@ interface OrderLineItemProps {
   onQuantity: (quantity: number) => void
   onRemove: () => void
   onShellCount: (count: number) => void
-  /** Tối đa số "Vỏ kèm theo"; sửa đơn nháp thì được vượt số bình. */
   maxShell: number
 }
 
-/** Một dòng hàng trong form tạo đơn: tên & nút xóa ở hàng trên; đơn giá, số lượng, vỏ kèm theo và thành tiền gọn trên một hàng. */
 export function OrderLineItem({ line, preview, issues, onQuantity, onRemove, onShellCount, maxShell }: OrderLineItemProps) {
   const { product } = line
   const price = preview?.price
@@ -29,7 +27,6 @@ export function OrderLineItem({ line, preview, issues, onQuantity, onRemove, onS
 
   return (
     <li className="rounded-xl border border-border/80 bg-card p-3 shadow-xs transition-colors hover:border-primary/25 sm:p-4" aria-label={`Dòng hàng ${product.name}`}>
-      {/* Hàng 1: Thông tin sản phẩm bên trái · Nút xóa gọn góc phải */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-semibold leading-snug text-foreground">{product.name}</p>
@@ -59,7 +56,6 @@ export function OrderLineItem({ line, preview, issues, onQuantity, onRemove, onS
         </Button>
       </div>
 
-      {/* Hàng 2: Đơn giá · Số lượng · Vỏ kèm theo (đưa lên trên cùng hàng) · Thành tiền */}
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4 border-t border-border/60 pt-3">
         <div className="flex flex-wrap items-end gap-4 sm:gap-5">
           <div>

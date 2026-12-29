@@ -16,7 +16,6 @@ const current = (id: string): OrderDetail => getMockOrderSnapshot().find((order)
 const pay = (orderId: string, amount: number, key = 'k1', overrides: Partial<Parameters<typeof recordDebtPayment>[0]> = {}) =>
   recordDebtPayment({ orderId, amount, paidAt: NOW, idempotencyKey: key, receivedBy: staff, ...overrides })
 
-/** Đơn nháp 2 bình 12kg của khách quán, quản lý xác nhận thu `collected` thì phần còn lại là nợ. */
 async function debtOrder(collected: number): Promise<OrderDetail> {
   const draft = createDraftOrder(getOrderStore(), { customerId: 'c-quan-sau', lines: [{ productId: 'p-gas12-hp', quantity: 2 }] })
   return mockOrderService.confirmPayment(draft.id, { amount: collected }, manager)

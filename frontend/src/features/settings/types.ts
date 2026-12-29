@@ -1,41 +1,29 @@
 import type { ShellBuybackCondition, ShellSize } from '../orders/types'
 
-/**
- * Kiểu dữ liệu của module Cài đặt (WF-04, UC-26..29, BR-25..28).
- * CHƯA có API backend tương ứng (backend hiện chỉ có /api/v1/auth/*): đây là hợp đồng dự kiến,
- * cần đối chiếu lại khi backend công bố endpoint thật. Mọi số tiền là VND số nguyên.
- */
-
 export type SettingsTabId = 'store' | 'prices' | 'delivery' | 'parameters' | 'catalogs'
 
-/** Một dòng thay đổi (cũ → mới) dùng cho hộp thoại xác nhận; backend ghi nhật ký theo BR-27. */
 export interface ChangeLine {
   label: string
   before: string
   after: string
 }
 
-// ---- Tab Cửa hàng (UC-29) ----
 export type PaperSize = 'K80' | 'K58' | 'A5' | 'A4'
 
 export interface StoreProfile {
   name: string
   address: string
   phone: string
-  /** Rỗng = không có mã số thuế (BR-27: "nếu có"). */
   taxCode: string
   invoiceFooter: string
   paperSize: PaperSize
 }
 
-// ---- Tab Bảng giá (UC-28, BR-25) ----
 export interface PriceVersion {
   id: string
   price: number
-  /** Ngày bắt đầu áp dụng, `yyyy-MM-dd` theo giờ Việt Nam. */
   effectiveFrom: string
   createdBy: string
-  /** Thời điểm tạo bản ghi giá (ISO). */
   createdAt: string
   note?: string
 }
@@ -48,7 +36,6 @@ export interface ProductPriceRow {
   hasContainer: boolean
   currentPrice: number
   currentEffectiveFrom: string
-  /** Giá đã đặt nhưng chưa tới ngày áp dụng. */
   nextPrice: { price: number; effectiveFrom: string } | null
 }
 
@@ -63,27 +50,18 @@ export interface PriceHistory {
   versions: readonly PriceVersion[]
 }
 
-// ---- Tab Thông số hệ thống (UC-27, BR-27) ----
 export interface MinStockRule {
   categoryId: string
   categoryName: string
   minQuantity: number | null
 }
 
-/**
- * Bảng 8 ô giá vỏ (2 loại bình × 4 hạng mục), cùng hình dạng với `ShellPricing` của module Đơn hàng
- * nhưng cho phép `null` khi đang nhập dở. NHO = bình 12kg, LON = bình 45kg.
- */
 export interface ShellPricingDraft {
-  /** Giá vỏ bán cho khách, cộng sẵn vào đơn nháp. */
   salePrice: Record<ShellSize, number | null>
-  /** Giá thu mua vỏ của khách theo tình trạng vỏ. */
   buyback: Record<ShellBuybackCondition, Record<ShellSize, number | null>>
 }
 
-/** Giá trị `null` chỉ tồn tại khi đang nhập dở; bản đã lưu luôn đầy đủ (kiểm tra trong validation). */
 export interface SystemParameters {
-  /** Thay cho "tiền cọc vỏ bình lớn/nhỏ" cũ (đơn mới không còn phát sinh cọc). */
   shellPricing: ShellPricingDraft
   defaultDebtLimit: number | null
   defaultDebtCycleDays: number | null
@@ -91,16 +69,10 @@ export interface SystemParameters {
   minStockByCategory: readonly MinStockRule[]
 }
 
-// ---- Tab Danh mục (BR-27) ----
 export interface PaymentMethod {
-  /** Dòng mới chưa lưu có id dạng `new-1`; backend cấp id thật khi lưu. */
   id: string
   name: string
   active: boolean
-  /**
-   * Hình thức không dùng cho thu tiền mới (hiện là Chuyển khoản, để giai đoạn sau). Luôn ngừng dùng, không bật lại được;
-   * giữ lại để đọc dữ liệu cũ.
-   */
   locked?: boolean
 }
 
@@ -116,7 +88,6 @@ export interface EditableCatalogs {
   customerGroups: readonly CustomerGroup[]
 }
 
-/** Phần chỉ đọc của tab Danh mục: do module khác quản lý (WF-05, WF-11). */
 export interface ReadonlyCatalogs {
   productCategories: readonly string[]
 }

@@ -1,10 +1,8 @@
 import { ROLES, type Role } from '../auth/types'
 import type { CreateStaffRequest, UpdateStaffProfileRequest } from './types'
 
-/** Kiểm tra dữ liệu ở giao diện cho nhanh; backend vẫn là nơi kiểm tra cuối cùng. */
 export type FieldErrorMap = Record<string, string>
 
-/** Giới hạn theo schema `users` (V1): username 50, họ tên 150, điện thoại 20, email 150. */
 export const LIMITS = {
   username: 50,
   fullName: 150,
@@ -14,10 +12,6 @@ export const LIMITS = {
   passwordMax: 100,
 } as const
 
-/**
- * Quy tắc ký tự của username chưa có trong backend (DB chỉ chốt VARCHAR(50), duy nhất).
- * GIẢ ĐỊNH: 3–50 ký tự, chữ thường không dấu, số, `.`, `_`, `-`. Cần backend xác nhận.
- */
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,50}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_PATTERN = /^[0-9+().\s-]{6,20}$/
@@ -38,7 +32,6 @@ export function validateUsername(value: string): string | null {
   return null
 }
 
-/** Theo docs/05-api/auth-api.md: 8–100 ký tự, có chữ và số. */
 export function validatePassword(value: string): string | null {
   if (value === '') return 'Vui lòng nhập mật khẩu ban đầu'
   if (value.length < LIMITS.passwordMin || value.length > LIMITS.passwordMax) {

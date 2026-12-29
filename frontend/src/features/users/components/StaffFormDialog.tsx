@@ -17,15 +17,12 @@ import {
 import { Field, FormAlert, RolePicker } from './formParts'
 
 interface StaffFormDialogProps {
-  /** `null` = tạo mới; có giá trị = sửa hồ sơ của nhân viên đó. */
   staff: StaffUser | null
   onClose: () => void
   onSaved: (saved: StaffUser, message: string) => void
-  /** Gọi khi backend báo xung đột phiên bản để trang tải lại danh sách khi đóng hộp thoại. */
   onConflict: () => void
 }
 
-/** Sinh mật khẩu ngẫu nhiên 12 ký tự (có chữ và số), bỏ các ký tự dễ nhầm như 0/O, 1/l/I. */
 function generatePassword(): string {
   const letters = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'
   const digits = '23456789'

@@ -1,16 +1,15 @@
-import { KeyRound, Loader2, LogOut, RefreshCw, ShieldCheck, UserRound } from 'lucide-react'
+import { KeyOutlined, LogoutOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Col, Descriptions, Row, Space, Tag, Typography } from 'antd'
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '../../../shared/ui'
 import { ROLE_LABELS, ROLES, type Role } from '../../auth/types'
 import { useAuth } from '../../auth/useAuth'
 
 const knownRoles: readonly string[] = ROLES
 const roleLabel = (role: string) => (knownRoles.includes(role) ? ROLE_LABELS[role as Role] : role)
 
-/** Nhóm mã quyền theo tiền tố (USER_READ → USER) để dễ đọc; mã do backend cấp, không đổi tên ở frontend. */
 function groupPermissions(permissions: readonly string[]): [string, string[]][] {
   const groups = new Map<string, string[]>()
   for (const code of [...permissions].sort()) {
@@ -20,7 +19,6 @@ function groupPermissions(permissions: readonly string[]): [string, string[]][] 
   return [...groups.entries()]
 }
 
-/** Hồ sơ tài khoản của chính người đang đăng nhập (dữ liệu từ /api/v1/auth/me). */
 export function ProfilePage() {
   const { user, reloadProfile, logout } = useAuth()
   const navigate = useNavigate()
@@ -51,73 +49,73 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="space-y-4">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-          <UserRound className="h-6 w-6 text-primary" aria-hidden="true" /> Hồ sơ tài khoản
-        </h1>
-      </header>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <div>
+        <Typography.Title level={3} style={{ margin: 0 }}>Hồ sơ tài khoản</Typography.Title>
+        <Typography.Text type="secondary">Thông tin phiên đăng nhập và danh sách phân quyền hiện hành.</Typography.Text>
+      </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Thông tin</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <dl className="grid gap-3 text-sm sm:grid-cols-[8rem_1fr]">
-              <dt className="font-semibold text-muted-foreground">Họ tên</dt>
-              <dd className="font-semibold">{user.fullName}</dd>
-              <dt className="font-semibold text-muted-foreground">Tên đăng nhập</dt>
-              <dd className="font-mono">{user.username}</dd>
-              <dt className="font-semibold text-muted-foreground">Vai trò</dt>
-              <dd className="flex flex-wrap gap-1.5">
-                {user.roles.map((role) => (
-                  <Badge key={role} variant="default">{roleLabel(role)} <span className="font-mono text-[11px]">({role})</span></Badge>
-                ))}
-              </dd>
-              <dt className="font-semibold text-muted-foreground">Mật khẩu</dt>
-              <dd>{user.mustChangePassword ? <Badge variant="warning">Cần đổi mật khẩu</Badge> : 'Đang dùng bình thường'}</dd>
-            </dl>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={10}>
+          <Card title="Thông tin cá nhân">
+            <Descriptions column={1} size="small" bordered>
+              <Descriptions.Item label="Họ tên"><Typography.Text strong>{user.fullName}</Typography.Text></Descriptions.Item>
+              <Descriptions.Item label="Tên đăng nhập"><Typography.Text code>{user.username}</Typography.Text></Descriptions.Item>
+              <Descriptions.Item label="Vai trò">
+                <Space wrap>
+                  {user.roles.map((role) => (
+                    <Tag key={role} color="blue">{roleLabel(role)} ({role})</Tag>
+                  ))}
+                </Space>
+              </Descriptions.Item>
+              <Descriptions.Item label="Mật khẩu">
+                {user.mustChangePassword ? <Tag color="warning">Cần đổi mật khẩu</Tag> : <Tag color="success">Đang dùng bình thường</Tag>}
+              </Descriptions.Item>
+            </Descriptions>
 
-            <div className="flex flex-wrap gap-2 border-t pt-4">
-              <Button asChild>
-                <Link to={ROUTE_PATHS.changePassword}><KeyRound className="h-4 w-4" aria-hidden="true" /> Đổi mật khẩu</Link>
+            {reloadError ? <Alert type="error" showIcon title={reloadError} style={{ marginTop: 14 }} /> : null}
+            {reloadedAt ? <Alert type="success" showIcon title="Đã đồng bộ lại thông tin tài khoản mới nhất." style={{ marginTop: 14 }} /> : null}
+
+            <Space wrap style={{ marginTop: 16 }}>
+              <Button type="primary" icon={<KeyOutlined />} onClick={() => navigate(ROUTE_PATHS.changePassword)}>
+                Đổi mật khẩu
               </Button>
-              <Button variant="outline" onClick={() => void handleReload()} disabled={reloading}>
-                {reloading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+              <Button icon={<ReloadOutlined spin={reloading} />} loading={reloading} onClick={() => void handleReload()}>
                 Tải lại thông tin
               </Button>
-              <Button variant="outline" onClick={() => void handleLogout()}>
-                <LogOut className="h-4 w-4" aria-hidden="true" /> Đăng xuất
+              <Button danger icon={<LogoutOutlined />} onClick={() => void handleLogout()}>
+                Đăng xuất
               </Button>
-            </div>
-            {reloadError ? <p role="alert" className="text-sm font-medium text-destructive">{reloadError}</p> : null}
-            {reloadedAt ? <p role="status" className="text-sm text-success">Đã cập nhật thông tin mới nhất từ máy chủ.</p> : null}
-          </CardContent>
-        </Card>
+            </Space>
+          </Card>
+        </Col>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" /> Quyền ({user.permissions.length})</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {groups.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Tài khoản chưa được cấp quyền nào.</p>
-            ) : (
-              <ul className="space-y-3">
-                {groups.map(([group, codes]) => (
-                  <li key={group} className="space-y-1.5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {codes.map((code) => <Badge key={code} variant="secondary" className="font-mono text-[11px]">{code}</Badge>)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+        <Col xs={24} lg={14}>
+          <Card
+            title={
+              <Space>
+                <SafetyCertificateOutlined style={{ color: '#1677ff' }} />
+                <span>Quyền hạn được cấp ({user.permissions.length})</span>
+              </Space>
+            }
+          >
+            <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+              {groups.map(([group, codes]) => (
+                <div key={group}>
+                  <Typography.Text strong style={{ display: 'block', marginBottom: 6, fontSize: 12 }}>
+                    {group}
+                  </Typography.Text>
+                  <Space size={[6, 6]} wrap>
+                    {codes.map((code) => (
+                      <Tag key={code} style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{code}</Tag>
+                    ))}
+                  </Space>
+                </div>
+              ))}
+            </Space>
+          </Card>
+        </Col>
+      </Row>
+    </Space>
   )
 }

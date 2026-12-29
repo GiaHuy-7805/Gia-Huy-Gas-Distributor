@@ -38,7 +38,6 @@ export const STATUS_LABELS = {
 
 export type StatusCode = keyof typeof STATUS_LABELS
 
-/** Keep every business-status color mapping in this single component. */
 const STATUS_CLASSNAMES: Record<StatusCode, string> = {
   MOI: 'border-status-new/25 bg-status-new/12 text-status-new',
   NHAP: 'border-status-new/25 bg-status-new/12 text-status-new',

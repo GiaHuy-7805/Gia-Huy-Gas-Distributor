@@ -8,10 +8,6 @@ const ALL_PERMISSIONS = [
   'REPORT_READ', 'AUDIT_READ', 'NOTIFICATION_READ',
 ] as const
 
-/**
- * Bản sao quyền theo vai trò của migration backend `V2__seed_roles_permissions_admin.sql`.
- * CHỈ dùng cho chế độ xem thử giao diện khi chưa có đăng nhập thật; cần cập nhật nếu seed backend đổi.
- */
 const ROLE_PERMISSIONS_SEED: Record<Role, readonly string[]> = {
   ADMIN: ALL_PERMISSIONS,
   MANAGER: [
@@ -22,7 +18,6 @@ const ROLE_PERMISSIONS_SEED: Record<Role, readonly string[]> = {
   ],
 }
 
-/** Người dùng giả chỉ để xem trước giao diện theo vai trò. KHÔNG phải phiên đăng nhập. */
 export function createPreviewUser(role: Role): AuthUser {
   return {
     id: `demo-${role}`,

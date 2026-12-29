@@ -6,7 +6,6 @@ import App from './App'
 const WAIT = { timeout: 4000 }
 
 beforeAll(() => {
-  // jsdom không có matchMedia.
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
 })
 
@@ -20,8 +19,8 @@ describe('AppLayout trên router thật', () => {
 
     const menu = await screen.findByRole('navigation', { name: 'Menu chính' }, WAIT)
     expect(within(menu).getByRole('link', { name: /Báo cáo/ })).toBeTruthy()
-    expect(within(menu).getByRole('link', { name: /Người dùng/ })).toBeTruthy() // MANAGER có USER_READ: xem
-    expect(within(menu).queryByRole('link', { name: /Nhật ký/ })).toBeNull() // chỉ ADMIN
+    expect(within(menu).getByRole('link', { name: /Người dùng/ })).toBeTruthy()
+    expect(within(menu).queryByRole('link', { name: /Nhật ký/ })).toBeNull()
     expect(screen.queryByText(/Khung xem trước tạm/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: /Menu tài khoản/ }))

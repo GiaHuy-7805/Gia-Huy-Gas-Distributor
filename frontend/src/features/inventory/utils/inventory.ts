@@ -1,16 +1,12 @@
 import { CATEGORY_ORDER, type InventoryItem, type StockBucket, type StockCategory, type StockMovement } from '../types'
 
-/* ------------------------------------------------------------------ Trạng thái tồn & gợi ý nhập (BR-22) */
-
 export type StockStatus = 'OUT' | 'LOW' | 'OK'
 
-/** `OUT`: hết (0). `LOW`: còn nhưng dưới mức tối thiểu. Mức tối thiểu áp dụng cho bình đầy / số lượng hàng. */
 export function stockStatus(item: Pick<InventoryItem, 'fullQuantity' | 'minStock'>): StockStatus {
   if (item.fullQuantity <= 0) return 'OUT'
   return item.fullQuantity < item.minStock ? 'LOW' : 'OK'
 }
 
-/** Số cần nhập thêm để chạm mức tối thiểu. Đây là gợi ý tối thiểu, không phải quy tắc đặt hàng. */
 export function shortfall(item: Pick<InventoryItem, 'fullQuantity' | 'minStock'>): number {
   return Math.max(0, item.minStock - item.fullQuantity)
 }
@@ -37,8 +33,6 @@ export function summarizeInventory(items: readonly InventoryItem[]): InventorySu
     { productCount: 0, restockCount: 0, gasFullQuantity: 0, gasEmptyShells: 0 },
   )
 }
-
-/* ------------------------------------------------------------------ Lọc & nhóm */
 
 export interface InventoryFilters {
   search: string
@@ -68,7 +62,6 @@ export interface CategoryGroup {
   items: InventoryItem[]
 }
 
-/** Nhóm theo loại hàng theo thứ tự cố định, bỏ nhóm rỗng; trong nhóm xếp theo thương hiệu rồi tên. */
 export function groupByCategory(items: readonly InventoryItem[]): CategoryGroup[] {
   return CATEGORY_ORDER.map((category) => ({
     category,
@@ -77,8 +70,6 @@ export function groupByCategory(items: readonly InventoryItem[]): CategoryGroup[
       .sort((a, b) => a.brand.localeCompare(b.brand, 'vi') || a.name.localeCompare(b.name, 'vi')),
   })).filter((group) => group.items.length > 0)
 }
-
-/* ------------------------------------------------------------------ Xem trước thay đổi & chặn tồn âm (BR-04) */
 
 export interface StockPreview {
   before: number
@@ -90,7 +81,6 @@ export function bucketQuantity(item: InventoryItem, bucket: StockBucket): number
   return bucket === 'EMPTY' ? (item.emptyShells ?? 0) : item.fullQuantity
 }
 
-/** Chỉ để phản hồi sớm trên giao diện; backend kiểm tra lại và là nguồn quyết định. */
 export function previewChange(item: InventoryItem, bucket: StockBucket, delta: number): StockPreview {
   const before = bucketQuantity(item, bucket)
   const after = before + delta
@@ -99,7 +89,6 @@ export function previewChange(item: InventoryItem, bucket: StockBucket, delta: n
 
 export const MAX_QUANTITY = 100_000
 
-/** Đọc số nguyên dương từ ô nhập; trả `null` nếu rỗng, có chữ, số lẻ, 0, âm hoặc quá lớn. */
 export function parsePositiveInt(text: string): number | null {
   const trimmed = text.trim()
   if (!/^\d+$/.test(trimmed)) return null
@@ -170,18 +159,14 @@ export function validateReceive(lines: readonly ReceiveDraftLine[], documentDate
   return { lineErrors, dateError, formError, valid: Object.keys(lineErrors).length === 0 && !dateError && !formError }
 }
 
-/* ------------------------------------------------------------------ Hiển thị phát sinh */
-
 export interface MovementChange {
   bucket: StockBucket
   label: string
   delta: number
-  /** Chỉ có khi backend trả tồn sau. */
   before?: number
   after?: number
 }
 
-/** Các nhóm tồn bị đổi bởi một phát sinh (bỏ nhóm không đổi). Tồn trước = tồn sau − thay đổi. */
 export function movementChanges(movement: StockMovement): MovementChange[] {
   const changes: MovementChange[] = []
   if (movement.fullDelta !== 0) {
@@ -207,7 +192,6 @@ export function movementChanges(movement: StockMovement): MovementChange[] {
   return changes
 }
 
-/** `+3` hoặc `−2` (dấu trừ thật để dễ đọc). */
 export function formatSignedQuantity(value: number): string {
   return value > 0 ? `+${value.toLocaleString('vi-VN')}` : value < 0 ? `−${Math.abs(value).toLocaleString('vi-VN')}` : '0'
 }

@@ -1,4 +1,3 @@
-/** Chuẩn hóa để tìm kiếm tiếng Việt không phân biệt hoa/thường và dấu: "Bà Sáu" khớp "ba sau". */
 export function normalizeForSearch(value: string): string {
   return value
     .normalize('NFD')

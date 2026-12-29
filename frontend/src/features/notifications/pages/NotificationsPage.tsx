@@ -1,38 +1,35 @@
-import { AlarmClock, BellOff, CheckCheck, PackageMinus, QrCode, RefreshCw, TimerOff, TriangleAlert, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { getErrorMessage } from '../../../shared/api/errors'
 import {
-  Badge, Button, Card, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn,
-} from '../../../shared/ui'
+  CheckOutlined,
+  ClockCircleOutlined,
+  ExclamationCircleOutlined,
+  InboxOutlined,
+  QrcodeOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons'
+import { Alert, Button, Card, Empty, Segmented, Select, Space, Spin, Tag, Typography, theme as antdTheme } from 'antd'
+import { useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { getErrorMessage } from '../../../shared/api/errors'
 import { formatDateTime } from '../../../shared/utils/format'
 import { useNotifications } from '../NotificationsProvider'
 import { NOTIFICATION_CAPABILITIES } from '../services/notificationService'
 import { NOTIFICATION_KIND_LABELS, type AppNotification, type NotificationKind } from '../types'
 
-const KIND_ICONS: Record<NotificationKind, LucideIcon> = {
-  DEBT_UPCOMING: AlarmClock,
-  DEBT_DUE: AlarmClock,
-  DEBT_OVERDUE: TimerOff,
-  LOW_STOCK: PackageMinus,
-  PAYMENT_QR: QrCode,
+const KIND_META: Record<NotificationKind, { icon: ReactNode; color: string }> = {
+  DEBT_UPCOMING: { icon: <ClockCircleOutlined />, color: 'processing' },
+  DEBT_DUE: { icon: <ClockCircleOutlined />, color: 'warning' },
+  DEBT_OVERDUE: { icon: <ExclamationCircleOutlined />, color: 'error' },
+  LOW_STOCK: { icon: <InboxOutlined />, color: 'warning' },
+  PAYMENT_QR: { icon: <QrcodeOutlined />, color: 'success' },
 }
 
-const KIND_TONE: Record<NotificationKind, string> = {
-  DEBT_UPCOMING: 'bg-warning-soft text-warning',
-  DEBT_DUE: 'bg-warning-soft text-warning',
-  DEBT_OVERDUE: 'bg-destructive/10 text-destructive',
-  LOW_STOCK: 'bg-info-soft text-info',
-  PAYMENT_QR: 'bg-success-soft text-success',
-}
-
-/** Chỉ cho phép liên kết nội bộ một dấu `/`, tránh chuyển người dùng ra ngoài hoặc tới giao thức lạ. */
 function safeInternalLink(link: string | null): string | null {
   return link !== null && link.startsWith('/') && !link.startsWith('//') ? link : null
 }
 
-/** UC-18, UC-20 · Trung tâm thông báo: nợ đến hạn/quá hạn và tồn kho thấp. */
 export function NotificationsPage() {
+  const navigate = useNavigate()
+  const { token } = antdTheme.useToken()
   const { status, error, items, unreadCount, actionError, reload, markRead, markAllRead } = useNotifications()
   const readState = NOTIFICATION_CAPABILITIES.readState
   const [onlyUnread, setOnlyUnread] = useState(false)
@@ -43,125 +40,123 @@ export function NotificationsPage() {
   )
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Trung tâm thông báo</h1>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div>
+          <Typography.Title level={3} style={{ margin: 0 }}>Trung tâm thông báo</Typography.Title>
+          <Typography.Text type="secondary">Cảnh báo công nợ đến hạn, tồn kho thấp và giao dịch thanh toán VietQR.</Typography.Text>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={reload} disabled={status === 'loading'}>
-            <RefreshCw className={cn('h-4 w-4', status === 'loading' && 'animate-spin')} aria-hidden="true" /> Tải lại
+        <Space>
+          <Button icon={<ReloadOutlined spin={status === 'loading'} />} onClick={reload} disabled={status === 'loading'}>
+            Tải lại
           </Button>
           {readState ? (
-            <Button size="sm" onClick={() => void markAllRead()} disabled={unreadCount === 0}>
-              <CheckCheck className="h-4 w-4" aria-hidden="true" /> Đánh dấu đã đọc tất cả
+            <Button type="primary" icon={<CheckOutlined />} onClick={() => void markAllRead()} disabled={unreadCount === 0}>
+              Đánh dấu đã đọc tất cả
             </Button>
           ) : null}
-        </div>
-      </header>
+        </Space>
+      </div>
 
       {actionError ? (
-        <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-          <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {getErrorMessage(actionError, 'Không cập nhật được trạng thái thông báo.')}
-        </div>
+        <Alert type="error" showIcon title={getErrorMessage(actionError, 'Không cập nhật được trạng thái thông báo.')} />
       ) : null}
 
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b p-4">
+      <Card>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           {readState ? (
-            <div role="group" aria-label="Lọc theo trạng thái đọc" className="flex gap-2">
-              {[{ value: false, label: 'Tất cả' }, { value: true, label: `Chưa đọc (${unreadCount})` }].map((tab) => (
-                <button
-                  key={String(tab.value)}
-                  type="button"
-                  aria-pressed={onlyUnread === tab.value}
-                  onClick={() => setOnlyUnread(tab.value)}
-                  className={cn(
-                    'rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    onlyUnread === tab.value ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              value={onlyUnread ? 'unread' : 'all'}
+              onChange={(v) => setOnlyUnread(v === 'unread')}
+              options={[
+                { label: `Tất cả (${items.length})`, value: 'all' },
+                { label: `Chưa đọc (${unreadCount})`, value: 'unread' },
+              ]}
+            />
           ) : null}
-          <Select value={kind} onValueChange={(value) => setKind(value as NotificationKind | 'ALL')}>
-            <SelectTrigger aria-label="Lọc theo loại thông báo" className="w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Mọi loại</SelectItem>
-              {(Object.keys(NOTIFICATION_KIND_LABELS) as NotificationKind[]).map((value) => (
-                <SelectItem key={value} value={value}>{NOTIFICATION_KIND_LABELS[value]}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Select
+            style={{ width: 220 }}
+            value={kind}
+            onChange={(v) => setKind(v as NotificationKind | 'ALL')}
+            options={[
+              { value: 'ALL', label: 'Tất cả loại thông báo' },
+              ...(Object.entries(NOTIFICATION_KIND_LABELS) as [NotificationKind, string][]).map(([k, label]) => ({
+                value: k,
+                label,
+              })),
+            ]}
+          />
         </div>
 
-        {status === 'loading' || status === 'idle' ? (
-          <div role="status" aria-live="polite" className="space-y-3 p-4">
-            <span className="sr-only">Đang tải thông báo…</span>
-            {Array.from({ length: 4 }, (_, index) => <div key={index} className="h-16 animate-pulse rounded-md bg-muted" />)}
-          </div>
-        ) : null}
-
-        {status === 'error' ? (
-          <div role="alert" className="flex flex-col items-center gap-3 p-10 text-center">
-            <TriangleAlert className="h-8 w-8 text-destructive" aria-hidden="true" />
-            <h2 className="text-lg font-semibold">Không tải được thông báo</h2>
-            <p className="max-w-md text-sm text-muted-foreground">{getErrorMessage(error)}</p>
-            <Button variant="outline" onClick={reload}><RefreshCw className="h-4 w-4" aria-hidden="true" /> Thử lại</Button>
-          </div>
-        ) : null}
-
-        {status === 'ready' && visible.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 p-10 text-center">
-            <BellOff className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-            <h2 className="text-lg font-semibold">{items.length === 0 ? 'Chưa có thông báo' : 'Không có thông báo phù hợp'}</h2>
-            <p className="max-w-md text-sm text-muted-foreground">
-              {items.length === 0 ? 'Khi có nợ đến hạn hoặc hàng sắp hết, thông báo sẽ hiện ở đây.' : 'Thử bỏ bộ lọc để xem tất cả thông báo.'}
-            </p>
-          </div>
-        ) : null}
-
-        {status === 'ready' && visible.length > 0 ? (
-          <ul className="divide-y">
+        {status === 'loading' && items.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: 40 }}><Spin /></div>
+        ) : status === 'error' ? (
+          <Alert
+            type="error"
+            showIcon
+            title="Không tải được danh sách thông báo"
+            description={getErrorMessage(error)}
+            action={<Button size="small" onClick={reload}>Thử lại</Button>}
+          />
+        ) : visible.length === 0 ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có thông báo nào phù hợp" />
+        ) : (
+          <Space orientation="vertical" size={8} style={{ width: '100%' }}>
             {visible.map((item) => {
-              const Icon = KIND_ICONS[item.kind]
+              const meta = KIND_META[item.kind] ?? KIND_META.DEBT_DUE
               const unread = readState && item.readAt === null
-              const link = safeInternalLink(item.link)
+              const href = safeInternalLink(item.link)
               return (
-                <li key={item.id} className={cn('flex gap-3 p-4', unread && 'bg-primary/5')}>
-                  <span className={cn('mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full', KIND_TONE[item.kind])}>
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-sm font-semibold">{item.title}</h2>
-                      <Badge variant="outline">{NOTIFICATION_KIND_LABELS[item.kind]}</Badge>
-                      {unread ? <Badge>Mới</Badge> : null}
-                    </div>
-                    <p className="text-sm text-muted-foreground">{item.message}</p>
-                    <p className="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {link ? (
-                        <Button asChild variant="outline" size="sm">
-                          <Link to={link} onClick={() => { if (unread) void markRead(item.id) }}>Xem chi tiết</Link>
-                        </Button>
-                      ) : null}
-                      {unread ? (
-                        <Button variant="ghost" size="sm" onClick={() => void markRead(item.id)}>Đánh dấu đã đọc</Button>
-                      ) : null}
-                    </div>
+                <div
+                  key={item.id}
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    padding: '12px 14px',
+                    borderRadius: 8,
+                    border: `1px solid ${token.colorBorderSecondary}`,
+                    background: unread ? token.colorPrimaryBg : 'transparent',
+                  }}
+                >
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <Space size={8} wrap style={{ marginBottom: 4 }}>
+                      <Tag color={meta.color} icon={meta.icon} style={{ marginInlineEnd: 0 }}>
+                        {NOTIFICATION_KIND_LABELS[item.kind] ?? item.title}
+                      </Tag>
+                      {unread ? <Tag color="blue" style={{ marginInlineEnd: 0 }}>Mới</Tag> : null}
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {formatDateTime(item.createdAt)}
+                      </Typography.Text>
+                    </Space>
+                    <Typography.Paragraph style={{ marginBottom: 0, fontSize: 13 }}>{item.message}</Typography.Paragraph>
                   </div>
-                </li>
+                  <Space>
+                    {unread ? (
+                      <Button size="small" onClick={() => void markRead(item.id)}>Đã đọc</Button>
+                    ) : null}
+                    {href ? (
+                      <Button
+                        size="small"
+                        type="primary"
+                        ghost
+                        onClick={async () => {
+                          if (unread) await markRead(item.id)
+                          navigate(href)
+                        }}
+                      >
+                        Mở ngay
+                      </Button>
+                    ) : null}
+                  </Space>
+                </div>
               )
             })}
-          </ul>
-        ) : null}
+          </Space>
+        )}
       </Card>
-    </div>
+    </Space>
   )
 }

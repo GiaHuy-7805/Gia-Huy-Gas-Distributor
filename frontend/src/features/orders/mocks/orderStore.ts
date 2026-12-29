@@ -9,13 +9,6 @@ import type { Customer, DeliveryPerson, OrderConfig, OrderDetail, Product } from
 import { buildMockOrders } from './mockOrders'
 import { buildSeedConfig, buildSeedCustomers, buildSeedDeliveryPeople, buildSeedProducts } from './orderMockData'
 
-/**
- * KHO MOCK DUY NHẤT của đơn hàng. Trước đây có hai kho tách rời: một cho màn Tạo đơn (khách, sản phẩm, tồn riêng)
- * và một cho Danh sách/Chi tiết đơn (khách, sản phẩm, người giao riêng, mã khác nhau). Nay cả hai cùng đọc và ghi
- * vào đây, nên đơn vừa tạo hiện ngay trong Danh sách đơn, và khách/sản phẩm/người giao là cùng một danh sách.
- *
- * Dữ liệu nằm trong bộ nhớ: tải lại trang là mất dữ liệu đã nhập. Danh mục hàng và người giao được giữ để lên đơn được.
- */
 export interface SharedStoreProfile {
   name: string
   address: string
@@ -27,14 +20,11 @@ export interface SharedStoreProfile {
 
 export interface OrderStore {
   config: OrderConfig
-  /** Thông tin cửa hàng dùng chung giữa Cài đặt và Hóa đơn. */
   storeProfile: SharedStoreProfile
   products: Product[]
   customers: Customer[]
-  /** NGUỒN DUY NHẤT của danh sách người giao (DeliveryPerson). Đơn lưu ảnh chụp {id, fullName} từ đây. */
   deliveryPeople: DeliveryPerson[]
   orders: OrderDetail[]
-  /** Bộ đếm id demo cho bản ghi tạo trong phiên (ví dụ người giao mới). */
   sequence: number
 }
 
@@ -68,7 +58,6 @@ export function getOrderStore(): OrderStore {
   return (store ??= build())
 }
 
-/** Đưa kho về dữ liệu mẫu ban đầu (dùng cho test). */
 export function resetOrderStore(): void {
   store = null
 }

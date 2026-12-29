@@ -6,11 +6,9 @@ import { BackToDashboard } from '../components/BackToDashboard'
 interface ConnectionErrorPageProps {
   variant?: 'page' | 'embedded'
   onRetry?: () => void
-  /** Ẩn nút về Dashboard khi chính Dashboard cần phiên đăng nhập chưa khôi phục được. */
   hideDashboardLink?: boolean
 }
 
-/** Không kết nối được máy chủ (mất mạng, backend chưa chạy, CORS) hoặc không tải được mã trang. */
 export function ConnectionErrorPage({ variant = 'page', onRetry, hideDashboardLink = false }: ConnectionErrorPageProps) {
   return (
     <ErrorScreen

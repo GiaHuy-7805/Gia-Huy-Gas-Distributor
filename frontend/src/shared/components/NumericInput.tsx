@@ -7,17 +7,13 @@ export interface NumericInputProps extends Partial<FieldA11y> {
   disabled?: boolean
   placeholder?: string
   className?: string
-  /** Hậu tố hiển thị trong ô, ví dụ `ngày`, `đ`. */
   suffix?: string
-  /** Số chữ số tối đa. */
   maxDigits?: number
-  /** Nhóm hàng nghìn kiểu Việt Nam (dùng cho tiền). */
   grouped?: boolean
 }
 
 const grouping = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
 
-/** Ô nhập số nguyên không âm: chỉ nhận chữ số, hiển thị đúng định dạng Việt Nam. */
 export function NumericInput({ value, onChange, disabled, placeholder, className, suffix, maxDigits = 9, grouped = false, ...a11y }: NumericInputProps) {
   const display = value === null ? '' : grouped ? grouping.format(value) : String(value)
   return (

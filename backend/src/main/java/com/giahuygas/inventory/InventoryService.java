@@ -182,7 +182,6 @@ public class InventoryService {
         return new PageResponse<>(items, total == null ? 0 : total, safePage, safeSize);
     }
 
-    /** Trừ/cộng tồn bình đầy/hàng hóa — tuyệt đối không cho tồn âm. */
     public long applyFullDelta(UUID warehouseId, UUID productId, long delta) {
         jdbc.update("""
                 INSERT INTO inventory_balances (warehouse_id, product_id, full_quantity)
@@ -200,7 +199,6 @@ public class InventoryService {
         return next;
     }
 
-    /** Trừ/cộng tồn vỏ rỗng theo (warehouse, brand, weight) — tuyệt đối không cho tồn âm. */
     public long applyEmptyDelta(UUID warehouseId, UUID brandId, BigDecimal weightKg, long delta) {
         jdbc.update("""
                 INSERT INTO empty_shell_balances (warehouse_id, brand_id, cylinder_weight_kg, quantity_on_hand)

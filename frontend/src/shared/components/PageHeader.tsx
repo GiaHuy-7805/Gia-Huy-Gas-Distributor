@@ -4,15 +4,12 @@ import { SubPageHeader } from './SubPageHeader'
 
 interface PageHeaderProps {
   title: ReactNode
-  /** Mô tả ngắn dưới tiêu đề. */
   description?: ReactNode
-  /** Vùng nút hành động của trang (ví dụ "Tạo đơn mới"); xuống dưới tiêu đề trên màn hình hẹp. */
   actions?: ReactNode
   className?: string
   back?: { to: string; label: string }
 }
 
-/** Đầu trang nội dung dùng chung: tiêu đề (h1), mô tả và action slot. Khi có `back` sẽ dùng chung SubPageHeader chuẩn toàn hệ thống. */
 export function PageHeader({ title, description, actions, className, back }: PageHeaderProps) {
   if (back) {
     return (

@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import org.springframework.context.annotation.Configuration;
 
-/** Thêm nút "Authorize" (Bearer JWT) vào Swagger UI. */
 @Configuration
 @OpenAPIDefinition(
         info = @Info(title = "Gia Huy Gas API", version = "0.1.0", description = "Hệ thống quản lý và vận hành kinh doanh Gas Gia Huy"),

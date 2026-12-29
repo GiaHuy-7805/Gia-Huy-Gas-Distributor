@@ -13,7 +13,6 @@ interface FormActionBarProps {
   saveLabel?: string
 }
 
-/** Thanh Lưu/Hủy dính cuối vùng nội dung; thông báo lưu thành công/thất bại hiện ngay phía trên. */
 export function FormActionBar({ dirty, saving, status, onSave, onCancel, onDismissStatus, saveLabel = 'Lưu thay đổi' }: FormActionBarProps) {
   const showSuccess = status.kind === 'success' && !dirty
   return (

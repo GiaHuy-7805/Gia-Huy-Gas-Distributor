@@ -6,13 +6,6 @@ import type {
   ConfirmShellInput, Customer, DeliveryPerson, DeliveryPersonRef, FulfillmentType, OrderDetail, OrderEvent, OrderLine, OrderPayment, OrderShellStatus, OrderStatus, Product, ShellPricing, StaffRef,
 } from '../types'
 
-/**
- * DỮ LIỆU DEMO cho danh sách/chi tiết đơn, dựng trên chính khách hàng, sản phẩm và người giao của `orderMockData`
- * (một nguồn duy nhất, không còn kho khách/sản phẩm riêng cho Tạo đơn). Việc tính tiền ở đây chỉ để mock nhất quán;
- * khi có API thật, backend là nơi tính tiền cuối cùng (BR-21).
- *
- * Mọi đơn có vỏ mặc định tính sẵn tiền gas + tiền vỏ. Thanh toán và vỏ đều do quản lý xác nhận sau khi giao.
- */
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
@@ -42,22 +35,17 @@ interface OrderSpec {
   minute: number
   customer: string
   creator: Creator
-  /** Mã người giao (`u-ship-*`); `null` = khách tự đến lấy. */
   shipper: string | null
-  /** Mặc định: có người giao = giao tận nơi, không có = tại cửa hàng. `'GIAO_TAN_NOI'` + shipper null = giao tận nơi chưa gán người. */
   fulfillment?: FulfillmentType
   status: OrderStatus
   lines: readonly LineSpec[]
-  /** Bỏ trống = quản lý chưa xác nhận vỏ. Bỏ qua với đơn không có vỏ. */
   shell?: SeedShell
-  /** Bỏ trống = quản lý chưa xác nhận tiền. `'FULL'` = thu đủ phần còn lại. */
   pay?: number | 'FULL'
   cancel?: { from: 'NHAP'; by: Creator; reason: string }
   note?: string
 }
 
 const L = (product: string, qty: number): LineSpec => ({ product, qty })
-/** Cách chia vỏ của đơn mẫu: toàn bộ đổi / toàn bộ mượn / toàn bộ mua (giữ tiền vỏ), kèm vỏ dư bán lại nếu có. */
 interface SeedShell { mode: 'DA_THU' | 'MUON' | 'MUA'; buybacks?: ConfirmShellInput['buybacks'] }
 const DA_THU: SeedShell = { mode: 'DA_THU' }
 const MUON: SeedShell = { mode: 'MUON' }
@@ -73,7 +61,6 @@ function seedShellInput(shell: SeedShell, lines: readonly OrderLine[]): ConfirmS
   return { allocations, buybacks: shell.buybacks ?? [] }
 }
 
-// Khóa khách: hoa mai thu hai my tai le (LE) · sau hoabinh lau79 coba (QUAN). Khóa sản phẩm: gas12 gas12sp gas45 rice water.
 const SPECS: readonly OrderSpec[] = [
   { daysAgo: 0, hour: 8, minute: 5, customer: 'hoa', creator: 'admin', shipper: null, status: 'HOAN_THANH', lines: [L('gas12', 1)], shell: DA_THU, pay: 'FULL' },
   { daysAgo: 0, hour: 8, minute: 40, customer: 'sau', creator: 'manager', shipper: 'u-ship-tai', status: 'NHAP', lines: [L('gas12', 4), L('water', 2)], note: 'Giao trước 10h, quán chuẩn bị mở bán.' },
@@ -118,7 +105,6 @@ const PRODUCT_KEYS: Record<string, string> = {
   gas12: 'p-gas12-hp', gas12sp: 'p-gas12-sp', gas45: 'p-gas45-hp', rice: 'p-gao-st25', water: 'p-nuoc-20l',
 }
 
-/** Giá thỏa thuận còn hiệu lực hôm nay (BR-07, BR-08); không có thì dùng giá mặc định. */
 function negotiatedPriceOf(customer: Customer, productId: string, dateKey: string): number | undefined {
   return customer.negotiatedPrices.find((item) => item.productId === productId && item.validFrom <= dateKey && (item.validTo === null || item.validTo >= dateKey))?.price
 }
@@ -145,7 +131,6 @@ export function buildOrderLines(customer: Customer, products: readonly Product[]
   })
 }
 
-/** Số hóa đơn `YYYYMMDD-001`: một đơn một số, sinh khi tạo đơn. */
 export function nextInvoiceNumber(orders: readonly Pick<OrderDetail, 'invoiceNumber'>[], dateKey: string): string {
   const prefix = `${dateKey.replaceAll('-', '')}-`
   const used = orders.filter((order) => order.invoiceNumber.startsWith(prefix)).map((order) => Number(order.invoiceNumber.slice(prefix.length)))
@@ -198,7 +183,6 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
     ]
     if (shipper) events.push({ id: `${id}-e2`, type: 'PHAN_CONG_GIAO', at: new Date(createdMs + 2 * MINUTE).toISOString(), actor: creator, description: `Phân công người giao: ${shipper.fullName}` })
 
-    // Vỏ: quản lý xác nhận sau khi giao.
     const confirmShellAt = new Date(createdMs + 90 * MINUTE).toISOString()
     let shell: OrderDetail['shell'] = null
     let shellAdjustments: OrderDetail['shellAdjustments'] = []
@@ -214,7 +198,6 @@ export function buildMockOrders(seed: OrderSeed, now: number = Date.now()): Orde
       }
     }
 
-    // Tiền: quản lý nhập số tiền nhân viên giao hàng mang về.
     const total = Math.max(0, goodsAmount + shellChargeAmount + shellAdjustments.reduce((sum, item) => sum + item.amount, 0))
     const confirmPaymentAt = new Date(createdMs + 100 * MINUTE).toISOString()
     const collected = spec.pay === undefined ? null : spec.pay === 'FULL' ? total : Math.min(spec.pay, total)

@@ -20,7 +20,6 @@ interface InlineNoticeProps {
   className?: string
 }
 
-/** Thông báo ngay trong trang. `error` dùng role=alert (đọc ngay), còn lại role=status. */
 export function InlineNotice({ variant, title, children, action, onDismiss, className }: InlineNoticeProps) {
   const { box, icon: Icon } = STYLES[variant]
   return (

@@ -15,7 +15,6 @@ interface DebtPanelProps {
 }
 
 export function DebtPanel({ customer, receivables, canCollect, onCollect }: DebtPanelProps) {
-  // Chỉ nhận dữ liệu của đúng khách đang mở (dữ liệu cũ còn giữ lại khi đổi khách).
   const items = receivables.data?.every((item) => item.customerId === customer.id) ? receivables.data : null
 
   return (

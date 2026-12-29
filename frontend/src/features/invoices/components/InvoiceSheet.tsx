@@ -17,7 +17,6 @@ const formatPaymentMethodLabel = (method: string): string => {
   return method
 }
 
-/** Tờ hóa đơn bán hàng. Chỉ hiển thị số liệu backend trả về, không tự tính tiền. */
 export function InvoiceSheet({
   invoice,
   paper,
@@ -159,10 +158,6 @@ export function InvoiceSheet({
   )
 }
 
-/**
- * Bản dành riêng cho in: gắn thẳng vào <body> để khi in có thể ẩn cả ứng dụng (`#root`) mà không phụ thuộc layout.
- * `@page` đặt khổ giấy theo cấu hình; K80 chỉ cố định chiều rộng, chiều dài tùy trình điều khiển máy in.
- */
 export function InvoicePrintPortal({
   invoice,
   paper,

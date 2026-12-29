@@ -30,7 +30,6 @@ export function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContext
   }
 }
 
-/** Hiện đường dẫn hiện tại để test kiểm tra việc chuyển hướng. */
 export function LocationProbe() {
   const location = useLocation()
   return <p data-testid="location">{location.pathname}</p>

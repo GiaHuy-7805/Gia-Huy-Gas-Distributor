@@ -12,7 +12,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-/** Thông tin người dùng đang đăng nhập, đọc lại từ CSDL ở mỗi request. */
 public class AppUserDetails implements UserDetails {
 
     private final UUID id;

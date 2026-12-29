@@ -44,7 +44,6 @@ describe('Trang Đơn hàng: danh sách', () => {
     const row = await rowOf(draft.code)
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent ?? '')
     for (const removed of ['Thời gian', 'Người bán', 'Thanh toán', 'Thao tác']) expect(headers.join('|')).not.toContain(removed)
-    // Không còn nút Xác nhận / In cồng kềnh làm tràn ngang bảng
     expect(within(row).queryByRole('button', { name: `Xác nhận đơn ${draft.code}` })).toBeNull()
     expect(within(row).queryByRole('button', { name: `In hóa đơn tạm tính ${draft.code}` })).toBeNull()
     expect(within(row).queryByText(/Khách (lẻ|quán)/)).toBeNull()
@@ -110,7 +109,6 @@ describe('Trang Đơn hàng: form tạo đơn', () => {
     expect(within(box).getByText('0')).toBeTruthy()
     expect((within(box).getByRole('button', { name: /Thêm vỏ/ }) as HTMLButtonElement).disabled).toBe(false)
     await user.click(within(box).getByRole('button', { name: /Thêm vỏ/ }))
-    // 1 bình, tối đa 1 vỏ: nút + tắt sau khi thêm đủ.
     expect((within(box).getByRole('button', { name: /Thêm vỏ/ }) as HTMLButtonElement).disabled).toBe(true)
     await waitFor(() => expect(screen.getAllByText('685.000đ').length).toBeGreaterThan(0), WAIT)
     expect(document.body.textContent).not.toMatch(/Tình huống vỏ|Hình thức thanh toán|Duyệt vượt hạn mức|Người bán|Kho:/)
@@ -185,10 +183,8 @@ describe('Hộp Xác nhận', () => {
     await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Xác nhận đơn' }))
     const dialog = await screen.findByRole('dialog', {}, WAIT)
     const region = await within(dialog).findByRole('region', { name: 'Tiền đơn' }, WAIT)
-    // 2 bình × 405.000 + 1 vỏ kèm theo × 250.000
     expect(within(region).getByText(/Tổng khách phải trả/).closest('p')?.textContent).toContain('1.060.000đ')
     expect((within(dialog).getByLabelText('Khách trả (tiền mặt)') as HTMLInputElement).value).toBe('1060000')
-    // Mặc định vỏ khách trả = số bình − vỏ mua; trả thiếu thì ghi nợ vỏ, tiền không đổi.
     expect((within(dialog).getByLabelText(/Trả vỏ Gas/) as HTMLInputElement).value).toBe('1')
 
     expect(within(dialog).queryByLabelText(/Mua vỏ/)).toBeNull()

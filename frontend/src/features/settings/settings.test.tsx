@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -30,7 +29,6 @@ function mount(initial: string) {
   render(<RouterProvider router={router} />)
 }
 
-/** Nhãn ô nhập trong bảng 8 giá: [nhãn, giá mặc định hiển thị, khóa trong kho đơn hàng]. */
 const CELLS = [
   { label: 'Giá vỏ bán cho khách · bình nhỏ 12kg', shown: '250.000', read: () => getOrderStore().config.shellPricing.salePrice.NHO, next: '260000', saved: 260_000 },
   { label: 'Giá vỏ bán cho khách · bình lớn 45kg', shown: '1.500.000', read: () => getOrderStore().config.shellPricing.salePrice.LON, next: '270000', saved: 270_000 },
@@ -61,12 +59,10 @@ describe('Cài đặt · bảng giá vỏ 8 ô', () => {
       await user.type(input, cell.next)
       await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
       const dialog = await screen.findByRole('dialog')
-      // Hộp xác nhận chỉ liệt kê đúng ô đã đổi.
       expect(within(dialog).getAllByRole('listitem')).toHaveLength(1)
       await user.click(within(dialog).getByRole('button', { name: 'Lưu thông số' }))
       await screen.findByText(/Đã lưu thông số hệ thống lúc/, undefined, wait)
       expect(cell.read()).toBe(cell.saved)
-      // Các ô còn lại không bị đổi.
       CELLS.forEach((other, i) => { if (i !== index) expect(other.read()).toBe(before[i]) })
       resetOrderStore()
     }
@@ -90,7 +86,6 @@ describe('Cài đặt · bảng giá vỏ 8 ô', () => {
       const order = getMockOrderSnapshot().find((candidate) => candidate.id === item.id)!
       expect({ total: order.totalAmount, charge: order.shellChargeAmount, perUnit: order.lines.map((line) => line.shell?.chargePerUnit) }).toEqual({ total: item.total, charge: item.charge, perUnit: item.perUnit })
     }
-    // Đơn nháp tạo SAU khi đổi giá dùng giá vỏ mới.
     const draft = createDraftOrder(getOrderStore(), { customerId: 'c-quan-sau', lines: [{ productId: 'p-gas12-hp', quantity: 1 }] })
     expect(draft.lines.find((line) => line.shell)?.shell?.chargePerUnit).toBe(400_000)
   })
@@ -133,7 +128,6 @@ describe('Cài đặt · danh mục hình thức thanh toán', () => {
     for (const name of ['Chuyển khoản', 'chuyen khoan', ' CHUYỂN  KHOẢN ']) expect(isBankTransferName(name)).toBe(true)
     const added = { ...editable, paymentMethods: [...editable.paymentMethods, { id: 'new-1', name: 'chuyển khoản', active: true }] }
     expect(validateCatalogs(added)).toHaveProperty('payment:new-1')
-    // Dù client cố bật lại, dịch vụ vẫn giữ khóa (không xóa dòng lịch sử).
     const saved = await settingsService.saveCatalogs({ ...editable, paymentMethods: editable.paymentMethods.map((method) => (method.locked ? { ...method, active: true } : method)) })
     expect(saved.editable.paymentMethods.find((method) => method.id === transfer.id)).toMatchObject({ active: false, locked: true })
   })
@@ -165,7 +159,6 @@ describe('Cài đặt · danh sách người giao hàng', () => {
     await user.type(within(dialog).getByLabelText(/Họ tên/), 'Ngô Văn Mới')
     await user.click(within(dialog).getByRole('button', { name: 'Thêm người giao' }))
     await screen.findByText(/Đã thêm người giao Ngô Văn Mới/, undefined, wait)
-    // Cùng nguồn với Danh sách đơn: nằm trong kho đơn hàng, trạng thái đang làm.
     expect(getOrderStore().deliveryPeople.find((person) => person.fullName === 'Ngô Văn Mới')).toMatchObject({ status: 'DANG_LAM' })
     expect(Object.keys(getOrderStore().deliveryPeople.at(-1)!).sort()).toEqual(['fullName', 'id', 'status'])
   })
@@ -188,12 +181,9 @@ describe('Cài đặt · danh sách người giao hàng', () => {
     const draft = createDraftOrder(getOrderStore(), { customerId: 'c-quan-sau', lines: [{ productId: 'p-gas12-hp', quantity: 1 }] })
     await mockOrderService.assignShipper(draft.id, { shipperId: 'u-ship-tai' }, manager)
     await deliveryPersonService.setStatus('u-ship-tai', 'DA_NGHI')
-    // Danh sách chọn gán chỉ còn người đang làm; danh sách đầy đủ vẫn có người đã nghỉ.
     expect((await deliveryPersonService.list({ activeOnly: true })).map((person) => person.id)).not.toContain('u-ship-tai')
     expect((await deliveryPersonService.list()).map((person) => person.id)).toContain('u-ship-tai')
-    // Đơn đã gán trước đó vẫn giữ tên người giao đã chụp.
     expect(getMockOrderSnapshot().find((order) => order.id === draft.id)?.shipper).toEqual({ id: 'u-ship-tai', fullName: 'Phạm Văn Tài' })
-    // Gán người đã nghỉ cho đơn mới bị từ chối.
     const other = createDraftOrder(getOrderStore(), { customerId: 'c-quan-sau', lines: [{ productId: 'p-gas12-hp', quantity: 1 }] })
     await expect(mockOrderService.assignShipper(other.id, { shipperId: 'u-ship-tai' }, manager)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
   })

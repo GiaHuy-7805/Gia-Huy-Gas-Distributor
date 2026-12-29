@@ -26,13 +26,6 @@ import type {
   ShipperSettlementRow,
 } from '../types'
 
-/**
- * MOCK ADAPTER báo cáo (CHỈ khi `VITE_USE_MOCK=true`), đóng vai backend: tự tổng hợp và tính chênh lệch để giao diện chỉ hiển thị.
- *
- * KHÔNG có dữ liệu riêng và KHÔNG sinh số ngẫu nhiên: mọi con số được dẫn xuất từ kho đơn chuẩn (`getOrderStore()`) qua read-model
- * dùng chung với Dashboard (`reports/readModel/orderReadModel.ts`). Đơn hoàn thành, hủy, xác nhận tiền, thu nợ ở màn Đơn hàng
- * đổi thì báo cáo đổi theo ở lần tải kế tiếp. Dữ liệu nằm trong bộ nhớ, tải lại trang là về dữ liệu mẫu (vẫn gắn nhãn DEMO).
- */
 const LATENCY_MS = 300
 const delay = <T>(compute: () => T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(compute()), LATENCY_MS))
 
@@ -40,10 +33,6 @@ const groupsOf = (group: CustomerGroup | 'ALL'): readonly ('LE' | 'QUAN' | 'VANG
   group === 'ALL' ? ['LE', 'QUAN', 'VANG_LAI'] : [group]
 const inRange = (day: string, range: DateRange) => day >= range.from && day <= range.to
 
-/**
- * Tổng của một khoảng ngày. Doanh thu / số đơn: đơn HOAN_THANH theo ngày hoàn thành (`revenueOf` ở read-model: tiền hàng, không gồm
- * tiền vỏ, không trừ công nợ). Số đơn hủy: đơn HUY theo ngày hủy. Đơn nháp không vào chỉ số nào.
- */
 function totals(orders: readonly OrderDetail[], range: DateRange, groups: readonly ('LE' | 'QUAN' | 'VANG_LAI')[]): RevenueTotals {
   const result: RevenueTotals = { revenue: 0, orderCount: 0, cancelledOrders: 0 }
   for (const entry of completedOrdersOf(orders)) {
@@ -131,11 +120,6 @@ export function buildInventoryReport(now: Date = new Date()): InventoryReport {
   }
 }
 
-/**
- * Công nợ tiền còn mở theo khách, dẫn xuất từ `debtAmount` của từng đơn nên tổng luôn bằng tổng nợ trên các đơn chưa hủy.
- * Khoản không xác định được hạn thanh toán (`dueDate` null) được xếp vào "chưa đến hạn": không có hạn thì không thể quá hạn,
- * và vẫn nằm trong tổng nợ. Cách xác định hạn của khách lẻ xem OPEN QUESTION ở `dueDateOf` (read-model).
- */
 export function buildDebtReport(orders: readonly OrderDetail[], group: CustomerGroup | 'ALL', now: Date = new Date()): DebtReport {
   const today = todayIsoDate(now)
   const customers = getOrderStore().customers

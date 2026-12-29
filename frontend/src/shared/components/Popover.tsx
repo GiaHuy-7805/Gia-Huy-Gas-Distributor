@@ -2,22 +2,14 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../ui'
 
 interface PopoverProps {
-  /** Tên truy cập của nút mở (aria-label). */
   label: string
-  /** Nội dung nút mở. */
   trigger: ReactNode
   triggerClassName?: string
-  /** Lớp riêng cho khung nội dung (đặt độ rộng, ví dụ `sm:w-80`). */
   panelClassName?: string
   align?: 'start' | 'end'
   children: ReactNode | ((api: { close: () => void }) => ReactNode)
 }
 
-/**
- * Khung bật/tắt (disclosure) dùng cho chuông thông báo và menu tài khoản: đóng khi bấm ra ngoài, nhấn Escape
- * (trả focus về nút) hoặc focus rời khỏi vùng. Không dùng role="menu" vì chưa hỗ trợ điều hướng mũi tên;
- * các mục là link/nút thường nằm trong thứ tự Tab. Trên màn hình hẹp khung nổi căn theo mép màn hình.
- */
 export function Popover({ label, trigger, triggerClassName, panelClassName, align = 'end', children }: PopoverProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)

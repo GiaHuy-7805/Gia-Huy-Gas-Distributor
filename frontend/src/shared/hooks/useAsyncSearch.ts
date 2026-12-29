@@ -8,10 +8,6 @@ export interface AsyncSearchState<T> {
   error: string | null
 }
 
-/**
- * Tìm kiếm bất đồng bộ có debounce, bỏ kết quả của lần gọi cũ nếu lần gọi mới đã chạy (chống ghi đè muộn).
- * `enabled=false` thì không gọi service.
- */
 export function useAsyncSearch<T>(
   search: (query: string) => Promise<readonly T[]>,
   query: string,

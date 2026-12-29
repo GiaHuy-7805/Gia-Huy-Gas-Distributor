@@ -11,31 +11,15 @@ import {
   startOfWeek, toDateKey, weekdayLabel, type DateKey,
 } from './utils/dates'
 
-/**
- * Dựng số liệu Dashboard quản lý từ NGUỒN CHUẨN: danh sách đơn của kho đơn (`getOrderStore().orders`) và tồn của kho
- * (`getStockItems()`), qua read-model dùng chung với Báo cáo (`reports/readModel`). Không có dữ liệu mô phỏng riêng nào:
- * đơn hoàn thành, hủy, xác nhận tiền, thu nợ ở màn Đơn hàng đổi thì Dashboard đổi theo.
- *
- * Là hàm thuần nhận `now`, nên kết quả xác định và kiểm thử được.
- */
 export interface DashboardSource {
   now: Date
   orders: readonly OrderDetail[]
   stock: readonly InventoryItem[]
 }
 
-/** Số ngày báo trước khi đến hạn (BR-27: cấu hình trong Cài đặt). */
 const DUE_SOON_DAYS = 2
 const RECENT_LIMIT = 5
 
-// ---------------------------------------------------------------- Doanh thu
-
-/**
- * Doanh thu trong [start, end] (theo ngày giờ Việt Nam) = tổng doanh thu của đơn HOAN_THANH theo ngày hoàn thành.
- * Định nghĩa "doanh thu của một đơn" nằm ở `revenueOf` (read-model): tiền hàng, không gồm tiền vỏ, không phụ thuộc số đã thu.
- * Đơn nháp và đơn hủy không bao giờ vào đây vì `completedOrdersOf` chỉ trả đơn HOAN_THANH.
- * `capEndMinute`: chỉ lấy tới phút này của ngày cuối (so sánh "cùng giờ" với hôm nay chưa kết thúc).
- */
 export function revenueOfRange(completed: readonly CompletedOrder[], start: DateKey, end: DateKey, capEndMinute?: number): number {
   let total = 0
   for (const entry of completed) {
@@ -57,7 +41,6 @@ interface BucketRange {
   end: DateKey
   previousStart: DateKey
   previousEnd: DateKey
-  /** Kỳ hiện tại (chưa kết thúc): kỳ trước phải so cùng số ngày và cùng giờ. */
   current: boolean
   capPrevious: boolean
 }
@@ -111,8 +94,6 @@ export function buildRevenueSeries(completed: readonly CompletedOrder[], period:
   return { buckets, comparisonLabel: COMPARISON_LABELS[period], latest: makeTrend(last?.amount ?? 0, last?.previousAmount ?? 0) }
 }
 
-// ---------------------------------------------------------------- Các khối còn lại
-
 function meta(now: Date): DashboardMeta {
   return { simulated: true, asOf: now.toISOString() }
 }
@@ -131,10 +112,6 @@ function recentOrders(orders: readonly OrderDetail[]): RecentOrderItem[] {
     }))
 }
 
-/**
- * Nợ đã quá hạn hoặc sắp đến hạn (trong `DUE_SOON_DAYS` ngày), gộp theo (khách, hạn). Khoản không xác định được hạn không có
- * trong danh sách này nhưng vẫn nằm trong tổng nợ ở Báo cáo. `customerCount`/`overdueCount` đếm theo KHÁCH.
- */
 function dueDebts(orders: readonly OrderDetail[], today: DateKey): { items: DueDebtItem[]; summary: DebtSummary } {
   const grouped = new Map<string, DueDebtItem>()
   for (const record of debtRecordsOf(orders)) {
@@ -176,13 +153,11 @@ export function buildManagementDashboard(source: DashboardSource): ManagementDas
   const today = toDateKey(now)
   const nowMinute = minuteOfDay(now)
   const completed = completedOrdersOf(orders)
-  // Đơn tạo hôm nay, không tính đơn hủy. Đơn nháp được đếm là "nháp", chỉ đơn hoàn thành mới là "hoàn thành".
   const todays = orders.filter((order) => order.status !== 'HUY' && toDateKey(order.createdAt) === today)
   const debts = dueDebts(orders, today)
   const low = lowStock(stock)
   return {
     meta: meta(now),
-    // So với hôm qua CÙNG GIỜ để buổi sáng không bị hiện "giảm" chỉ vì mới bán nửa ngày.
     todayRevenue: makeTrend(revenueOfRange(completed, today, today), revenueOfRange(completed, addDays(today, -1), addDays(today, -1), nowMinute)),
     todayOrders: {
       total: todays.length,

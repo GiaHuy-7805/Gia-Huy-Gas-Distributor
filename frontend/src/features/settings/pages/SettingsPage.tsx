@@ -1,9 +1,9 @@
-import { ShieldCheck } from 'lucide-react'
+import { SafetyCertificateOutlined } from '@ant-design/icons'
+import { Badge, Space, Tabs, Tag, Typography } from 'antd'
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { UnsavedChangesDialog } from '../../../shared/components/UnsavedChangesDialog'
 import { useUnsavedChangesGuard } from '../../../shared/hooks/useUnsavedChangesGuard'
-import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui'
 import { CatalogsTab } from '../components/CatalogsTab'
 import { DeliveryPeopleTab } from '../components/DeliveryPeopleTab'
 import { ParametersTab } from '../components/ParametersTab'
@@ -15,11 +15,6 @@ import type { SettingsTabId } from '../types'
 type DirtyMap = Record<SettingsTabId, boolean>
 const CLEAN: DirtyMap = { store: false, prices: false, delivery: false, parameters: false, catalogs: false }
 
-/**
- * WF-04 · Cài đặt (UC-26..29), chỉ ADMIN (route được bảo vệ bởi RequireRole; backend vẫn là nơi kiểm tra quyền).
- * Mỗi tab có form riêng với Lưu/Hủy. Tab đã mở được giữ nguyên (ẩn) nên đổi tab không mất dữ liệu đang sửa;
- * rời trang khi còn thay đổi chưa lưu sẽ hỏi xác nhận.
- */
 export function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = parseTabId(searchParams.get('tab'))
@@ -49,48 +44,41 @@ export function SettingsPage() {
   const shouldRender = (id: SettingsTabId) => visited.has(id) || activeTab === id
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <Space orientation="vertical" size={14} style={{ width: '100%' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <div>
-          <p className="text-xs text-muted-foreground">Quản trị / Cài đặt</p>
-          <h1 className="text-2xl font-bold tracking-tight">Cài đặt</h1>
+          <Typography.Title level={3} style={{ margin: 0 }}>Cài đặt hệ thống</Typography.Title>
+          <Typography.Text type="secondary">Quản trị thông tin cửa hàng, tài khoản VietQR, bảng giá, thông số và danh mục.</Typography.Text>
         </div>
-        <Badge variant="outline"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Chỉ ADMIN</Badge>
-      </header>
+        <Tag icon={<SafetyCertificateOutlined />} color="blue">Chỉ ADMIN</Tag>
+      </div>
 
-      <Tabs value={activeTab} onValueChange={changeTab}>
-        <TabsList aria-label="Nhóm cài đặt">
-          {SETTINGS_TABS.map((tab) => (
-            <TabsTrigger key={tab.id} value={tab.id}>
-              {tab.label}
-              {dirty[tab.id] ? (
-                <>
-                  <span className="h-2 w-2 rounded-full bg-warning" aria-hidden="true" />
-                  <span className="sr-only">(có thay đổi chưa lưu)</span>
-                </>
-              ) : null}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="store" forceMount hidden={activeTab !== 'store'} className="data-[state=inactive]:hidden">
-          {shouldRender('store') ? <StoreTab onDirtyChange={dirtyHandlers.store} /> : null}
-        </TabsContent>
-        <TabsContent value="prices" forceMount hidden={activeTab !== 'prices'} className="data-[state=inactive]:hidden">
-          {shouldRender('prices') ? <PricesTab /> : null}
-        </TabsContent>
-        <TabsContent value="delivery" forceMount hidden={activeTab !== 'delivery'} className="data-[state=inactive]:hidden">
-          {shouldRender('delivery') ? <DeliveryPeopleTab /> : null}
-        </TabsContent>
-        <TabsContent value="parameters" forceMount hidden={activeTab !== 'parameters'} className="data-[state=inactive]:hidden">
-          {shouldRender('parameters') ? <ParametersTab onDirtyChange={dirtyHandlers.parameters} /> : null}
-        </TabsContent>
-        <TabsContent value="catalogs" forceMount hidden={activeTab !== 'catalogs'} className="data-[state=inactive]:hidden">
-          {shouldRender('catalogs') ? <CatalogsTab onDirtyChange={dirtyHandlers.catalogs} /> : null}
-        </TabsContent>
-      </Tabs>
+      <Tabs
+        activeKey={activeTab}
+        onChange={changeTab}
+        items={SETTINGS_TABS.map((tab) => ({
+          key: tab.id,
+          label: (
+            <Space size={6}>
+              <span>{tab.label}</span>
+              {dirty[tab.id] ? <Badge status="warning" /> : null}
+            </Space>
+          ),
+          forceRender: shouldRender(tab.id),
+          children:
+            tab.id === 'store'
+              ? shouldRender('store') ? <StoreTab onDirtyChange={dirtyHandlers.store} /> : null
+              : tab.id === 'prices'
+                ? shouldRender('prices') ? <PricesTab /> : null
+                : tab.id === 'delivery'
+                  ? shouldRender('delivery') ? <DeliveryPeopleTab /> : null
+                  : tab.id === 'parameters'
+                    ? shouldRender('parameters') ? <ParametersTab onDirtyChange={dirtyHandlers.parameters} /> : null
+                    : shouldRender('catalogs') ? <CatalogsTab onDirtyChange={dirtyHandlers.catalogs} /> : null,
+        }))}
+      />
 
       <UnsavedChangesDialog blocker={blocker} />
-    </div>
+    </Space>
   )
 }

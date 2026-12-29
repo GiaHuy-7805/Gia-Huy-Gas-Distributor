@@ -1,45 +1,27 @@
 import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowRight,
-  BarChart3,
-  CalendarOff,
-  Cylinder,
-  Flame,
-  Package,
-  PackagePlus,
-  ReceiptText,
-  ShoppingCart,
-  UserPlus,
-  Wallet,
-} from 'lucide-react'
+  AppstoreAddOutlined,
+  BarChartOutlined,
+  CalendarOutlined,
+  ExclamationCircleOutlined,
+  InboxOutlined,
+  ShoppingCartOutlined,
+  UserAddOutlined,
+  WalletOutlined,
+  WarningOutlined,
+} from '@ant-design/icons'
+import { Button, Card, Col, Empty, Row, Segmented, Skeleton, Space, Statistic, Table, Tag, Typography, theme as antdTheme } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { orderDetailPath, ROUTE_PATHS } from '../../../shared/config/paths'
+import { formatDate, formatQuantity, formatVnd } from '../../../shared/utils/format'
 import { can } from '../../auth/permissions'
 import type { AuthUser } from '../../auth/types'
 import { payrollService, type LeaveSlot } from '../../payroll/services/payrollService'
-import { orderDetailPath, ROUTE_PATHS } from '../../../shared/config/paths'
-import { Skeleton } from '../../../shared/components/Skeleton'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  cn,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../../shared/ui'
-import { formatDate, formatQuantity, formatVnd } from '../../../shared/utils/format'
-import { KpiCard } from '../components/KpiCard'
 import { RevenueChart } from '../components/RevenueChart'
 import { TrendText } from '../components/TrendText'
-import type { ManagementDashboard } from '../types'
+import type { ManagementDashboard, RecentOrderItem } from '../types'
 import { describeDueDate, toDateKey } from '../utils/dates'
 import { viewAllLink } from '../utils/viewAllLink'
 
@@ -48,20 +30,22 @@ type AlertFilter = 'all' | 'debts' | 'stock' | 'shells'
 interface UnifiedAlert {
   id: string
   kind: 'debts' | 'stock' | 'shells' | 'leaves'
-  severity: 'danger' | 'warning' | 'info'
+  severity: 'error' | 'warning' | 'processing'
   title: string
   detail: string
   meta: string
   to: string
 }
 
-/**
- * Dashboard quản lý theo đúng bố cục Light Blue / Dark Blue đã chốt:
- * 1) 4 thẻ KPI (Doanh thu hôm nay, Đơn hàng hôm nay, Công nợ cần thu, Tồn kho hiện tại)
- * 2) Hàng giữa 2 cột (8/4): Biểu đồ doanh thu Orange | Tình trạng đơn hàng (Donut) + Thao tác nhanh
- * 3) Hàng dưới 2 cột (7/5): Đơn hàng gần đây | Cảnh báo quan trọng
- */
+const ORDER_STATUS_TAG: Record<string, { label: string; color: string }> = {
+  NHAP: { label: 'Chờ xác nhận', color: 'warning' },
+  HOAN_THANH: { label: 'Hoàn thành', color: 'success' },
+  HUY: { label: 'Đã hủy', color: 'error' },
+}
+
 export function ManagementView({ data, user }: { data: ManagementDashboard | null; user: AuthUser | null }) {
+  const navigate = useNavigate()
+  const { token } = antdTheme.useToken()
   const today = data ? toDateKey(data.meta.asOf) : ''
   const show = (permission: string) => can(user, { permissions: [permission] })
 
@@ -75,9 +59,7 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
       .then((list) => {
         if (!cancelled) setTodayLeaves(list)
       })
-      .catch(() => {
-        // Không làm lỗi Dashboard nếu chưa có API bảng lương ở chế độ mock.
-      })
+      .catch(() => {})
     return () => {
       cancelled = true
     }
@@ -96,50 +78,25 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
   const lowStockCount = data?.stock.belowMinimumCount ?? 0
 
   const orderStatusSegments = [
-    { name: 'Chờ xác nhận', value: draftCount, color: 'hsl(var(--warning))', dotClass: 'bg-warning' },
-    { name: 'Hoàn thành', value: completedCount, color: 'hsl(var(--success))', dotClass: 'bg-success' },
-    { name: 'Đã hủy (gần đây)', value: cancelledRecentCount, color: 'hsl(var(--destructive))', dotClass: 'bg-destructive' },
+    { name: 'Chờ xác nhận', value: draftCount, color: '#faad14' },
+    { name: 'Hoàn thành', value: completedCount, color: '#52c41a' },
+    { name: 'Đã hủy (gần đây)', value: cancelledRecentCount, color: '#ff4d4f' },
   ]
   const donutData = orderStatusSegments.filter((s) => s.value > 0)
 
-  const quickActionItems = [
-    {
-      show: show('ORDER_WRITE'),
-      to: `${ROUTE_PATHS.orders}?create=1`,
-      icon: ShoppingCart,
-      label: 'Tạo đơn hàng',
-      highlight: true,
-    },
-    {
-      show: can(user, { roles: ['ADMIN', 'MANAGER'] }),
-      to: ROUTE_PATHS.productNew,
-      icon: PackagePlus,
-      label: 'Thêm sản phẩm',
-      highlight: false,
-    },
-    {
-      show: show('CUSTOMER_WRITE'),
-      to: ROUTE_PATHS.customerNew,
-      icon: UserPlus,
-      label: 'Thêm khách hàng',
-      highlight: false,
-    },
-    {
-      show: show('REPORT_READ'),
-      to: ROUTE_PATHS.reports,
-      icon: BarChart3,
-      label: 'Xem báo cáo',
-      highlight: false,
-    },
+  const quickActions = [
+    { show: show('ORDER_WRITE'), to: `${ROUTE_PATHS.orders}?create=1`, icon: <ShoppingCartOutlined />, label: 'Tạo đơn hàng', primary: true },
+    { show: show('CUSTOMER_WRITE'), to: ROUTE_PATHS.customerNew, icon: <UserAddOutlined />, label: 'Thêm khách hàng', primary: false },
+    { show: can(user, { roles: ['ADMIN', 'MANAGER'] }), to: ROUTE_PATHS.productNew, icon: <AppstoreAddOutlined />, label: 'Thêm sản phẩm', primary: false },
+    { show: show('REPORT_READ'), to: ROUTE_PATHS.reports, icon: <BarChartOutlined />, label: 'Xem báo cáo', primary: false },
   ].filter((item) => item.show)
 
-  // Tổng hợp danh sách Cảnh báo quan trọng từ dữ liệu thật (nghỉ phép hôm nay, tồn kho, công nợ, vỏ mượn)
   const unifiedAlerts: UnifiedAlert[] = []
   for (const leave of todayLeaves) {
     unifiedAlerts.push({
       id: `leave-${leave.id}`,
       kind: 'leaves',
-      severity: 'info',
+      severity: 'processing',
       title: `Hôm nay nghỉ phép: ${leave.fullName}`,
       detail: `${leave.status === 'PAID_LEAVE' ? 'Nghỉ có lương' : 'Nghỉ không lương'}${leave.note ? ` · ${leave.note}` : ''}`,
       meta: 'Lịch nghỉ',
@@ -147,30 +104,30 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
     })
   }
   if (data) {
-    if (show('INVENTORY_READ')) {
-      for (const item of data.lowStock) {
-        unifiedAlerts.push({
-          id: `stock-${item.productId}`,
-          kind: 'stock',
-          severity: item.stock <= Math.max(1, Math.floor(item.minimum / 2)) ? 'danger' : 'warning',
-          title: `Thiếu tồn kho: ${item.name}`,
-          detail: `Chỉ còn ${formatQuantity(item.stock)} (tối thiểu ${formatQuantity(item.minimum)})`,
-          meta: 'Kho hàng',
-          to: ROUTE_PATHS.inventory,
-        })
-      }
-    }
     if (show('PAYMENT_READ')) {
       for (const item of data.dueDebts) {
         const overdue = item.dueDate < today
         unifiedAlerts.push({
           id: `debt-${item.customerId}-${item.dueDate}`,
           kind: 'debts',
-          severity: overdue ? 'danger' : 'warning',
-          title: `${overdue ? 'Công nợ quá hạn' : 'Công nợ đến hạn'}: ${item.customerName}`,
+          severity: overdue ? 'error' : 'warning',
+          title: `${overdue ? 'Nợ quá hạn' : 'Nợ đến hạn'}: ${item.customerName}`,
           detail: `Còn nợ ${formatVnd(item.amount)}`,
           meta: describeDueDate(item.dueDate, today),
           to: ROUTE_PATHS.customerDetail(item.customerId),
+        })
+      }
+    }
+    if (show('INVENTORY_READ')) {
+      for (const item of data.lowStock) {
+        unifiedAlerts.push({
+          id: `stock-${item.productId}`,
+          kind: 'stock',
+          severity: item.stock <= Math.max(1, Math.floor(item.minimum / 2)) ? 'error' : 'warning',
+          title: `Thiếu tồn: ${item.name}`,
+          detail: `Còn ${formatQuantity(item.stock)} (tối thiểu ${formatQuantity(item.minimum)})`,
+          meta: 'Nhập kho',
+          to: ROUTE_PATHS.inventory,
         })
       }
     }
@@ -179,7 +136,7 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
         unifiedAlerts.push({
           id: `shell-${item.customerId}`,
           kind: 'shells',
-          severity: 'info',
+          severity: 'processing',
           title: `Vỏ đang mượn: ${item.customerName}`,
           detail: `Đang mượn ${formatQuantity(item.shellCount)} vỏ`,
           meta: `Từ ${formatDate(`${item.since}T00:00:00+07:00`)}`,
@@ -189,387 +146,339 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
     }
   }
 
-  const visibleAlerts =
-    alertFilter === 'all' ? unifiedAlerts : unifiedAlerts.filter((alert) => alert.kind === alertFilter)
+  const visibleAlerts = alertFilter === 'all' ? unifiedAlerts : unifiedAlerts.filter((a) => a.kind === alertFilter)
+  const alertViewAll = alertFilter === 'stock' ? stockLink : alertFilter === 'shells' ? shellLink : debtLink ?? stockLink ?? shellLink
 
-  const alertViewAll =
-    alertFilter === 'stock'
-      ? stockLink
-      : alertFilter === 'shells'
-        ? shellLink
-        : debtLink ?? stockLink ?? shellLink
-
-  const revenuePositive = (data?.todayRevenue.changePercent ?? 0) >= 0
+  const recentColumns: ColumnsType<RecentOrderItem> = [
+    {
+      title: 'Mã đơn',
+      dataIndex: 'code',
+      key: 'code',
+      render: (code: string, row) => (
+        <Link to={orderDetailPath(row.orderId)} style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
+          {code}
+        </Link>
+      ),
+    },
+    {
+      title: 'Khách hàng',
+      dataIndex: 'customerName',
+      key: 'customerName',
+      ellipsis: true,
+    },
+    {
+      title: 'Ngày đặt',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      responsive: ['sm'],
+      render: (v: string) => <Typography.Text type="secondary">{formatDate(v)}</Typography.Text>,
+    },
+    {
+      title: 'Tổng tiền',
+      dataIndex: 'totalAmount',
+      key: 'totalAmount',
+      align: 'right',
+      render: (v: number) => <Typography.Text strong>{formatVnd(v)}</Typography.Text>,
+    },
+    {
+      title: 'Trạng thái',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: string) => {
+        const meta = ORDER_STATUS_TAG[status] ?? { label: status, color: 'default' }
+        return <Tag color={meta.color}>{meta.label}</Tag>
+      },
+    },
+  ]
 
   return (
-    <div className="space-y-5">
-      {/* 1. Hàng KPI 4 thẻ phối 4 sắc loãng hài hòa (Teal, Orange, Indigo, Sky) */}
-      <section aria-label="Chỉ số tổng quan" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          title="Doanh thu hôm nay"
-          icon={Wallet}
-          tone="teal"
-          sparkline={revenuePositive ? 'up' : 'down'}
-          value={data ? formatVnd(data.todayRevenue.amount) : null}
-          caption={data ? <TrendText trend={data.todayRevenue} against="hôm qua" /> : undefined}
-        />
-        <KpiCard
-          title="Đơn hàng hoàn thành"
-          icon={ShoppingCart}
-          tone="accent"
-          sparkline="up"
-          value={data ? formatQuantity(data.todayOrders.completed) : null}
-          caption={
-            data
-              ? `${formatQuantity(data.todayOrders.total)} đơn hôm nay · ${formatQuantity(draftCount)} chờ xử lý`
-              : undefined
-          }
-        />
-        <KpiCard
-          title="Công nợ cần thu"
-          icon={AlertCircle}
-          tone={overdueCount > 0 ? 'danger' : 'indigo'}
-          sparkline={overdueCount > 0 ? 'down' : 'up'}
-          value={data ? formatVnd(data.debts.totalAmount) : null}
-          caption={
-            data
-              ? `${formatQuantity(data.debts.customerCount)} khách · ${formatQuantity(overdueCount)} quá hạn`
-              : undefined
-          }
-        />
-        <KpiCard
-          title="Tồn kho hiện tại"
-          icon={Package}
-          tone="sky"
-          sparkline={lowStockCount > 0 ? 'down' : 'steady'}
-          value={
-            data
-              ? `${formatQuantity(data.stock.fullCylinders)} / ${formatQuantity(data.stock.emptyShells)}`
-              : null
-          }
-          caption={
-            data
-              ? lowStockCount > 0
-                ? `${formatQuantity(lowStockCount)} mặt hàng dưới mức tối thiểu`
-                : 'Bình đầy / Vỏ rỗng ổn định'
-              : undefined
-          }
-        />
-      </section>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      {quickActions.length > 0 ? (
+        <Card size="small" styles={{ body: { padding: 12 } }}>
+          <Row gutter={[10, 10]}>
+            {quickActions.map((item) => (
+              <Col xs={12} sm={6} key={item.label}>
+                <Button
+                  type={item.primary ? 'primary' : 'default'}
+                  size="large"
+                  icon={item.icon}
+                  block
+                  onClick={() => navigate(item.to)}
+                  style={{ height: 42, fontWeight: 600 }}
+                >
+                  {item.label}
+                </Button>
+              </Col>
+            ))}
+          </Row>
+        </Card>
+      ) : null}
 
-      {/* 2. Hàng giữa: Biểu đồ doanh thu (8 cols) + Tình trạng đơn hàng & Thao tác nhanh (4 cols) */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <Row gutter={[12, 12]}>
+        <Col xs={12} xl={6}>
+          <Card size="small" loading={!data} style={{ height: '100%' }}>
+            <Statistic
+              title="Doanh thu hôm nay"
+              value={data ? formatVnd(data.todayRevenue.amount) : '—'}
+              prefix={<WalletOutlined style={{ color: '#1677ff' }} />}
+              styles={{ content: { fontSize: 19, fontWeight: 700 } }}
+            />
+            {data ? (
+              <div style={{ marginTop: 6, fontSize: 11 }}>
+                <TrendText trend={data.todayRevenue} against="hôm qua" />
+              </div>
+            ) : null}
+          </Card>
+        </Col>
+        <Col xs={12} xl={6}>
+          <Card size="small" loading={!data} style={{ height: '100%' }}>
+            <Statistic
+              title="Đơn hoàn thành"
+              value={data ? data.todayOrders.completed : 0}
+              prefix={<ShoppingCartOutlined style={{ color: '#52c41a' }} />}
+              styles={{ content: { fontSize: 19, fontWeight: 700 } }}
+            />
+            {data ? (
+              <Typography.Text type="secondary" style={{ display: 'block', marginTop: 6, fontSize: 11 }}>
+                {formatQuantity(data.todayOrders.total)} đơn · {formatQuantity(draftCount)} chờ xác nhận
+              </Typography.Text>
+            ) : null}
+          </Card>
+        </Col>
+        <Col xs={12} xl={6}>
+          <Card size="small" loading={!data} style={{ height: '100%' }}>
+            <Statistic
+              title="Công nợ cần thu"
+              value={data ? formatVnd(data.debts.totalAmount) : '—'}
+              prefix={<ExclamationCircleOutlined style={{ color: overdueCount > 0 ? '#ff4d4f' : '#faad14' }} />}
+              styles={{ content: { fontSize: 19, fontWeight: 700, color: overdueCount > 0 ? '#ff4d4f' : undefined } }}
+            />
+            {data ? (
+              <Typography.Text type="secondary" style={{ display: 'block', marginTop: 6, fontSize: 11 }}>
+                {formatQuantity(data.debts.customerCount)} khách · {formatQuantity(overdueCount)} quá hạn
+              </Typography.Text>
+            ) : null}
+          </Card>
+        </Col>
+        <Col xs={12} xl={6}>
+          <Card size="small" loading={!data} style={{ height: '100%' }}>
+            <Statistic
+              title="Tồn kho (Đầy / Rỗng)"
+              value={data ? `${formatQuantity(data.stock.fullCylinders)} / ${formatQuantity(data.stock.emptyShells)}` : '—'}
+              prefix={<InboxOutlined style={{ color: lowStockCount > 0 ? '#faad14' : '#1677ff' }} />}
+              styles={{ content: { fontSize: 19, fontWeight: 700 } }}
+            />
+            {data ? (
+              <Typography.Text type={lowStockCount > 0 ? 'warning' : 'secondary'} style={{ display: 'block', marginTop: 6, fontSize: 11 }}>
+                {lowStockCount > 0 ? `${formatQuantity(lowStockCount)} hàng dưới tối thiểu` : 'Tồn kho ổn định'}
+              </Typography.Text>
+            ) : null}
+          </Card>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 16]} align="stretch">
+        <Col xs={24} lg={10} style={{ display: 'flex' }}>
+          <Card
+            title={
+              <Space size={8}>
+                <span>Cảnh báo cần xử lý ngay</span>
+                {unifiedAlerts.length > 0 ? <Tag color="error">{unifiedAlerts.length}</Tag> : null}
+              </Space>
+            }
+            extra={alertViewAll ? <Link to={alertViewAll.to}>{alertViewAll.label} →</Link> : null}
+            style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
+            styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column', paddingBlock: 14 } }}
+          >
+            <div style={{ overflowX: 'auto', marginBottom: 10 }}>
+              <Segmented<AlertFilter>
+                block
+                size="small"
+                value={alertFilter}
+                onChange={setAlertFilter}
+                options={[
+                  { label: `Tất cả (${unifiedAlerts.length})`, value: 'all' },
+                  { label: `Nợ (${data?.dueDebts.length ?? 0})`, value: 'debts' },
+                  { label: `Kho (${data?.lowStock.length ?? 0})`, value: 'stock' },
+                  { label: `Vỏ (${data?.borrowedShells.length ?? 0})`, value: 'shells' },
+                ]}
+              />
+            </div>
+
+            {!data ? (
+              <Skeleton active paragraph={{ rows: 4 }} />
+            ) : visibleAlerts.length === 0 ? (
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có cảnh báo nào cần xử lý" />
+              </div>
+            ) : (
+              <div style={{ flex: 1, maxHeight: 332, overflowY: 'auto', paddingRight: 2 }}>
+                <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+                  {visibleAlerts.slice(0, 10).map((alert) => (
+                    <Link
+                      key={alert.id}
+                      to={alert.to}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        padding: '8px 11px',
+                        borderRadius: 8,
+                        border: `1px solid ${token.colorBorderSecondary}`,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 13 }}>
+                          {alert.title}
+                        </Typography.Text>
+                        <Typography.Text type="secondary" ellipsis style={{ display: 'block', fontSize: 12 }}>
+                          {alert.detail}
+                        </Typography.Text>
+                      </div>
+                      <Tag
+                        color={alert.severity}
+                        icon={alert.kind === 'leaves' ? <CalendarOutlined /> : <WarningOutlined />}
+                        style={{ marginInlineEnd: 0, flexShrink: 0 }}
+                      >
+                        {alert.meta}
+                      </Tag>
+                    </Link>
+                  ))}
+                </Space>
+              </div>
+            )}
+          </Card>
+        </Col>
+
+        {show('ORDER_READ') ? (
+          <Col xs={24} lg={14} style={{ display: 'flex' }}>
+            <Card
+              title="Đơn hàng gần đây"
+              extra={orderLink ? <Link to={orderLink.to}>{orderLink.label} →</Link> : null}
+              style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
+              styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column', padding: 0 } }}
+            >
+              <div style={{ flex: 1 }}>
+                <Table<RecentOrderItem>
+                  rowKey="orderId"
+                  size="middle"
+                  loading={!data}
+                  columns={recentColumns}
+                  dataSource={data?.recentOrders.slice(0, 7) ?? []}
+                  pagination={false}
+                  scroll={{ x: 460 }}
+                  onRow={(row) => ({
+                    onClick: () => navigate(orderDetailPath(row.orderId)),
+                    style: { cursor: 'pointer' },
+                  })}
+                  locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào hôm nay" /> }}
+                />
+              </div>
+              {data && data.recentOrders.length > 0 ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 16px',
+                    borderTop: `1px solid ${token.colorBorderSecondary}`,
+                    fontSize: 12,
+                  }}
+                >
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    Nhấn trực tiếp vào đơn hàng để xem chi tiết hoặc xác nhận nhanh
+                  </Typography.Text>
+                  {orderLink ? (
+                    <Link to={orderLink.to} style={{ fontWeight: 600 }}>
+                      Mở danh sách đơn →
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
+            </Card>
+          </Col>
+        ) : null}
+      </Row>
+
+      <Row gutter={[16, 16]}>
         {show('REPORT_READ') ? (
-          <div className="flex flex-col lg:col-span-8">
-            <RevenueChart revenue={data ? data.revenue : null} className="h-full" />
-          </div>
+          <Col xs={24} lg={16}>
+            <RevenueChart revenue={data ? data.revenue : null} />
+          </Col>
         ) : null}
 
-        <div className={cn('flex flex-col gap-4', show('REPORT_READ') ? 'lg:col-span-4' : 'lg:col-span-12')}>
-          {/* 2A. Biểu đồ tròn Tình trạng đơn hàng */}
-          <Card aria-busy={!data}>
-            <CardHeader className="flex-row items-center justify-between gap-2 pb-2">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
-                Tình trạng đơn hàng
-              </CardTitle>
-              {orderLink ? (
-                <Link to={orderLink.to} className="text-xs font-semibold text-primary hover:underline">
-                  Xem chi tiết →
-                </Link>
-              ) : null}
-            </CardHeader>
-            <CardContent className="pt-1">
-              {!data ? (
-                <div className="flex items-center gap-4 py-3">
-                  <Skeleton className="h-28 w-28 shrink-0 rounded-full" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-4/5" />
-                    <Skeleton className="h-4 w-3/5" />
+        <Col xs={24} lg={show('REPORT_READ') ? 8 : 24}>
+          <Card
+            title="Tình trạng đơn hàng hôm nay"
+            extra={orderLink ? <Link to={orderLink.to}>Chi tiết →</Link> : null}
+            style={{ height: '100%' }}
+          >
+            {!data ? (
+              <Skeleton active paragraph={{ rows: 3 }} />
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', width: 124, height: 124, flexShrink: 0 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={donutData.length > 0 ? donutData : [{ name: 'Chưa có đơn', value: 1, color: token.colorFillSecondary }]}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={38}
+                        outerRadius={54}
+                        paddingAngle={donutData.length > 1 ? 3 : 0}
+                        stroke="none"
+                      >
+                        {(donutData.length > 0 ? donutData : [{ name: 'Chưa có đơn', value: 1, color: token.colorFillSecondary }]).map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      {donutData.length > 0 ? (
+                        <Tooltip formatter={(val) => [`${formatQuantity(Number(val ?? 0))} đơn`, '']} />
+                      ) : null}
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <Typography.Text strong style={{ fontSize: 18 }}>{formatQuantity(totalOrdersCount)}</Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 11 }}>Tổng đơn</Typography.Text>
                   </div>
                 </div>
-              ) : (
-                <div className="flex flex-col items-center gap-4 min-[380px]:flex-row">
-                  <div className="relative h-28 w-28 shrink-0 sm:h-32 sm:w-32">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={donutData.length > 0 ? donutData : [{ name: 'Chưa có đơn', value: 1, color: 'hsl(var(--muted))' }]}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={38}
-                          outerRadius={54}
-                          paddingAngle={donutData.length > 1 ? 3 : 0}
-                          stroke="none"
-                        >
-                          {(donutData.length > 0 ? donutData : [{ name: 'Chưa có đơn', value: 1, color: 'hsl(var(--muted))' }]).map(
-                            (entry) => (
-                              <Cell key={entry.name} fill={entry.color} />
-                            ),
-                          )}
-                        </Pie>
-                        {donutData.length > 0 ? (
-                          <Tooltip
-                            formatter={(val) => [`${formatQuantity(Number(val ?? 0))} đơn`, '']}
-                            contentStyle={{
-                              backgroundColor: 'hsl(var(--popover))',
-                              borderColor: 'hsl(var(--border))',
-                              borderRadius: '0.75rem',
-                              fontSize: '12px',
-                              color: 'hsl(var(--popover-foreground))',
-                            }}
-                          />
-                        ) : null}
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-xl font-extrabold tabular-nums text-foreground">
-                        {formatQuantity(totalOrdersCount)}
-                      </span>
-                      <span className="text-[11px] font-medium text-muted-foreground">Tổng đơn</span>
-                    </div>
-                  </div>
-
-                  <div className="w-full min-w-0 flex-1 space-y-2">
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <Space orientation="vertical" size={8} style={{ width: '100%' }}>
                     {orderStatusSegments.map((seg) => (
-                      <div key={seg.name} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                          <span className={cn('h-2 w-2 shrink-0 rounded-full', seg.dotClass)} aria-hidden="true" />
-                          <span className="truncate">{seg.name}</span>
-                        </span>
-                        <span className="font-bold tabular-nums text-foreground">{formatQuantity(seg.value)}</span>
+                      <div key={seg.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                        <Space size={8}>
+                          <span style={{ width: 8, height: 8, borderRadius: '50%', background: seg.color, display: 'inline-block' }} />
+                          <Typography.Text type="secondary">{seg.name}</Typography.Text>
+                        </Space>
+                        <Typography.Text strong>{formatQuantity(seg.value)}</Typography.Text>
                       </div>
                     ))}
-                    <p className="border-t border-border/70 pt-1.5 text-[11px] text-muted-foreground">
-                      Giao tận nơi: <strong className="text-foreground">{formatQuantity(data.todayOrders.delivery)}</strong> · Tại quầy:{' '}
-                      <strong className="text-foreground">{formatQuantity(data.todayOrders.counter)}</strong>
-                    </p>
-                  </div>
+                    <Typography.Text type="secondary" style={{ fontSize: 12, paddingTop: 4, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
+                      Giao tận nơi: <strong>{formatQuantity(data.todayOrders.delivery)}</strong> · Tại quầy:{' '}
+                      <strong>{formatQuantity(data.todayOrders.counter)}</strong>
+                    </Typography.Text>
+                  </Space>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* 2B. Thao tác nhanh — thẻ xanh biển chuyển sắc sang trọng kèm watermark ngọn lửa mờ + 4 ô kính mờ */}
-          {quickActionItems.length > 0 ? (
-            <section
-              aria-label="Thao tác nhanh"
-              className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1B64AC] via-[#2477C2] to-[#154C87] p-4 text-white shadow-md dark:border dark:border-primary/25 dark:from-[#0F355E] dark:via-[#15467A] dark:to-[#0C294A]"
-            >
-              <Flame
-                className="pointer-events-none absolute -bottom-5 -right-4 h-32 w-32 text-white/[0.07]"
-                aria-hidden="true"
-              />
-              <div className="relative z-10 mb-3 flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold leading-snug">Thao tác nhanh</h2>
-                  <p className="text-xs text-white/75">Thực hiện các nghiệp vụ thường dùng</p>
-                </div>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur-xs">
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </span>
               </div>
-
-              <div className="relative z-10 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-                {quickActionItems.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      className={cn(
-                        'group flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-center transition-all duration-fast hover:-translate-y-0.5',
-                        item.highlight
-                          ? 'border-accent/60 bg-gradient-to-b from-accent to-[hsl(18_94%_48%)] text-white shadow-[0_4px_12px_-2px_hsl(var(--accent)/0.5)] hover:brightness-105'
-                          : 'border-white/15 bg-white/10 text-white backdrop-blur-xs hover:bg-white/20',
-                      )}
-                    >
-                      <Icon className="h-4 w-4 transition-transform group-hover:scale-110" aria-hidden="true" />
-                      <span className="text-[11px] font-semibold leading-tight">{item.label}</span>
-                    </Link>
-                  )
-                })}
-              </div>
-            </section>
-          ) : null}
-        </div>
-      </div>
-
-      {/* 3. Hàng dưới: Đơn hàng gần đây (7 cols) + Cảnh báo quan trọng (5 cols) */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        {show('ORDER_READ') ? (
-          <Card className="overflow-hidden lg:col-span-7">
-            <CardHeader className="flex-row items-center justify-between gap-2 pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <ReceiptText className="h-4 w-4 text-primary" aria-hidden="true" />
-                Đơn hàng gần đây
-              </CardTitle>
-              {orderLink ? (
-                <Link to={orderLink.to} className="text-xs font-semibold text-primary hover:underline">
-                  {orderLink.label} →
-                </Link>
-              ) : null}
-            </CardHeader>
-            <CardContent className="p-0">
-              {!data ? (
-                <p className="px-5 py-8 text-center text-sm text-muted-foreground">Đang tải đơn hàng…</p>
-              ) : data.recentOrders.length === 0 ? (
-                <p className="px-5 py-8 text-center text-sm text-muted-foreground">Chưa có đơn hàng nào hôm nay.</p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>Mã đơn</TableHead>
-                      <TableHead>Khách hàng</TableHead>
-                      <TableHead className="hidden sm:table-cell">Ngày đặt</TableHead>
-                      <TableHead className="text-right">Tổng tiền</TableHead>
-                      <TableHead>Trạng thái</TableHead>
-                      <TableHead className="hidden text-right sm:table-cell">Thao tác</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.recentOrders.slice(0, 6).map((item) => (
-                      <TableRow key={item.orderId}>
-                        <TableCell>
-                          <Link
-                            to={orderDetailPath(item.orderId)}
-                            className="whitespace-nowrap font-mono text-xs font-bold text-primary hover:underline"
-                          >
-                            {item.code}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="max-w-[7.5rem] truncate font-medium sm:max-w-[10rem]">{item.customerName}</TableCell>
-                        <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground tabular-nums sm:table-cell">
-                          {formatDate(item.createdAt)}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
-                          {formatVnd(item.totalAmount)}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={item.status} />
-                        </TableCell>
-                        <TableCell className="hidden text-right sm:table-cell">
-                          <Link
-                            to={orderDetailPath(item.orderId)}
-                            className="whitespace-nowrap text-xs font-semibold text-primary hover:underline"
-                          >
-                            Xem →
-                          </Link>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        ) : null}
-
-        <Card className="overflow-hidden lg:col-span-5">
-          <CardHeader className="space-y-2.5 pb-3">
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <AlertCircle className="h-4 w-4 text-destructive" aria-hidden="true" />
-                Cảnh báo quan trọng
-              </CardTitle>
-              {alertViewAll ? (
-                <Link to={alertViewAll.to} className="text-xs font-semibold text-primary hover:underline">
-                  {alertViewAll.label} →
-                </Link>
-              ) : null}
-            </div>
-
-            <div className="grid w-full grid-cols-2 gap-1 rounded-lg bg-muted/75 p-1 sm:inline-flex" role="tablist" aria-label="Lọc cảnh báo">
-              {(
-                [
-                  { id: 'all', label: 'Tất cả', count: unifiedAlerts.length },
-                  { id: 'debts', label: 'Công nợ', count: data?.dueDebts.length ?? 0 },
-                  { id: 'stock', label: 'Tồn kho', count: data?.lowStock.length ?? 0 },
-                  { id: 'shells', label: 'Vỏ mượn', count: data?.borrowedShells.length ?? 0 },
-                ] as const
-              ).map((tab) => {
-                const selected = alertFilter === tab.id
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setAlertFilter(tab.id)}
-                    className={cn(
-                      'flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-all',
-                      selected ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    <span className="truncate">{tab.label}</span>
-                    {tab.count > 0 ? (
-                      <span
-                        className={cn(
-                          'rounded-full px-1.5 text-[10px] font-bold tabular-nums',
-                          selected ? 'bg-primary/15 text-primary' : 'bg-muted-foreground/20 text-foreground',
-                        )}
-                      >
-                        {tab.count}
-                      </span>
-                    ) : null}
-                  </button>
-                )
-              })}
-            </div>
-          </CardHeader>
-
-          <CardContent className="space-y-2 pt-0">
-            {!data ? (
-              <div className="space-y-2 py-2">
-                <Skeleton className="h-12 w-full rounded-xl" />
-                <Skeleton className="h-12 w-full rounded-xl" />
-                <Skeleton className="h-12 w-full rounded-xl" />
-              </div>
-            ) : visibleAlerts.length === 0 ? (
-              <p className="rounded-xl bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">
-                Không có cảnh báo nào cần xử lý.
-              </p>
-            ) : (
-              visibleAlerts.slice(0, 5).map((alert) => (
-                <Link
-                  key={alert.id}
-                  to={alert.to}
-                  className="group flex items-start gap-3 rounded-xl border border-border/70 bg-muted/30 px-3 py-2.5 transition-colors hover:border-primary/35 hover:bg-muted/60"
-                >
-                  <span
-                    className={cn(
-                      'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
-                      alert.severity === 'danger' && 'bg-destructive/15 text-destructive',
-                      alert.severity === 'warning' && 'bg-warning-soft text-warning',
-                      alert.severity === 'info' && 'bg-info-soft text-info',
-                    )}
-                  >
-                    {alert.kind === 'leaves' ? (
-                      <CalendarOff className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : alert.kind === 'shells' ? (
-                      <Cylinder className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : alert.severity === 'danger' ? (
-                      <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-foreground group-hover:text-primary">{alert.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{alert.detail}</p>
-                  </div>
-                  <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-muted-foreground">
-                    {alert.meta}
-                  </span>
-                </Link>
-              ))
             )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          </Card>
+        </Col>
+      </Row>
+    </Space>
   )
 }

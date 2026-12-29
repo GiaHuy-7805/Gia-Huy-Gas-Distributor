@@ -8,7 +8,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Lỗi lọt ra ngoài @RestControllerAdvice (VD exception trong filter) cũng trả đúng khuôn. */
 @Hidden
 @RestController
 public class ApiErrorController implements ErrorController {

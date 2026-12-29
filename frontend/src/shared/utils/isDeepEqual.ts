@@ -1,4 +1,3 @@
-/** So sánh sâu cho dữ liệu thuần (object, mảng, số, chuỗi, boolean, null). Dùng để phát hiện form đã thay đổi. */
 export function isDeepEqual(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false

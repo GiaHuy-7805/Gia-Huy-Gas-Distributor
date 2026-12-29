@@ -38,7 +38,6 @@ describe('tạo đơn nháp', () => {
     expect(stored.shipper?.id).toBe('u-ship-tai')
     expect(stored.invoiceNumber).toMatch(/^\d{8}-\d{3}$/)
     expect(stored.storePayoutAmount).toBe(0)
-    // 2 bình × 405.000đ (giá thỏa thuận) + 2 vỏ × 250.000đ
     expect(stored.totalAmount).toBe(2 * 405_000 + 2 * 250_000)
     const list = await mockOrderService.list({ ...baseQuery, q: result.code }, manager)
     expect(list.total).toBe(1)
@@ -110,7 +109,7 @@ describe('xác nhận vỏ', () => {
     expect(updated.shellStatus).toBe('MUON_VO')
     expect(updated.shell?.borrowedQuantity).toBe(2)
     const paid = await mockOrderService.confirmPayment(order.id, { amount: 0 }, manager)
-    expect(paid.debtAmount).toBe(2 * 405_000) // nợ tiền gas, không có nợ tiền vỏ
+    expect(paid.debtAmount).toBe(2 * 405_000)
     const summary = (await mockOrderService.list({ ...baseQuery, q: order.code }, manager)).items[0]
     expect(summary?.shellOutstanding).toBe(2)
     const returned = await mockOrderService.returnShell(order.id, 1, manager)
@@ -151,10 +150,10 @@ describe('xác nhận vỏ', () => {
 })
 
 describe('tiền thu mua vỏ lớn hơn số phải trả: cửa hàng trả lại khách', () => {
-  const buyback5 = [{ size: 'NHO' as const, condition: 'CUNG_HANG_MOI' as const, quantity: 5 }] // 750.000đ
+  const buyback5 = [{ size: 'NHO' as const, condition: 'CUNG_HANG_MOI' as const, quantity: 5 }]
 
   it('đơn về 0đ, có khoản trả khách riêng; không payment âm, không nợ, không cọc; phải xác nhận trả mới hoàn thành', async () => {
-    const order = draftFor('c-le-hoa', 'p-gas12-hp', 1) // 435.000 + 250.000 = 685.000
+    const order = draftFor('c-le-hoa', 'p-gas12-hp', 1)
     const shelled = await mockOrderService.confirmShell(order.id, shellInput(order, 'buy', buyback5), manager)
     expect(shelled.totalAmount).toBe(0)
     expect(shelled.storePayoutAmount).toBe(65_000)
@@ -225,9 +224,9 @@ describe('xác nhận tiền', () => {
 
 describe('vỏ và tiền độc lập, không ép thứ tự', () => {
   it('tiền trước rồi vỏ: hợp lệ khi tổng mới vẫn ≥ số đã thu', async () => {
-    const order = draftFor('c-quan-sau') // 1.310.000
+    const order = draftFor('c-quan-sau')
     await mockOrderService.confirmPayment(order.id, { amount: 500_000 }, manager)
-    const updated = await mockOrderService.confirmShell(order.id, shellInput(order, 'exchange'), manager) // 810.000
+    const updated = await mockOrderService.confirmShell(order.id, shellInput(order, 'exchange'), manager)
     expect(updated.totalAmount).toBe(810_000)
     expect(updated.debtAmount).toBe(310_000)
     expect((await mockOrderService.complete(order.id, manager)).status).toBe('HOAN_THANH')
@@ -261,9 +260,9 @@ describe('vỏ và tiền độc lập, không ép thứ tự', () => {
 
   it('ngoại lệ thu mua vỏ: đã thu đủ rồi mới bán lại vỏ dư → vẫn thu vỏ, cửa hàng trả lại tiền chênh', async () => {
     const order = draftFor('c-quan-sau')
-    await mockOrderService.confirmPayment(order.id, { amount: order.totalAmount }, manager) // 1.310.000
+    await mockOrderService.confirmPayment(order.id, { amount: order.totalAmount }, manager)
     const updated = await mockOrderService.confirmShell(order.id, shellInput(order, 'buy', [{ size: 'NHO', condition: 'KHAC_HANG', quantity: 1 }]), manager)
-    expect(updated.paidAmount).toBe(1_310_000) // không đổi khoản đã thu, không payment âm
+    expect(updated.paidAmount).toBe(1_310_000)
     expect(updated.totalAmount).toBe(1_210_000)
     expect(updated.storePayoutAmount).toBe(100_000)
     expect(updated.payments).toHaveLength(1)

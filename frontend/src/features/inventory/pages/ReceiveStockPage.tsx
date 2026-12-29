@@ -45,10 +45,6 @@ const newLine = (productId = ''): ReceiveDraftLine => {
 
 const productLabel = (item: InventoryItem) => `${item.name} · ${item.brand}`
 
-/**
- * UC-07 Nhập kho. Chỉ cộng bình đầy (hàng có vỏ) hoặc số lượng (hàng khác); KHÔNG có ô nhập vỏ rỗng,
- * vì vỏ rỗng tăng nhờ bán/thu hồi vỏ. Nguồn tài liệu chưa có trường giá nhập nên form không có ô này.
- */
 export function ReceiveStockPage() {
   const { user } = useAuth()
   const canWrite = canWriteInventory(user)
@@ -67,7 +63,6 @@ export function ReceiveStockPage() {
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [received, setReceived] = useState<readonly StockMovement[] | null>(null)
-  // Cùng nội dung phiếu thì cùng khóa: bấm đúp hoặc thử lại sau lỗi mạng không nhập kho hai lần.
   const requestKeys = useRef(createRequestKeyHolder()).current
 
   const validation = validateReceive(lines, documentDate, today)

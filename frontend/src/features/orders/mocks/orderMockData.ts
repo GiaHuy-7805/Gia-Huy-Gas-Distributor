@@ -2,14 +2,6 @@ import { getVietnamDateKey, shiftDateKey } from '../../../shared/utils/format'
 import { DEFAULT_SHELL_PRICING } from '../lib/shellPricing'
 import type { Customer, DeliveryPerson, OrderConfig, Product } from '../types'
 
-/**
- * DỮ LIỆU DEMO, KHÔNG PHẢI số liệu thật của Gas Gia Huy. Đây là NGUỒN DUY NHẤT cho khách hàng, sản phẩm,
- * người giao (DeliveryPerson) và cấu hình giá vỏ của mock đơn hàng: màn Tạo đơn và Danh sách/Chi tiết đơn cùng đọc từ đây
- * (qua `orderStore.ts`). Mức giá vỏ thật do admin cấu hình ở Cài đặt.
- *
- * Quy ước bình gas: 12kg là bình NHỎ (GAS_NHO), 45kg là bình LỚN (GAS_LON).
- */
-
 export function buildSeedConfig(): OrderConfig {
   return {
     shellPricing: structuredClone(DEFAULT_SHELL_PRICING),
@@ -22,9 +14,7 @@ export function buildSeedProducts(): Product[] {
   return [
     { id: 'p-gas12-hp', code: 'GAS12-HP', name: 'Gas Hòa Phát 12kg', brand: 'Hòa Phát', category: 'GAS_NHO', unit: 'bình', defaultPrice: 435_000, hasContainer: true, stockFull: 24, stockEmpty: 9 },
     { id: 'p-gas12-sp', code: 'GAS12-SP', name: 'Gas Sài Gòn Petro 12kg', brand: 'Sài Gòn Petro', category: 'GAS_NHO', unit: 'bình', defaultPrice: 440_000, hasContainer: true, stockFull: 8, stockEmpty: 3 },
-    // Hết bình đầy: giao diện bán hàng ẩn khỏi kết quả tìm kiếm.
     { id: 'p-gas12-hh', code: 'GAS12-HH', name: 'Gas Hồng Hà 12kg', brand: 'Hồng Hà', category: 'GAS_NHO', unit: 'bình', defaultPrice: 440_000, hasContainer: true, stockFull: 0, stockEmpty: 5 },
-    // Tồn ít để thử chặn vượt tồn.
     { id: 'p-gas45-hp', code: 'GAS45-HP', name: 'Gas Hòa Phát 45kg', brand: 'Hòa Phát', category: 'GAS_LON', unit: 'bình', defaultPrice: 1_650_000, hasContainer: true, stockFull: 3, stockEmpty: 2 },
     { id: 'p-gao-st25', code: 'GAO-ST25-5', name: 'Gạo ST25 túi 5kg', brand: 'Đồng Tháp', category: 'GAO', unit: 'túi', defaultPrice: 120_000, hasContainer: false, stockFull: 40, stockEmpty: null },
     { id: 'p-nuoc-20l', code: 'NUOC-20L', name: 'Nước tinh khiết bình 20L', brand: 'La Vie', category: 'NUOC', unit: 'bình', defaultPrice: 35_000, hasContainer: false, stockFull: 60, stockEmpty: null },
@@ -57,7 +47,6 @@ export function buildSeedCustomers(): Customer[] {
       currentDebt: 6_500_000, borrowedContainers: 3,
       negotiatedPrices: [price('p-gas12-hp', 405_000, 'Mua trên 10 bình/tháng'), { productId: 'p-gas45-hp', price: 1_500_000, validFrom: shiftDateKey(today, -120), validTo: shiftDateKey(today, -10) }],
     }),
-    // Sát hạn mức nợ.
     quan('c-quan-hoabinh', 'KH0102', 'Quán Phở Hòa Bình', '0976 221 100', '23 Lê Duẩn', {
       creditLimit: 5_000_000, currentDebt: 4_700_000, borrowedContainers: 2, paymentTermDays: 7, negotiatedPrices: [price('p-gas12-hp', 410_000)],
     }),
@@ -69,11 +58,6 @@ export function buildSeedCustomers(): Customer[] {
   ]
 }
 
-/**
- * Danh sách người giao ban đầu: chỉ là tên (và trạng thái), KHÔNG có tài khoản, mật khẩu, vai trò hay quyền.
- * Giữ mã `u-ship-*` để khớp tên người giao đã lưu trên các đơn mẫu. Người ngừng hoạt động không xuất hiện trong
- * danh sách chọn để gán, nhưng vẫn hiện trong lịch sử đơn (BR-26).
- */
 export function buildSeedDeliveryPeople(): DeliveryPerson[] {
   return [
     { id: 'u-ship-tai', fullName: 'Phạm Văn Tài', status: 'DANG_LAM' },

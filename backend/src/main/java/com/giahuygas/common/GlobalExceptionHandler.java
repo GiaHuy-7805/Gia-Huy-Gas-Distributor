@@ -78,7 +78,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleOther(Exception ex) {
-        // Các lỗi chuẩn của Spring MVC (404, 405, 415...) giữ nguyên mã trạng thái và header.
         if (ex instanceof ErrorResponse er) {
             return ResponseEntity.status(er.getStatusCode())
                     .headers(er.getHeaders())

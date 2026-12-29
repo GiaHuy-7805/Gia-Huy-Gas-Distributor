@@ -1,13 +1,7 @@
-/*
- * Gia Huy Gas DESIGN TOKENS — Light Blue & Dark Blue Edition (+ Brand Orange Accent)
- * Edit this file to update the visual language across the entire application.
- * Colors use HSL channels so Tailwind utilities can add opacity modifiers.
- */
 :root {
   color-scheme: light;
 
-  /* Typography */
-  --font-sans: "Be Vietnam Pro", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -19,14 +13,13 @@
   --text-4xl: 2.25rem;
   --leading-xs: 1.45;
   --leading-sm: 1.5;
-  --leading-base: 1.6;
-  --leading-lg: 1.55;
+  --leading-base: 1.57;
+  --leading-lg: 1.5;
   --leading-xl: 1.38;
   --leading-2xl: 1.28;
   --leading-3xl: 1.2;
   --leading-4xl: 1.12;
 
-  /* Spacing scale: 1 unit = 4px */
   --space-0-5: 0.125rem;
   --space-1: 0.25rem;
   --space-1-5: 0.375rem;
@@ -53,136 +46,127 @@
   --space-56: 14rem;
   --space-64: 16rem;
 
-  /* Shape and elevation — hiện đại, bo góc mềm mại, đổ bóng xanh dịu */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 0.875rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
   --radius-full: 9999px;
-  --tracking-tight: -0.02em;
+  --tracking-tight: -0.015em;
   --tracking-normal: 0;
-  --tracking-wide: 0.025em;
-  --tracking-wider: 0.05em;
-  --tracking-label: 0.12em;
-  --shadow-xs: 0 2px 6px -1px hsl(213 55% 24% / 0.045), 0 1px 2px hsl(213 55% 24% / 0.03);
-  --shadow-sm: 0 6px 18px -4px hsl(213 55% 24% / 0.075), 0 2px 6px -2px hsl(213 55% 24% / 0.04);
-  --shadow-md: 0 12px 30px -6px hsl(213 55% 24% / 0.11), 0 4px 12px -2px hsl(213 55% 24% / 0.05);
-  --shadow-lg: 0 22px 48px -10px hsl(213 55% 24% / 0.16);
-  --shadow-focus: 0 0 0 3px hsl(var(--ring) / 0.22);
-  --duration-fast: 140ms;
+  --tracking-wide: 0.02em;
+  --tracking-wider: 0.04em;
+  --tracking-label: 0.1em;
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 32px -4px rgba(0, 0, 0, 0.12);
+  --shadow-focus: 0 0 0 2px rgba(22, 119, 255, 0.18);
+  --duration-fast: 150ms;
   --duration-normal: 200ms;
   --duration-slow: 280ms;
   --z-dropdown: 30;
   --z-overlay: 40;
-  --z-modal: 50;
-  /* Danh sách chọn mở từ trong hộp thoại phải nổi trên lớp phủ của hộp thoại. */
-  --z-popover: 55;
-  --z-toast: 60;
+  --z-modal: 1000;
+  --z-popover: 1050;
+  --z-toast: 1100;
 
-  /* Light theme — Light Blue (sáng, thoáng, nền xanh băng mềm, card trắng nổi khối, chữ navy) */
-  --background: 211 58% 96%;
-  --foreground: 215 58% 15%;
+  --background: 216 33% 97%;
+  --foreground: 0 0% 12%;
   --card: 0 0% 100%;
-  --card-foreground: 215 58% 15%;
+  --card-foreground: 0 0% 12%;
   --popover: 0 0% 100%;
-  --popover-foreground: 215 58% 15%;
-  --primary: 213 84% 43%;
-  --primary-hover: 215 86% 36%;
+  --popover-foreground: 0 0% 12%;
+  --primary: 215 100% 54%;
+  --primary-hover: 214 100% 62%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 211 52% 93%;
-  --secondary-foreground: 215 52% 20%;
-  --muted: 211 45% 94%;
-  --muted-foreground: 214 22% 45%;
-  /* Orange thương hiệu Gia Huy Gas: nhấn có chủ đích cho logo ngọn lửa, CTA chính và biểu đồ doanh thu */
+  --secondary: 216 24% 95%;
+  --secondary-foreground: 0 0% 18%;
+  --muted: 216 24% 96%;
+  --muted-foreground: 0 0% 45%;
   --accent: 24 95% 53%;
   --accent-foreground: 0 0% 100%;
-  --destructive: 354 78% 54%;
+  --destructive: 359 100% 65%;
   --destructive-foreground: 0 0% 100%;
-  --success: 162 72% 34%;
+  --success: 100 77% 44%;
   --success-foreground: 0 0% 100%;
-  --success-soft: 158 64% 93%;
-  --warning: 32 92% 44%;
-  --warning-foreground: 30 62% 14%;
-  --warning-soft: 36 96% 93%;
-  --info: 211 86% 48%;
+  --success-soft: 102 68% 95%;
+  --warning: 40 96% 53%;
+  --warning-foreground: 32 72% 18%;
+  --warning-soft: 44 100% 95%;
+  --info: 215 100% 54%;
   --info-foreground: 0 0% 100%;
-  --info-soft: 211 92% 94%;
-  --border: 212 38% 89%;
-  --input: 212 32% 84%;
-  --ring: 213 84% 48%;
+  --info-soft: 212 100% 95%;
+  --border: 220 18% 91%;
+  --input: 0 0% 85%;
+  --ring: 215 100% 54%;
 
-  /* Sidebar surface tokens — Light Blue (gradient xanh băng nhạt, active pill sáng dịu) */
-  --sidebar: 210 68% 95%;
-  --sidebar-foreground: 215 54% 18%;
-  --sidebar-muted: 214 26% 44%;
-  --sidebar-border: 212 44% 87%;
-  --sidebar-active: 211 92% 88%;
-  --sidebar-active-foreground: 213 86% 38%;
-  --sidebar-hover: 211 66% 91%;
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 0 0% 15%;
+  --sidebar-muted: 0 0% 45%;
+  --sidebar-border: 220 18% 92%;
+  --sidebar-active: 212 100% 95%;
+  --sidebar-active-foreground: 215 100% 50%;
+  --sidebar-hover: 220 20% 96%;
 
-  /* Semantic status colors */
-  --status-new: 32 92% 44%;
-  --status-completed: 162 72% 34%;
-  --status-cancelled: 354 76% 52%;
-  --status-paid: 162 72% 34%;
-  --status-partial: 32 92% 42%;
-  --status-credit: 354 76% 52%;
+  --status-new: 40 96% 45%;
+  --status-completed: 100 77% 40%;
+  --status-cancelled: 359 100% 60%;
+  --status-paid: 100 77% 40%;
+  --status-partial: 40 96% 45%;
+  --status-credit: 359 100% 60%;
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Dark theme — Dark Blue (navy đậm có chiều sâu, card nổi khối sáng hơn nền, tuyệt đối không đen tuyền) */
-  --background: 216 54% 12%;
-  --foreground: 213 42% 95%;
-  --card: 216 46% 17%;
-  --card-foreground: 213 42% 95%;
-  --popover: 216 48% 19%;
-  --popover-foreground: 213 42% 95%;
-  --primary: 213 94% 58%;
-  --primary-hover: 213 96% 64%;
+  --background: 220 55% 10%;
+  --foreground: 215 32% 93%;
+  --card: 221 50% 14%;
+  --card-foreground: 215 32% 93%;
+  --popover: 220 48% 17%;
+  --popover-foreground: 215 32% 93%;
+  --primary: 215 100% 56%;
+  --primary-hover: 214 100% 64%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 216 38% 23%;
-  --secondary-foreground: 213 34% 92%;
-  --muted: 216 40% 20%;
-  --muted-foreground: 214 24% 68%;
+  --secondary: 220 38% 20%;
+  --secondary-foreground: 215 28% 90%;
+  --muted: 220 40% 17%;
+  --muted-foreground: 215 20% 65%;
   --accent: 25 96% 56%;
   --accent-foreground: 0 0% 100%;
-  --destructive: 354 78% 60%;
+  --destructive: 359 86% 62%;
   --destructive-foreground: 0 0% 100%;
-  --success: 162 66% 48%;
-  --success-foreground: 216 48% 10%;
-  --success-soft: 162 42% 20%;
-  --warning: 36 94% 56%;
-  --warning-foreground: 30 62% 12%;
-  --warning-soft: 34 46% 20%;
-  --info: 210 92% 64%;
-  --info-foreground: 216 48% 10%;
-  --info-soft: 212 48% 23%;
-  --border: 216 34% 26%;
-  --input: 216 32% 32%;
-  --ring: 213 94% 60%;
+  --success: 100 66% 48%;
+  --success-foreground: 220 50% 10%;
+  --success-soft: 100 36% 18%;
+  --warning: 40 94% 56%;
+  --warning-foreground: 32 72% 14%;
+  --warning-soft: 38 44% 18%;
+  --info: 215 96% 62%;
+  --info-foreground: 220 50% 10%;
+  --info-soft: 215 48% 20%;
+  --border: 220 42% 22%;
+  --input: 220 34% 28%;
+  --ring: 215 100% 58%;
 
-  /* Sidebar surface tokens — Dark Blue */
-  --sidebar: 217 56% 13%;
-  --sidebar-foreground: 213 38% 93%;
-  --sidebar-muted: 214 26% 66%;
-  --sidebar-border: 216 38% 23%;
-  --sidebar-active: 214 90% 54%;
+  --sidebar: 221 52% 11%;
+  --sidebar-foreground: 215 30% 92%;
+  --sidebar-muted: 215 20% 64%;
+  --sidebar-border: 220 42% 20%;
+  --sidebar-active: 215 100% 54%;
   --sidebar-active-foreground: 0 0% 100%;
-  --sidebar-hover: 216 44% 20%;
+  --sidebar-hover: 220 44% 17%;
 
-  /* Elevation shadows for Dark Blue depth */
-  --shadow-xs: 0 2px 6px hsl(218 70% 4% / 0.28);
-  --shadow-sm: 0 6px 18px -4px hsl(218 70% 4% / 0.4), 0 2px 5px hsl(218 70% 4% / 0.24);
-  --shadow-md: 0 14px 32px -6px hsl(218 70% 4% / 0.5), 0 4px 12px -2px hsl(218 70% 4% / 0.3);
-  --shadow-lg: 0 24px 52px -10px hsl(218 70% 4% / 0.62);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.44);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.56);
 
-  --status-new: 36 94% 58%;
-  --status-completed: 162 66% 52%;
-  --status-cancelled: 354 78% 66%;
-  --status-paid: 162 66% 52%;
-  --status-partial: 36 94% 58%;
-  --status-credit: 354 78% 66%;
+  --status-new: 40 94% 58%;
+  --status-completed: 100 66% 52%;
+  --status-cancelled: 359 86% 66%;
+  --status-paid: 100 66% 52%;
+  --status-partial: 40 94% 58%;
+  --status-credit: 359 86% 66%;
 }

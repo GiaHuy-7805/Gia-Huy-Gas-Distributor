@@ -17,15 +17,9 @@ import { validateDeliveryPerson } from '../utils'
 type StatusFilter = 'DANG_LAM' | 'DA_NGHI' | 'ALL'
 
 interface DeliveryPeopleTabProps {
-  /** `true` với ADMIN (`DELIVERY_PERSON_WRITE`); `false` với MANAGER chỉ xem. */
   canWrite?: boolean
 }
 
-/**
- * Danh sách người giao hàng (chỉ là danh sách tên để phân công, KHÔNG phải tài khoản): không có username, mật khẩu,
- * vai trò, quyền hay lịch sử đăng nhập. Dùng `deliveryPersonService` của module Đơn hàng, là nguồn duy nhất;
- * Danh sách đơn chỉ cho gán người đang làm, còn đơn cũ giữ nguyên tên người giao đã chụp trên đơn.
- */
 export function DeliveryPeopleTab({ canWrite = true }: DeliveryPeopleTabProps = {}) {
   const { state, reload } = useLoadState(() => deliveryPersonService.list())
   const [filter, setFilter] = useState<StatusFilter>('DANG_LAM')

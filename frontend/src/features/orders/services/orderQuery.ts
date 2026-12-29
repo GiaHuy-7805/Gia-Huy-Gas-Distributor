@@ -22,7 +22,6 @@ function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
 const toDateKey = (value: string | null) => (value && DATE_KEY.test(value) ? value : '')
 
-/** Địa chỉ URL là nguồn sự thật của bộ lọc: chia sẻ được, nút Quay lại hoạt động. */
 export function parseOrderQuery(params: URLSearchParams): OrderListQuery {
   const pageSize = toPositiveInt(params.get('size'), DEFAULT_PAGE_SIZE)
   return {
@@ -41,7 +40,6 @@ export function parseOrderQuery(params: URLSearchParams): OrderListQuery {
   }
 }
 
-/** Chỉ ghi các giá trị khác mặc định để URL gọn. */
 export function toOrderSearchParams(query: OrderListQuery): URLSearchParams {
   const params = new URLSearchParams()
   const set = (key: string, value: string, fallback = '') => {
@@ -62,7 +60,6 @@ export function toOrderSearchParams(query: OrderListQuery): URLSearchParams {
   return params
 }
 
-/** Số bộ lọc đang bật (không tính sắp xếp/phân trang). */
 export function countActiveFilters(query: OrderListQuery): number {
   return [query.q, query.dateFrom, query.dateTo, query.sellerId, query.shipperId, query.status, query.paymentStatus, query.shellStatus].filter(Boolean).length
 }

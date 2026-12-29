@@ -4,16 +4,13 @@ import { Card, CardContent, cn } from '../../../shared/ui'
 
 export interface ErrorScreenProps {
   icon: LucideIcon
-  /** Mã ngắn hiển thị phía trên tiêu đề, ví dụ `403`. */
   code: string
   title: string
   message: string
-  /** `page`: chiếm toàn màn hình. `embedded`: nằm trong khung ứng dụng (giữ nguyên menu/header). */
   variant?: 'page' | 'embedded'
   children?: ReactNode
 }
 
-/** Khung chung cho các trang lỗi; mỗi loại lỗi có trang riêng (403, 404, hệ thống, mất kết nối). */
 export function ErrorScreen({ icon: Icon, code, title, message, variant = 'page', children }: ErrorScreenProps) {
   const card = (
     <Card className="w-full max-w-md text-center">

@@ -32,7 +32,6 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(10);
     }
 
-    /** Request bị tường lửa của Spring Security từ chối (VD đường dẫn chứa "//") cũng trả đúng khuôn. */
     @Bean
     RequestRejectedHandler requestRejectedHandler(JsonErrorWriter errorWriter) {
         return (request, response, exception) ->

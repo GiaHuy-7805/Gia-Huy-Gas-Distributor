@@ -137,7 +137,6 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
         MvcResult r2 = mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"refreshToken\":\"" + refresh1 + "\"}")).andExpect(status().isOk()).andReturn();
         String refresh2 = data(r2).get("refreshToken").asText();
-        // dùng lại token cũ => bị từ chối và thu hồi cả phiên
         mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"refreshToken\":\"" + refresh1 + "\"}"))
                 .andExpect(status().isUnauthorized())

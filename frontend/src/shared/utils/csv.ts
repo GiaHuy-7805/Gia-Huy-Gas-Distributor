@@ -1,7 +1,5 @@
-/** Xuất CSV phía trình duyệt từ dữ liệu đang hiển thị. Mở được bằng Excel (có BOM UTF-8, dấu phẩy). */
 export type CsvCell = string | number | null | undefined
 
-/** Chống "CSV/formula injection": ô văn bản bắt đầu bằng = + - @ bị Excel hiểu là công thức. */
 function escapeCell(cell: CsvCell): string {
   if (cell === null || cell === undefined) return ''
   let text = String(cell)

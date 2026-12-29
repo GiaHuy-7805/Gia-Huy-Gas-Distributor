@@ -40,10 +40,8 @@ const SEARCH_DEBOUNCE_MS = 300
 
 interface CatalogResourceViewProps {
   service: CatalogService
-  /** `thương hiệu` hoặc `loại hàng`; dùng trong mọi câu chữ để hai tab dùng chung một giao diện. */
   noun: string
   access: CatalogAccess
-  /** Loại hàng: hiện cột Kho và khóa kho trong form sửa. */
   withWarehouse?: boolean
 }
 
@@ -57,7 +55,6 @@ function StatusPill({ status }: { status: CatalogStatus }) {
   return <Badge variant={status === 'ACTIVE' ? 'success' : 'secondary'}>{CATALOG_STATUS_LABELS[status]}</Badge>
 }
 
-/** Giao diện CRUD dùng chung cho thương hiệu và loại hàng. */
 export function CatalogResourceView({ service, noun, access, withWarehouse = false }: CatalogResourceViewProps) {
   const notify = useNotify()
   const [searchInput, setSearchInput] = useState('')
@@ -80,7 +77,6 @@ export function CatalogResourceView({ service, noun, access, withWarehouse = fal
   const { state, reload } = useCatalogList(service, { search, status: statusFilter, page, pageSize: PAGE_SIZE })
   const data = state.data
 
-  // Mục mới được tạo từ nút "Tạo thêm" ở đầu trang: tải lại danh sách, giữ nguyên bộ lọc.
   const { createdVersion } = useCatalogCreated()
   const seenVersion = useRef(createdVersion)
   useEffect(() => {
@@ -89,7 +85,6 @@ export function CatalogResourceView({ service, noun, access, withWarehouse = fal
     reload()
   }, [createdVersion, reload])
 
-  // Backend/mock có thể kẹp trang (ví dụ xóa mục cuối của trang cuối).
   useEffect(() => {
     if (data && data.page !== page) setPage(data.page)
   }, [data, page])
@@ -126,7 +121,6 @@ export function CatalogResourceView({ service, noun, access, withWarehouse = fal
     }
   }
 
-  /** Thay cho xóa khi mục đang được sản phẩm dùng: giữ liên kết, chỉ ngừng sử dụng. */
   const runDeactivate = async () => {
     if (!deleting) return
     setActionPending(true)

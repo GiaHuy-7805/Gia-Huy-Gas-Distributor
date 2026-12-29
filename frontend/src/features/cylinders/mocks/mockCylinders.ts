@@ -2,10 +2,6 @@ import { getOrderStore } from '../../orders/mocks/orderStore'
 import { MOCK_STAFF } from '../../../shared/mocks/mockDirectory'
 import type { CylinderType, ShellDebt, ShellDeposit } from '../types'
 
-/**
- * DỮ LIỆU DEMO. Nợ vỏ được suy ra từ chính các đơn trong kho chung (`orderStore`) mà quản lý đã xác nhận "Mượn vỏ",
- * nên mã đơn liên quan mở được ở trang Đơn hàng. Cọc vỏ chỉ là dữ liệu lịch sử.
- */
 const DAY = 24 * 60 * 60 * 1000
 
 export interface CylinderSeed {
@@ -14,12 +10,6 @@ export interface CylinderSeed {
 
 const SIZE_PRODUCT_NAME: Record<CylinderType, string> = { NHO: 'Vỏ bình nhỏ 12kg', LON: 'Vỏ bình lớn 45kg' }
 
-/**
- * Nợ vỏ còn lại, suy trực tiếp từ kho đơn chung mỗi lần gọi (không giữ bản sao): với mỗi đơn chưa hủy,
- * số vỏ nợ = `shell.borrowedQuantity − (shell.returnedQuantity ?? 0)`. Chi tiết theo loại bình lấy từ
- * `shell.allocations[].borrow`; số đã thu lại được trừ lần lượt theo thứ tự allocations. Một đơn có thể vừa mua,
- * vừa đổi, vừa mượn: chỉ phần `borrow` được tính, mỗi (đơn, loại bình) đúng một khoản nợ nên không đếm lặp.
- */
 export function buildOpenShellDebts(): ShellDebt[] {
   const debts: ShellDebt[] = []
   for (const order of getOrderStore().orders) {
@@ -55,7 +45,6 @@ export function buildOpenShellDebts(): ShellDebt[] {
   return debts
 }
 
-/** Cọc vỏ là dữ liệu CŨ (đơn mới không còn phát sinh cọc): giữ vài khoản để xem lại ở tab Cọc vỏ / Hoàn cọc. */
 const LEGACY_DEPOSITS = [
   { customerId: 'c-le-thu', cylinderType: 'LON' as CylinderType, amount: 1_000_000, daysAgo: 4 },
   { customerId: 'c-le-my', cylinderType: 'NHO' as CylinderType, amount: 500_000, daysAgo: 20 },
@@ -75,7 +64,6 @@ export function buildCylinderSeed(now: number = Date.now()): CylinderSeed {
       ? { ...base, status: 'DA_HOAN', refund: { refundedAt: new Date(now - 5 * DAY).toISOString(), amount: legacy.amount, method: 'Tiền mặt', refundedBy: MOCK_STAFF.manager, note: 'Khách ngừng dùng gas, trả đủ vỏ.' } }
       : { ...base, status: 'DANG_GIU', refund: null })
   }
-
 
   return { deposits }
 }

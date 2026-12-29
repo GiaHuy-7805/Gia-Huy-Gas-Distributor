@@ -1,10 +1,6 @@
 import { normalizeForSearch } from '../../../shared/utils/text'
 import type { Product, ProductCategory } from '../types'
 
-/**
- * Thứ tự ưu tiên hiển thị hàng hóa tại đại lý chuyên Gas:
- * Bình gas luôn lên đầu (12kg phổ biến trước, 45kg công nghiệp ngay sau), tiếp đến Nước, Gạo, Bếp và Linh kiện.
- */
 export const ORDER_PRODUCT_CATEGORY_PRIORITY: Record<ProductCategory, number> = {
   GAS_NHO: 1,
   GAS_LON: 2,
@@ -32,10 +28,6 @@ export function isGasProduct(product: Pick<Product, 'category' | 'hasContainer'>
   return product.category === 'GAS_NHO' || product.category === 'GAS_LON' || product.hasContainer
 }
 
-/**
- * Khi người dùng gõ "gas" (hoặc "gas 12", "gas 45", "gas petrolimex"...)
- * mà không nhắc tới bếp hay linh kiện -> chỉ hiển thị sản phẩm Gas, tuyệt đối không lẫn bếp/phụ kiện.
- */
 export function isGasOnlyQuery(rawQuery: string): boolean {
   const q = normalizeForSearch(rawQuery)
   if (!q) return false

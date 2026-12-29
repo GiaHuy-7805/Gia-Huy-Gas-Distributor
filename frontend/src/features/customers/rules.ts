@@ -8,8 +8,7 @@ import type {
   ShellDeclarationStatus,
 } from './types'
 
-/** Bộ giới hạn nghiệp vụ dùng chung giữa form, validate và mock. */
-export const MAX_COLLECTION_PERIOD_DAYS = 30 // BR-11
+export const MAX_COLLECTION_PERIOD_DAYS = 30
 
 export const GROUP_LABELS: Record<CustomerGroup, string> = {
   LE: 'Khách lẻ (hộ gia đình)',
@@ -51,12 +50,10 @@ export function agreedPriceState(price: Pick<AgreedPrice, 'startDate' | 'endDate
   return 'HIEU_LUC'
 }
 
-/** Đơn giá tham khảo để hiển thị. Giá áp dụng thật khi lập đơn do backend tính (BR-08, BR-21). */
 export function referenceUnitPrice(price: Pick<AgreedPrice, 'mode' | 'value' | 'defaultPrice'>): number {
   return price.mode === 'GIA_CO_DINH' ? price.value : Math.max(0, price.defaultPrice - price.value)
 }
 
-/** Hai khoảng ngày `yyyy-MM-dd` (đầu cuối đều tính, `null` = không giới hạn) có giao nhau không. */
 export function dateRangesOverlap(
   a: { startDate: string; endDate: string | null },
   b: { startDate: string; endDate: string | null },
@@ -70,7 +67,6 @@ export function isOverdue(dueDate: string, today: string): boolean {
   return dueDate < today
 }
 
-/** Chuẩn hóa số điện thoại Việt Nam về dạng `0xxxxxxxxx`. Trả `null` nếu không hợp lệ. */
 export function normalizePhone(raw: string): string | null {
   let digits = raw.replace(/[\s.\-()]/g, '')
   if (digits.startsWith('+84')) digits = `0${digits.slice(3)}`

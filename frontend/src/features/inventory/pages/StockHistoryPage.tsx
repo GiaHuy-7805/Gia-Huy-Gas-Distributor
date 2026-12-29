@@ -60,7 +60,6 @@ function Reference({ movement }: { movement: StockMovement }) {
   return <span className="text-muted-foreground">—</span>
 }
 
-/** Lịch sử phát sinh kho: chỉ đọc, mới nhất trước. Điều chỉnh luôn có lý do ở cột ghi chú. */
 export function StockHistoryPage() {
   const { user } = useAuth()
   const canWrite = canWriteInventory(user)

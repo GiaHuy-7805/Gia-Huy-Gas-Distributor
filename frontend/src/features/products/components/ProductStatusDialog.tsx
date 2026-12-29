@@ -9,13 +9,11 @@ import type { ProductDetail, ProductStatus } from '../types'
 interface ProductStatusDialogProps {
   open: boolean
   product: ProductDetail
-  /** Trạng thái sẽ chuyển sang. */
   target: ProductStatus
   onOpenChange: (open: boolean) => void
   onSaved: (product: ProductDetail) => void
 }
 
-/** Xác nhận ngừng/mở lại kinh doanh, nêu rõ tác động. Đây là cách ưu tiên thay cho xóa để giữ lịch sử. */
 export function ProductStatusDialog({ open, product, target, onOpenChange, onSaved }: ProductStatusDialogProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)

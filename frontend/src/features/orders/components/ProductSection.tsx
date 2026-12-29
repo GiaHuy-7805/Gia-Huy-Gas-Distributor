@@ -33,7 +33,6 @@ export function ProductSection({
   const search = useCallback((value: string) => orderService.searchProducts(value), [])
   const { results, loading, error } = useAsyncSearch(search, query, { enabled: customer !== null })
 
-  // Luôn ưu tiên Gas lên đầu; gõ "gas" chỉ hiện sản phẩm gas (không lẫn bếp/linh kiện); ẩn hàng hết tồn.
   const rankedResults = useMemo(() => filterAndSortOrderProducts(results, query), [results, query])
   const available = useMemo(() => rankedResults.filter((product) => product.stockFull > 0), [rankedResults])
   const hiddenCount = rankedResults.length - available.length

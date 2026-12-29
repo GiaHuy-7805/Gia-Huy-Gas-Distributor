@@ -21,7 +21,6 @@ import java.util.*;
 public class PayrollService {
 
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    /** Đơn giá tăng ca mặc định = 50.000đ / giờ (hoặc ~1.5× lương giờ chuẩn). */
     private static final long OVERTIME_RATE_PER_HOUR = 50_000L;
 
     private final JdbcTemplate jdbc;
@@ -32,7 +31,6 @@ public class PayrollService {
         this.auditService = auditService;
     }
 
-    /** Tổng hợp bảng lương tháng cho toàn bộ nhân viên giao hàng đang hoạt động (hoặc có dữ liệu trong tháng). */
     @Transactional
     public MonthlyPayrollResponse getMonthlyPayroll(String monthParam) {
         YearMonth ym = parseMonth(monthParam);
@@ -152,7 +150,6 @@ public class PayrollService {
                 },
                 monthKey, monthKey);
 
-        // Đề xuất thưởng / phạt trong tháng
         Map<UUID, List<AdjustmentDto>> adjustmentsByStaff = new HashMap<>();
         jdbc.query("""
                 SELECT pa.id, pa.delivery_person_id, dp.full_name AS staff_name, pa.payroll_month,
@@ -193,7 +190,6 @@ public class PayrollService {
                 },
                 monthKey);
 
-        // Xếp hạng Top 1 / Top 2 / Top 3 hiệu suất
         Map<UUID, Integer> rankMap = new HashMap<>();
         List<StaffBase> eligibleForTop = staffList.stream()
                 .filter(s -> {
@@ -313,7 +309,6 @@ public class PayrollService {
                     att, staffAdvances, staffShortages, staffAdj));
         }
 
-        // Toàn bộ lịch nghỉ trong tháng (cả PAID_LEAVE & UNPAID_LEAVE) để hiển thị trên Calendar kiểu iPhone
         List<LeaveSlotDto> leaveCalendar = jdbc.query("""
                 SELECT sa.id, sa.work_date, sa.delivery_person_id, dp.full_name, sa.status, sa.note
                 FROM staff_attendance sa
@@ -343,7 +338,6 @@ public class PayrollService {
                 rows);
     }
 
-    /** Danh sách nhân viên nghỉ phép hôm nay để hiển thị cảnh báo ngay trên Dashboard. */
     public List<LeaveSlotDto> getTodayLeaves() {
         LocalDate today = LocalDate.now(VN_ZONE);
         return jdbc.query("""
@@ -363,7 +357,6 @@ public class PayrollService {
                 Date.valueOf(today));
     }
 
-    /** Chấm công / đăng ký nghỉ phép 1 ngày cho 1 nhân viên (khóa cứng 3 ngày nghỉ có lương & không trùng lịch). */
     @Transactional
     public AttendanceEntryDto upsertAttendance(UpsertAttendanceRequest req, UUID actorId) {
         requireDeliveryPerson(req.deliveryPersonId());
@@ -424,7 +417,6 @@ public class PayrollService {
         }
     }
 
-    /** Xóa 1 bản ghi chấm công / hủy đăng ký nghỉ phép. */
     @Transactional
     public void deleteAttendance(UUID deliveryPersonId, String workDateStr, UUID actorId) {
         LocalDate workDate = parseDate(workDateStr);
@@ -434,7 +426,6 @@ public class PayrollService {
                 deliveryPersonId + ":" + workDate, null, Map.of("workDate", workDate.toString()));
     }
 
-    /** Lưu chấm công hàng loạt cho nhiều / tất cả nhân viên trong cùng 1 ngày. */
     @Transactional
     public int batchSaveAttendance(BatchAttendanceRequest req, UUID actorId) {
         if (req.entries() == null || req.entries().isEmpty()) return 0;
@@ -446,7 +437,6 @@ public class PayrollService {
         return count;
     }
 
-    /** Chấm đủ công nhanh cho toàn bộ nhân viên đang làm trong 1 ngày (bỏ qua nhân viên đã đăng ký nghỉ). */
     @Transactional
     public int markAllFullForDate(String dateStr, UUID actorId) {
         LocalDate workDate = dateStr == null || dateStr.isBlank() ? LocalDate.now(VN_ZONE) : parseDate(dateStr);
@@ -461,7 +451,6 @@ public class PayrollService {
         return updated;
     }
 
-    /** Tạo bảng lương tháng (ADMIN): khởi tạo bản ghi tháng cho toàn bộ nhân viên đang làm. */
     @Transactional
     public int initializeMonthPayroll(String monthParam, UUID actorId) {
         YearMonth ym = parseMonth(monthParam);
@@ -475,7 +464,6 @@ public class PayrollService {
         return inserted;
     }
 
-    /** Duyệt toàn bộ bảng lương tháng (ADMIN). */
     @Transactional
     public int approveAllMonth(String monthParam, UUID actorId) {
         YearMonth ym = parseMonth(monthParam);
@@ -489,7 +477,6 @@ public class PayrollService {
         return count;
     }
 
-    /** Đề xuất thưởng / phạt (MANAGER -> PENDING chờ Admin duyệt; ADMIN -> APPROVED áp dụng ngay). */
     @Transactional
     public AdjustmentDto createAdjustment(CreateAdjustmentRequest req, UUID actorId, boolean isAdmin) {
         requireDeliveryPerson(req.deliveryPersonId());
@@ -523,7 +510,6 @@ public class PayrollService {
                 req.reason().trim(), status, actorName, java.time.Instant.now().toString());
     }
 
-    /** Duyệt / từ chối đề xuất thưởng phạt (chỉ ADMIN). */
     @Transactional
     public void reviewAdjustment(UUID id, boolean approve, UUID actorId) {
         String nextStatus = approve ? "APPROVED" : "REJECTED";
@@ -536,7 +522,6 @@ public class PayrollService {
         auditService.record(actorId, "PAYROLL_ADJUSTMENT_REVIEW", "payroll_adjustments", id.toString(), null, Map.of("status", nextStatus));
     }
 
-    /** Ghi nhận ứng lương (kiểm tra mốc ngày công tối thiểu & trần % lương tích lũy). */
     @Transactional
     public AdvanceDto createAdvance(CreateAdvanceRequest req, UUID actorId) {
         requireDeliveryPerson(req.deliveryPersonId());
@@ -576,7 +561,6 @@ public class PayrollService {
         return new AdvanceDto(id, req.deliveryPersonId(), ym.toString(), advDate.toString(), req.amount(), blankToNull(req.note()));
     }
 
-    /** Ghi nhận thiếu quỹ / mất tiền / đền vỏ của nhân viên giao hàng. */
     @Transactional
     public ShortageDto createShortage(CreateShortageRequest req, UUID actorId) {
         requireDeliveryPerson(req.deliveryPersonId());

@@ -1,11 +1,6 @@
 import { MOCK_STAFF } from '../../../shared/mocks/mockDirectory'
 import type { AuthUser } from '../types'
 
-/**
- * Danh tính XEM TRƯỚC cho chế độ mock khi chưa có đăng nhập thật (B1 chưa làm).
- * Đây KHÔNG phải đăng nhập: không có phiên, không token. Quyền phản chiếu seed V2 của backend
- * (V2__initial_data.sql) để thấy đúng phạm vi từng vai trò.
- */
 export interface PreviewViewer {
   key: string
   label: string

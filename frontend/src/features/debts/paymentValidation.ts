@@ -12,16 +12,11 @@ export interface PaymentFormValues {
 export const PAYMENT_NOTE_MAX = 500
 
 interface PaymentContext {
-  /** Số còn nợ của khoản đang thu. */
   remaining: number
   today: string
   earliestOrderDate: string
 }
 
-/**
- * Kiểm tra trước khi gửi. Không cho thu quá số còn nợ: khoản thanh toán gắn với đơn/kỳ cụ thể và phần còn lại
- * mới là nợ (BR-13); docs không có khái niệm thu dư/ghi có. Backend vẫn là nơi quyết định cuối cùng.
- */
 export function validatePayment(values: PaymentFormValues, ctx: PaymentContext): { errors: FieldErrors; input: Omit<PaymentInput, 'idempotencyKey'> | null } {
   const errors: FieldErrors = {}
 

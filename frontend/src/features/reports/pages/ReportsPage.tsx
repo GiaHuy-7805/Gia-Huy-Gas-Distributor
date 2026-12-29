@@ -1,9 +1,15 @@
-import { Award, BarChart3, Flame, Package, Truck, Wallet } from 'lucide-react'
+import {
+  BarChartOutlined,
+  CarOutlined,
+  FireOutlined,
+  InboxOutlined,
+  TrophyOutlined,
+  WalletOutlined,
+} from '@ant-design/icons'
+import { Space, Tabs, Typography } from 'antd'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { PageHeader } from '../../../shared/components/PageHeader'
 import { ForbiddenPage } from '../../../shared/components/StatusPages'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui'
 import { isIsoDate, todayIsoDate } from '../../../shared/utils/date'
 import { useActor } from '../../auth/useActor'
 import { DebtTab } from '../components/DebtTab'
@@ -34,7 +40,6 @@ function parseFilter(params: URLSearchParams): ReportFilter {
   }
 }
 
-/** UC-20, UC-21, UC-23. Bộ lọc nằm trong URL nên các tab dùng chung và chia sẻ được. */
 export function ReportsPage() {
   const capabilities = getReportCapabilities(useActor())
   const [params, setParams] = useSearchParams()
@@ -43,8 +48,10 @@ export function ReportsPage() {
   const to = params.get('to')
   const gran = params.get('gran')
   const group = params.get('group')
-  // Giữ cùng một đối tượng `filter` giữa các lần render để không tải lại dữ liệu vô ích.
-  const filter = useMemo(() => parseFilter(new URLSearchParams({ from: from ?? '', to: to ?? '', gran: gran ?? '', group: group ?? '' })), [from, to, gran, group])
+  const filter = useMemo(
+    () => parseFilter(new URLSearchParams({ from: from ?? '', to: to ?? '', gran: gran ?? '', group: group ?? '' })),
+    [from, to, gran, group],
+  )
 
   const tabParam = params.get('tab')
   const tab: TabId = TABS.find((item) => item === tabParam) ?? 'revenue'
@@ -67,39 +74,41 @@ export function ReportsPage() {
   const showGlobalFilter = tab === 'revenue' || tab === 'inventory' || tab === 'debt'
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Báo cáo"
-        description="Chọn mục báo cáo bên dưới để theo dõi doanh thu, kho, công nợ, chốt ca shipper và đánh giá thưởng cuối năm."
+    <Space orientation="vertical" size={14} style={{ width: '100%' }}>
+      <div>
+        <Typography.Title level={3} style={{ margin: 0 }}>Báo cáo &amp; Thống kê</Typography.Title>
+        <Typography.Text type="secondary">
+          Theo dõi doanh thu, tồn kho, công nợ, chốt giao nhận shipper và đánh giá hiệu suất nhân viên.
+        </Typography.Text>
+      </div>
+
+      <Tabs
+        activeKey={tab}
+        onChange={(value) => update({ tab: value })}
+        items={[
+          { key: 'revenue', label: 'Doanh thu', icon: <BarChartOutlined /> },
+          { key: 'inventory', label: 'Kho hàng', icon: <InboxOutlined /> },
+          { key: 'debt', label: 'Công nợ', icon: <WalletOutlined /> },
+          { key: 'shippers', label: 'Chốt giao nhận', icon: <CarOutlined /> },
+          { key: 'performance', label: 'Hiệu suất NV', icon: <TrophyOutlined /> },
+          { key: 'refill', label: 'Gọi lại gas', icon: <FireOutlined /> },
+        ]}
       />
 
-      <Tabs value={tab} onValueChange={(value) => update({ tab: value })}>
-        <TabsList aria-label="Loại báo cáo">
-          <TabsTrigger value="revenue"><BarChart3 className="h-4 w-4" aria-hidden="true" />Doanh thu</TabsTrigger>
-          <TabsTrigger value="inventory"><Package className="h-4 w-4" aria-hidden="true" />Kho</TabsTrigger>
-          <TabsTrigger value="debt"><Wallet className="h-4 w-4" aria-hidden="true" />Công nợ</TabsTrigger>
-          <TabsTrigger value="shippers"><Truck className="h-4 w-4" aria-hidden="true" />Chốt giao nhận</TabsTrigger>
-          <TabsTrigger value="performance"><Award className="h-4 w-4" aria-hidden="true" />Hiệu suất NV</TabsTrigger>
-          <TabsTrigger value="refill"><Flame className="h-4 w-4" aria-hidden="true" />Gọi lại gas</TabsTrigger>
-        </TabsList>
+      {showGlobalFilter ? (
+        <ReportFilterBar
+          filter={filter}
+          showGranularity={tab === 'revenue'}
+          onChange={(next) => update({ from: next.range.from, to: next.range.to, gran: next.granularity, group: next.group })}
+        />
+      ) : null}
 
-        {showGlobalFilter ? (
-          <div className="pt-4">
-            <ReportFilterBar
-              filter={filter}
-              showGranularity={tab === 'revenue'}
-              onChange={(next) => update({ from: next.range.from, to: next.range.to, gran: next.granularity, group: next.group })}
-            />
-          </div>
-        ) : null}
-
-        <TabsContent value="revenue"><RevenueTab filter={filter} /></TabsContent>
-        <TabsContent value="inventory"><InventoryTab /></TabsContent>
-        <TabsContent value="debt"><DebtTab group={filter.group} /></TabsContent>
-        <TabsContent value="shippers"><ShipperSettlementTab /></TabsContent>
-        <TabsContent value="performance"><EmployeePerformanceTab /></TabsContent>
-        <TabsContent value="refill"><RefillReminderTab /></TabsContent>
-      </Tabs>
-    </div>
+      {tab === 'revenue' ? <RevenueTab filter={filter} /> : null}
+      {tab === 'inventory' ? <InventoryTab /> : null}
+      {tab === 'debt' ? <DebtTab group={filter.group} /> : null}
+      {tab === 'shippers' ? <ShipperSettlementTab /> : null}
+      {tab === 'performance' ? <EmployeePerformanceTab /> : null}
+      {tab === 'refill' ? <RefillReminderTab /> : null}
+    </Space>
   )
 }

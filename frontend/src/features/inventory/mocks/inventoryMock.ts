@@ -14,18 +14,6 @@ import type {
   StockMovement,
 } from '../types'
 
-/**
- * DỮ LIỆU DEMO (chỉ nạp khi `VITE_USE_MOCK=true`). Tồn KHÔNG có kho riêng: tồn bình đầy / số lượng và vỏ rỗng là
- * `stockFull` / `stockEmpty` của sản phẩm trong kho đơn chuẩn (`orders/mocks/orderStore.ts`), cùng giá trị màn Tạo đơn kiểm tra
- * tồn, nên nhập kho hay điều chỉnh ở đây hiện ngay ở Tạo đơn, Dashboard và Báo cáo.
- *
- * Sổ phát sinh (`movements`) chỉ là LỊCH SỬ ghi kèm mỗi lần đổi tồn (BR-03: chỉ thêm, không sửa, không xóa). Mọi thay đổi tồn đi qua
- * `append`, nên tổng các phát sinh luôn bằng tồn hiện tại. Sổ gắn với đúng kho đơn đang dùng: kho được đưa về dữ liệu mẫu thì sổ
- * cũng dựng lại. Dữ liệu nằm trong bộ nhớ, tải lại trang là về dữ liệu mẫu.
- *
- * Tồn chỉ bị trừ khi HOÀN THÀNH đơn (`applyOrderStock`), cùng lúc cộng vỏ rỗng thu về. Đơn mẫu đã hoàn thành sẵn không ghi lùi.
- */
-
 const MOCK_ACTOR = SEED_SAMPLE_DATA ? 'Bạn (demo)' : 'Bạn'
 const ADMIN = 'Quản trị viên'
 
@@ -37,11 +25,9 @@ interface ProcessedRequest {
 }
 
 export interface Ledger {
-  /** Kho đơn chuẩn mà sổ này ghi xuyên vào. */
   store: OrderStore
   movements: StockMovement[]
   nextId: number
-  /** Khóa chống ghi trùng đã xử lý (khóa → nội dung và kết quả lần đầu). */
   processed: Map<string, ProcessedRequest>
 }
 
@@ -55,10 +41,6 @@ function nowIso(now: Date): string {
   return toIso(vietnamToday(now), vietnamMinutesSinceMidnight(now))
 }
 
-/**
- * Ghi một phát sinh vào sổ VÀ cập nhật tồn trong kho đơn chuẩn trong cùng một bước.
- * Trả `null` (không ghi gì, không đổi tồn) nếu làm tồn âm (BR-04) hoặc sản phẩm không tồn tại.
- */
 function append(ledger: Ledger, input: NewMovement): StockMovement | null {
   const product = ledger.store.products.find((item) => item.id === input.productId)
   if (!product) return null
@@ -81,7 +63,6 @@ function append(ledger: Ledger, input: NewMovement): StockMovement | null {
   return movement
 }
 
-/** Dựng sổ cho kho đơn hiện tại: mỗi sản phẩm có phát sinh nhập kho / số dư đầu kỳ khớp tồn hiện có. */
 export function createLedger(store: OrderStore, now: Date = new Date()): Ledger {
   const ledger: Ledger = { store, movements: [], nextId: 1, processed: new Map() }
   const todayKey = vietnamToday(now)
@@ -117,12 +98,10 @@ function getLedger(): Ledger {
   return ledgerState
 }
 
-/** Chỉ dùng cho kiểm thử. */
 export function resetMockInventory(): void {
   ledgerState = null
 }
 
-/** Tồn hiện tại của mọi sản phẩm, đọc trực tiếp từ kho đơn chuẩn. Dashboard và Báo cáo dùng chung hàm này. */
 export function getStockItems(): InventoryItem[] {
   return getOrderStore().products.map(inventoryItemOf)
 }
@@ -146,10 +125,6 @@ function delay(milliseconds: number, signal?: AbortSignal): Promise<void> {
 const validation = (field: string, message: string) =>
   new ApiError({ status: 400, code: 'VALIDATION_ERROR', message, fieldErrors: { [field]: message } })
 
-/**
- * Chống ghi trùng: cùng khóa + cùng nội dung → trả kết quả lần đầu, KHÔNG ghi gì thêm. Cùng khóa mà nội dung khác → từ chối.
- * Kiểm tra TRƯỚC mọi bước kiểm tra khác để thử lại một thao tác đã thành công luôn trả kết quả cũ.
- */
 function replayOf(ledger: Ledger, requestId: string | undefined, fingerprint: string): readonly StockMovement[] | null {
   if (!requestId) return null
   const previous = ledger.processed.get(requestId)
@@ -199,7 +174,6 @@ export interface OrderStockChange {
   emptyDelta: number
 }
 
-/** Ghi tồn khi hoàn thành đơn. Kiểm tra đủ mọi dòng trước rồi mới ghi, nên không bao giờ ghi nửa chừng hay âm. */
 export function applyOrderStock(orderCode: string, changes: readonly OrderStockChange[], now: Date = new Date()): void {
   const ledger = getLedger()
   for (const change of changes) {
@@ -233,7 +207,6 @@ export function adjustInLedger(ledger: Ledger, input: AdjustStockInput, now: Dat
     actorName: MOCK_ACTOR, orderCode: null, reference: null, documentDate: null, note: reason,
   })
   if (!created) {
-    // Mã lỗi do mock đặt tạm; backend sẽ có mã riêng cho vi phạm tồn âm (BR-04).
     throw new ApiError({ status: 409, code: 'STOCK_NEGATIVE', message: 'Tồn kho không được âm. Điều chỉnh bị từ chối.' })
   }
   remember(ledger, input.requestId, fingerprint, [created])

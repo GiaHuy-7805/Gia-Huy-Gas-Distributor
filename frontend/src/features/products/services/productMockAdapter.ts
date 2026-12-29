@@ -15,11 +15,6 @@ import type { ProductService } from './productService'
 const LATENCY_MS = 200
 const wait = () => new Promise<void>((resolve) => window.setTimeout(resolve, LATENCY_MS))
 
-/**
- * Adapter MOCK: mô phỏng backend trong bộ nhớ (mất khi tải lại). Nó kiểm tra lại mã trùng, ràng buộc
- * khóa mã/cờ co_vo khi đã có giao dịch, chặn xóa sản phẩm có giao dịch và lịch sử giá, như backend thật
- * phải làm. Mock KHÔNG kiểm tra quyền vì không có token: quyền thật do backend thực thi.
- */
 export function createMockProductService(): ProductService {
   const categories = SEED_SAMPLE_DATA
     ? SEED_CATEGORIES
@@ -78,7 +73,6 @@ export function createMockProductService(): ProductService {
     (categories.find((c) => c.id === id)?.code as ProductCategory | undefined) ?? 'GAS_NHO'
   const brandName = (id: string) => brands.find((b) => b.id === id)?.name ?? ''
 
-  /** Đồng bộ sản phẩm sang kho đơn hàng/kho dùng chung (Task 06-C): tạo/sửa/đặt giá ở Sản phẩm hiện ngay ở Tạo đơn và Kho. */
   const syncToOrderStore = (record: ProductRecord) => {
     const store = getOrderStore()
     const today = getVietnamDateKey()
@@ -177,7 +171,6 @@ export function createMockProductService(): ProductService {
         priceHistory: input.initialPrice
           ? [{ id: `pr-${(priceSequence += 1)}`, price: input.initialPrice.price, validFrom: input.initialPrice.validFrom, createdAt: now, createdBy: 'Người dùng', note: 'Giá khởi tạo' }]
           : [],
-        // Tồn bắt đầu bằng 0: tồn chỉ thay đổi qua nhập kho/bán/thu vỏ/điều chỉnh (BR-03), không nhập ở đây.
         stock: { full: 0, empty: input.hasContainer ? 0 : null },
         hasTransactions: false,
         createdAt: now, updatedAt: now,
@@ -235,7 +228,6 @@ export function createMockProductService(): ProductService {
           fieldErrors: { ...(errors.price ? { price: errors.price } : {}), ...(errors.validFrom ? { validFrom: errors.validFrom } : {}) },
         })
       }
-      // Chỉ THÊM mức mới; mức cũ giữ nguyên trong lịch sử (BR-25).
       record.priceHistory.push({
         id: `pr-${(priceSequence += 1)}`, price: input.price, validFrom: input.validFrom,
         createdAt: new Date().toISOString(), createdBy: 'Chủ cửa hàng', note: input.note.trim(),

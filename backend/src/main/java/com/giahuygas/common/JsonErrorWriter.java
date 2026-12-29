@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
-/** Ghi lỗi JSON thống nhất từ tầng filter (nơi @RestControllerAdvice không với tới). */
 @Component
 public class JsonErrorWriter {
 

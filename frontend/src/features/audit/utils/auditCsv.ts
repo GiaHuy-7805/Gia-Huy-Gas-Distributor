@@ -9,10 +9,6 @@ export function formatAuditValue(value: AuditChange['newValue'], type: AuditChan
   return String(value)
 }
 
-/**
- * Ô bắt đầu bằng = + - @ hoặc ký tự điều khiển bị Excel hiểu là công thức; thêm dấu nháy đơn để vô hiệu hóa
- * (dữ liệu như mô tả/lý do do người dùng nhập nên không thể tin cậy).
- */
 function neutralizeFormula(value: string): string {
   return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
 }
@@ -42,7 +38,6 @@ export function buildAuditCsv(entries: readonly AuditLogEntry[]): string {
   return [HEADER, ...rows].map((row) => row.map(escapeCell).join(',')).join('\r\n')
 }
 
-/** Tải CSV về máy. BOM UTF-8 để Excel đọc đúng tiếng Việt. */
 export function downloadCsv(filename: string, content: string): void {
   const blob = new Blob(['\uFEFF', content], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)

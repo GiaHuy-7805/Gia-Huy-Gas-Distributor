@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -25,7 +24,6 @@ const manager: OrderViewer = { id: 'u-manager', roles: ['MANAGER'] }
 const query = { q: '', group: '' as const, page: 1, pageSize: 100 }
 const wait = { timeout: 3000 }
 
-/** Gán trạng thái vỏ cho một đơn có hàng kèm vỏ trong kho chung (dữ liệu thử), trả về đơn đó. */
 function withShell(order: OrderDetail, shell: Partial<NonNullable<OrderDetail['shell']>> & { allocations: NonNullable<OrderDetail['shell']>['allocations']; borrowedQuantity: number }): OrderDetail {
   order.shell = { status: 'MUON_VO', quantity: 6, confirmedAt: '2026-12-01T03:00:00.000Z', confirmedBy: null, buybacks: [], ...shell } as NonNullable<OrderDetail['shell']>
   return order

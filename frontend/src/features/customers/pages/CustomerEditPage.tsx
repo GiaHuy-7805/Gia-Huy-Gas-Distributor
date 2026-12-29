@@ -11,7 +11,6 @@ import { CustomerForm, type CustomerFormSubmission } from '../components/Custome
 import { getCustomerCapabilities } from '../permissions'
 import { customerService } from '../services/customerService'
 
-/** UC-05 · Sửa khách hàng. Không đổi nhóm, không sửa vỏ ghi nhận ban đầu, không đụng giá snapshot trên đơn cũ. */
 export function CustomerEditPage() {
   const { customerId = '' } = useParams()
   const capabilities = getCustomerCapabilities(useActor())

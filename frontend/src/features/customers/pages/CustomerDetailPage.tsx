@@ -19,7 +19,6 @@ import { getCustomerCapabilities } from '../permissions'
 import { customerService } from '../services/customerService'
 import type { CustomerDetail } from '../types'
 
-/** UC-05 · Chi tiết khách hàng: tổng quan, đơn, công nợ, thanh toán, vỏ & cọc, giá thỏa thuận. */
 export function CustomerDetailPage() {
   const { customerId = '' } = useParams()
   const actor = useActor()

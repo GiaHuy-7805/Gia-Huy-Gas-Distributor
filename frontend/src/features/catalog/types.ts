@@ -1,10 +1,5 @@
 import type { PageResult } from '../../shared/api/types'
 
-/**
- * Thương hiệu và loại hàng (UC-03, BR-01) có cùng cấu trúc: mã, tên, mô tả, trạng thái.
- * Chưa có API/DB backend cho catalog, nên tên trường và mã trạng thái dưới đây là HỢP ĐỒNG DỰ KIẾN
- * của frontend; cần đối chiếu lại khi backend có endpoint thật.
- */
 export type CatalogStatus = 'ACTIVE' | 'INACTIVE'
 
 export const CATALOG_STATUS_LABELS: Record<CatalogStatus, string> = {
@@ -12,7 +7,6 @@ export const CATALOG_STATUS_LABELS: Record<CatalogStatus, string> = {
   INACTIVE: 'Ngừng dùng',
 }
 
-/** Ba kho cố định. Mã do frontend đặt tạm, chờ Backend chốt tên field và giá trị. */
 export type WarehouseCode = 'KHO_GAS' | 'KHO_GAO' | 'KHO_NUOC'
 
 export const WAREHOUSE_LABELS: Record<WarehouseCode, string> = {
@@ -27,10 +21,8 @@ export interface CatalogItem {
   name: string
   description: string
   status: CatalogStatus
-  /** Số sản phẩm đang tham chiếu tới mục này (backend tính; mock tự gán). */
   productCount: number
   updatedAt: string
-  /** Chỉ loại hàng có: kho gắn cố định khi tạo, không đổi được. */
   warehouse?: WarehouseCode
 }
 
@@ -42,7 +34,6 @@ export interface CatalogInput {
   name: string
   description: string
   status: CatalogStatus
-  /** Bắt buộc khi tạo loại hàng; khi sửa được bỏ trống hoặc phải giữ nguyên. */
   warehouse?: WarehouseCode
 }
 
@@ -64,7 +55,6 @@ export interface CatalogService {
   remove(id: string): Promise<void>
 }
 
-/** Giới hạn nhập liệu ở giao diện (chưa có ràng buộc từ backend; cần xác nhận khi có API). */
 export const CATALOG_LIMITS = {
   codeMin: 2,
   codeMax: 20,

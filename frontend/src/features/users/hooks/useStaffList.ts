@@ -12,11 +12,9 @@ interface ListState {
 
 interface Options {
   enabled: boolean
-  /** Đổi giá trị này để buộc tải lại (ví dụ đổi người xem thử). */
   scope: string
 }
 
-/** Tải danh sách nhân viên; giữ dữ liệu cũ trong lúc tải lại để bảng không nhấp nháy. */
 export function useStaffList(query: StaffListQuery, { enabled, scope }: Options) {
   const [state, setState] = useState<ListState>({ status: 'idle', data: null, error: null })
   const [reloadToken, setReloadToken] = useState(0)

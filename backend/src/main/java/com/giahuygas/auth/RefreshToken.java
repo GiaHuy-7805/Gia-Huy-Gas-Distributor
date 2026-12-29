@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Chỉ lưu băm SHA-256 của refresh token, không lưu token gốc. */
 @Entity
 @Table(name = "refresh_tokens")
 public class RefreshToken {

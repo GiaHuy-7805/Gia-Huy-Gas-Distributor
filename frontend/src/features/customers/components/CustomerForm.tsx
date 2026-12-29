@@ -40,7 +40,6 @@ import { AgreedPriceFields } from './AgreedPriceFields'
 
 export interface CustomerFormSubmission {
   profile: CustomerInput
-  /** Chỉ có khi tạo mới. */
   shell: ShellDeclaration | null
   agreedPrices: AgreedPriceInput[]
 }

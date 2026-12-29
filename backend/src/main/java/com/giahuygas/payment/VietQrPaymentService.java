@@ -21,10 +21,6 @@ import java.util.regex.Pattern;
 @Service
 public class VietQrPaymentService {
 
-    /**
-     * Hỗ trợ cả định dạng chuẩn `DH-261229-001` lẫn khi MB Bank / Napas 247 tự bỏ dấu gạch ngang
-     * thành `DH261229001` hoặc `DH 261229 001`.
-     */
     private static final Pattern ORDER_CODE_PATTERN =
             Pattern.compile("DH[-\\s]?(\\d{6})[-\\s]?(\\d{3,4})", Pattern.CASE_INSENSITIVE);
 
@@ -81,7 +77,6 @@ public class VietQrPaymentService {
         return getSettings();
     }
 
-    /** Trả về dữ liệu mã VietQR động đã gán sẵn số tiền cần thanh toán & mã đơn hàng. */
     public OrderVietQrDto getOrderQr(UUID orderId) {
         List<OrderRow> orders = jdbc.query("""
                 SELECT o.id, o.code, o.order_status, o.payment_status, o.total_amount, c.name AS customer_name,
@@ -133,11 +128,6 @@ public class VietQrPaymentService {
                 txs.isEmpty() ? null : txs.get(0));
     }
 
-    /**
-     * Webhook thật tương thích SePay / Casso (MB Bank).
-     * Xác thực API Key, lọc đúng tiền vào ("in"), đối chiếu mã đơn (kể cả khi ngân hàng bỏ dấu "-")
-     * và số tiền, tự động xác nhận đơn + bắn thông báo realtime.
-     */
     @Transactional
     public WebhookResultDto handleExternalWebhook(String apiKeyHeader, VietQrWebhookPayload payload) {
         String dbKey = jdbc.queryForObject("SELECT webhook_api_key FROM vietqr_settings WHERE id = 1", String.class);
@@ -148,7 +138,6 @@ public class VietQrPaymentService {
                 throw new BusinessException(HttpStatus.UNAUTHORIZED, "INVALID_WEBHOOK_KEY", "API Key webhook không hợp lệ");
             }
         }
-        // SePay gửi cả tiền vào ("in") và tiền ra ("out") — tuyệt đối bỏ qua giao dịch tiền ra
         if (payload.transferType() != null && "out".equalsIgnoreCase(payload.transferType().trim())) {
             return new WebhookResultDto("IGNORED_OUTGOING", null, payload.transferAmount(), payload.referenceCode(),
                     "Bỏ qua giao dịch tiền ra (transferType=out).");
@@ -164,7 +153,6 @@ public class VietQrPaymentService {
         return processTransfer(null, explicitCode, content, amount, ref, false, systemActor);
     }
 
-    /** Giả lập khách đã chuyển khoản thành công (Demo) — chạy qua đúng luồng tự động xác nhận của hệ thống. */
     @Transactional
     public WebhookResultDto simulatePayment(UUID orderId, Long customAmount, UUID actorId) {
         OrderVietQrDto qr = getOrderQr(orderId);
@@ -178,7 +166,6 @@ public class VietQrPaymentService {
 
     private WebhookResultDto processTransfer(UUID directOrderId, String explicitOrderCode, String content,
                                              long transferAmount, String referenceCode, boolean isDemo, UUID actorId) {
-        // 1. Idempotency: nếu mã giao dịch ngân hàng đã xử lý thì trả về kết quả cũ, không cộng tiền 2 lần
         List<String> existing = jdbc.queryForList(
                 "SELECT status FROM vietqr_transactions WHERE reference_code = ?", String.class, referenceCode);
         if (!existing.isEmpty()) {
@@ -186,7 +173,6 @@ public class VietQrPaymentService {
                     "Giao dịch " + referenceCode + " đã được ghi nhận trước đó.");
         }
 
-        // 2. Tìm đơn hàng theo orderId hoặc trích xuất mã DH-xxxxxx-xxx (hoặc DHxxxxxxxxx) từ nội dung chuyển khoản
         UUID orderId = directOrderId;
         String extractedCode = normalizeOrderCode(explicitOrderCode);
         if (orderId == null) {
@@ -228,7 +214,6 @@ public class VietQrPaymentService {
                     "Đơn " + order.code() + " đã hoàn thành và thanh toán đủ trước đó.");
         }
 
-        // 3. Nếu chuyển thiếu tiền: ghi nhận cảnh báo đỏ, KHÔNG tự hoàn thành sai
         if (transferAmount < expectedAmount) {
             recordTransaction(order.id(), order.code(), referenceCode, transferAmount, expectedAmount, content, cfg, "UNDERPAID", isDemo);
             String msg = "Chuyển khoản VietQR cho đơn " + order.code() + " (" + order.customerName()
@@ -238,7 +223,6 @@ public class VietQrPaymentService {
             return new WebhookResultDto("UNDERPAID", order.code(), transferAmount, referenceCode, msg);
         }
 
-        // 4. Đủ tiền: tự động xác nhận đơn nếu đang ở trạng thái DRAFT
         if ("DRAFT".equals(order.orderStatus()) && cfg.autoConfirmEnabled()) {
             long payApplied = order.totalAmount();
             OrderService.ConfirmOrderRequest confirmReq = new OrderService.ConfirmOrderRequest(
@@ -252,13 +236,11 @@ public class VietQrPaymentService {
                     "Tự động xác nhận qua chuyển khoản VietQR (" + referenceCode + ")"
             );
             orderService.confirmOrder(order.id(), confirmReq, actorId);
-            // Đánh dấu phương thức thanh toán là VIETQR thay vì CASH
             jdbc.update("""
                     UPDATE payments SET method = 'VIETQR'
                     WHERE id = (SELECT id FROM payments WHERE order_id = ? ORDER BY received_at DESC LIMIT 1)
                     """, order.id());
         } else if ("COMPLETED".equals(order.orderStatus()) && expectedAmount > 0) {
-            // Đơn đã hoàn thành trước đó nhưng còn nợ: ghi nhận thanh toán VIETQR trực tiếp
             UUID customerId = jdbc.queryForObject("SELECT customer_id FROM orders WHERE id = ?", UUID.class, order.id());
             long applied = Math.min(transferAmount, expectedAmount);
             jdbc.update("INSERT INTO payments (order_id, customer_id, amount, method, received_by) VALUES (?, ?, ?, 'VIETQR', ?)",

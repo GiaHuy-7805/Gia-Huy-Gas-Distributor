@@ -9,11 +9,6 @@ import { buildReceivables, type DerivedReceivable } from '../services/receivable
 import type { AmountCount, ReceivableDetail, ReceivableStatus, ReceivableSummary } from '../types'
 import { MOCK_PAYMENT_METHODS } from './debtMockData'
 
-/**
- * Mock đóng vai backend. KHÔNG có kho công nợ riêng: mỗi lần gọi, danh sách khoản nợ được dẫn xuất lại từ đơn hàng trong kho
- * chuẩn `getOrderStore()`, nên Công nợ, Khách hàng, Đơn hàng luôn cùng một số. Thu nợ ghi vào đơn qua `recordDebtPayment`.
- * Dữ liệu nằm trong bộ nhớ của tab: tải lại trang là về dữ liệu mẫu ban đầu.
- */
 const LATENCY_MS = 250
 
 const delay = <T>(compute: () => T): Promise<T> =>
@@ -46,7 +41,7 @@ function toSummary(item: ReceivableDetail): ReceivableSummary {
 
 function toDetail(item: DerivedReceivable): ReceivableDetail {
   const { allocationOrderIds, ...detail } = item
-  void allocationOrderIds // chỉ dùng nội bộ để phân bổ khoản thu; không lộ ra kiểu API
+  void allocationOrderIds
   return clone(detail)
 }
 
@@ -63,7 +58,6 @@ function find(id: string): DerivedReceivable {
   return found
 }
 
-/** Ngày thu `yyyy-MM-dd` → thời điểm ISO. Hôm nay lấy giờ hiện tại; ngày khác lấy giữa trưa giờ Việt Nam. */
 function toPaidAtIso(date: string): string {
   return date === todayIsoDate() ? new Date().toISOString() : new Date(`${date}T12:00:00+07:00`).toISOString()
 }
@@ -73,7 +67,6 @@ export const mockDebtService: DebtService = {
     return delay(() => {
       const items = receivables().filter((item) => query.group === 'ALL' || item.group === query.group)
       const open = items.filter((item) => item.remaining > 0)
-      // "Đã thu trong kỳ" chỉ tính các lần THU NỢ; tiền người giao mang về lúc xác nhận đơn là doanh thu bán hàng, không phải thu nợ.
       const payments = items.flatMap((item) => item.payments).filter((payment) => payment.isDebtCollection && payment.paidAt >= query.collectedFrom && payment.paidAt <= query.collectedTo)
       return {
         totalOutstanding: sum(open, (item) => item.remaining),
@@ -106,18 +99,12 @@ export const mockDebtService: DebtService = {
     return delay(() => toDetail(find(receivableId)))
   },
 
-  /**
-   * Thu nợ. Khoản của khách QUAN gắn một đơn; khoản theo kỳ của khách LE được PHÂN BỔ vào các đơn của kỳ theo thứ tự đơn tạo
-   * sớm nhất trước (đề xuất, chưa được chủ cửa hàng chốt). Mỗi đơn nhận một lần thu qua `recordDebtPayment` với cùng khóa chống trùng,
-   * nên thử lại / bấm đúp không ghi trùng. `actorId` chỉ phục vụ mock; backend thật lấy người thu từ token.
-   */
   recordPayment(receivableId, input, actorId) {
     return delay(() => {
       const item = find(receivableId)
       const store = getOrderStore()
       const members = item.allocationOrderIds.flatMap((id) => store.orders.find((order) => order.id === id) ?? [])
 
-      // Thử lại với cùng khóa: trả lại kết quả đã ghi, không ghi thêm.
       if (input.idempotencyKey.trim() !== '') {
         const replayed = members.flatMap((order) => order.payments.filter((payment) => payment.id === debtPaymentId(order.id, input.idempotencyKey)))
         if (replayed.length > 0) {

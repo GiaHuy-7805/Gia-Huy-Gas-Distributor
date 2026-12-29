@@ -32,18 +32,12 @@ const subscribe = (listener: () => void) => {
 }
 
 export interface CurrentViewerState {
-  /** Người dùng thật hoặc danh tính xem trước; `null` nếu chưa đăng nhập và không ở chế độ xem trước. */
   user: AuthUser | null
   viewer: ViewerIdentity | null
-  /** `true` khi đang dùng danh tính xem trước của mock (không phải đăng nhập thật). */
   isPreview: boolean
   previewKey: string
 }
 
-/**
- * Nguồn danh tính dùng chung cho các module. Có phiên đăng nhập thì dùng phiên thật. Chưa có (B1 chưa làm)
- * thì chỉ khi `VITE_USE_MOCK=true` và guard tắt mới cho chọn vai trò xem trước; ngoài ra là chưa đăng nhập.
- */
 export function useCurrentViewer(): CurrentViewerState {
   const { user: authUser } = useAuth()
   const previewKey = useSyncExternalStore(subscribe, readKey, () => DEFAULT_PREVIEW_VIEWER_KEY)

@@ -3,12 +3,9 @@ import { formatVnd, toVietnamDateKey } from '../../../shared/utils/format'
 import { getOrderStore } from '../mocks/orderStore'
 import type { Customer, OrderDetail } from '../types'
 
-/** Hạn nợ mặc định cho chế độ TUNG_DON (gợi ý sẵn, quản lý sửa được). */
 export const DEFAULT_DEBT_DAYS = 30
-/** Hạn mức nợ chung mặc định (VND). */
 export const DEFAULT_GLOBAL_DEBT_LIMIT = 1_000_000
 
-/** Trả ngày cuối tháng dương lịch (`yyyy-MM-dd`) của ngày đầu vào. */
 export function endOfMonthKey(dateKey: string): string {
   const [y, m] = dateKey.split('-').map(Number)
   if (!y || !m) return dateKey
@@ -18,9 +15,7 @@ export function endOfMonthKey(dateKey: string): string {
 
 export interface DebtTerms {
   mode: 'PER_ORDER' | 'MONTHLY_CYCLE'
-  /** `yyyy-MM-dd` giờ Việt Nam. */
   suggestedDueDate: string
-  /** `true` với chế độ THEO_KY: hạn tự động là ngày cuối tháng, không chọn ngày. */
   locked: boolean
 }
 
@@ -32,12 +27,6 @@ export function resolveDebtTerms(customer: Customer | null, _order: OrderDetail,
   return { mode: 'PER_ORDER', suggestedDueDate: addDaysIso(today, DEFAULT_DEBT_DAYS), locked: false }
 }
 
-/**
- * Cảnh báo công nợ (chỉ cảnh báo, không chặn xác nhận — trừ VANG_LAI bị chặn riêng):
- * 1. Vượt hạn mức nợ chung (mặc định 1.000.000đ).
- * 2. Vượt ngưỡng số đơn nợ đồng thời (`concurrentDebtThreshold`, bắt đầu 1).
- * 3. Khách theo kỳ tháng còn dư nợ kỳ tháng trước.
- */
 export function getDebtWarnings(
   customer: Customer | null,
   order: OrderDetail,

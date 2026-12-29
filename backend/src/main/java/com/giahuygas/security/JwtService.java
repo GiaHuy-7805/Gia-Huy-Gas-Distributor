@@ -14,7 +14,6 @@ import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Sinh và kiểm tra access token (JWT, ký HS256). Token chỉ chứa id người dùng; quyền luôn đọc lại từ CSDL. */
 @Service
 public class JwtService {
 
@@ -42,7 +41,6 @@ public class JwtService {
                 .compact();
     }
 
-    /** Trả về id người dùng nếu token hợp lệ (đúng chữ ký, đúng issuer, chưa hết hạn); ngược lại rỗng. */
     public Optional<UUID> parseUserId(String token) {
         try {
             Claims claims = Jwts.parser()

@@ -50,7 +50,6 @@ interface ToastMessage {
 
 type FormTarget = { staff: StaffUser | null } | null
 
-/** WF-04a · UC-02, UC-26, BR-26 — Người dùng và hồ sơ nhân viên. */
 export function UsersPage() {
   const { user: authUser } = useAuth()
   const viewer = useStaffViewer()
@@ -101,7 +100,6 @@ export function UsersPage() {
   const total = data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  // Sau khi xóa dòng cuối của trang cuối (ví dụ lọc lại), lùi về trang còn dữ liệu.
   useEffect(() => {
     if (status === 'ready' && page > pageCount) setPage(pageCount)
   }, [status, page, pageCount])

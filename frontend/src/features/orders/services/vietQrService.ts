@@ -74,7 +74,6 @@ export const VIETQR_TEMPLATE_OPTIONS: readonly { value: string; label: string }[
   { value: 'qr_only', label: 'Chỉ mã QR (tiết kiệm diện tích in K80)' },
 ]
 
-/** Cấu hình VietQR mặc định của Đại lý Gas Gia Huy (MB Bank — NGUYEN DANG GIA HUY). */
 export const DEFAULT_VIETQR_ACCOUNT: VietQrSettings = {
   bankCode: 'MB',
   bankName: 'MB Bank (Ngân hàng Quân Đội)',
@@ -90,7 +89,6 @@ export function getCachedVietQrSettings(): VietQrSettings {
   return cachedSettings
 }
 
-/** Sinh URL ảnh VietQR động đã điền sẵn số tiền & nội dung mã đơn hàng. */
 export function buildDynamicVietQrUrl(
   amount: number,
   orderCode: string,

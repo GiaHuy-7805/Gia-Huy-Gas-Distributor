@@ -29,8 +29,6 @@ public class SettingService {
         this.auditService = auditService;
     }
 
-    /* -------------------------------- Store profile -------------------------------- */
-
     @Transactional(readOnly = true)
     public StoreProfileDto getStoreProfile() {
         return jdbc.queryForObject("""
@@ -65,8 +63,6 @@ public class SettingService {
         auditService.record(actorId, "STORE_PROFILE_UPDATE", "store_profile", "1", before, after);
         return after;
     }
-
-    /* -------------------------------- Shell pricing & system params -------------------------------- */
 
     @Transactional(readOnly = true)
     public ShellPricingDto getShellPricing() {
@@ -138,8 +134,6 @@ public class SettingService {
         updateShellCell(45, "BUYBACK_OTHER_BRAND", req.buyback().KHAC_HANG().LON(), actorId);
         return getShellPricing();
     }
-
-    /* -------------------------------- Delivery persons -------------------------------- */
 
     @Transactional(readOnly = true)
     public List<DeliveryPersonDto> listDeliveryPersons(boolean activeOnly) {

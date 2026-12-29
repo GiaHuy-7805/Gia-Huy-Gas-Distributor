@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { getErrorMessage } from '../api/errors'
 import { Button } from '../ui'
 
-/** Trạng thái rỗng: không có dữ liệu hoặc bộ lọc không khớp. */
 export function EmptyState({ icon: Icon = Inbox, title, description, action }: { icon?: LucideIcon; title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
@@ -17,7 +16,6 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action }: {
   )
 }
 
-/** Trạng thái lỗi: hiện đúng thông báo từ ApiError (kể cả NOT_IMPLEMENTED khi `VITE_USE_MOCK=false`). */
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 px-4 py-12 text-center">

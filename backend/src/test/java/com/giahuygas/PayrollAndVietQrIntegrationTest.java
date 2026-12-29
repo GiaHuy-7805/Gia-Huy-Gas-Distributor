@@ -28,11 +28,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Kiểm thử tích hợp toàn luồng Bảng lương / Chấm công / Nghỉ phép không trùng lịch (V8–V9),
- * Thanh toán VietQR động + Webhook tự động xác nhận (V8) và Gạo bán lẻ theo kg (V11)
- * trên PostgreSQL 16 thật (Testcontainers).
- */
 class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
 
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -66,7 +61,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
         LocalDate today = LocalDate.now(VN_ZONE);
         String month = YearMonth.from(today).toString();
 
-        // 1. Phân quyền bảng lương: MANAGER bị chặn 403 với các thao tác của ADMIN
         mockMvc.perform(post("/api/v1/payroll/initialize?month=" + month)
                         .header("Authorization", "Bearer " + managerToken))
                 .andExpect(status().isForbidden());
@@ -81,11 +75,9 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                         ))))
                 .andExpect(status().isForbidden());
 
-        // ADMIN tạo bảng lương tháng thành công
         JsonNode initRes = postData(adminToken, "/api/v1/payroll/initialize?month=" + month, Map.of());
         assertTrue(initRes.get("created").asInt() >= 2);
 
-        // 2. Nghỉ phép có lương 3 ngày/tháng & khóa trùng lịch giữa 2 nhân viên
         String d1 = today.withDayOfMonth(1).toString();
         String d2 = today.withDayOfMonth(2).toString();
         String d3 = today.withDayOfMonth(3).toString();
@@ -95,7 +87,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                 "deliveryPersonId", staffAId, "workDate", d1, "status", "PAID_LEAVE", "note", "Việc gia đình"
         ));
 
-        // Nhân viên B đăng ký trùng ngày d1 -> bị chặn 409 Conflict
         mockMvc.perform(post("/api/v1/payroll/attendance")
                         .header("Authorization", "Bearer " + managerToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -104,7 +95,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                         ))))
                 .andExpect(status().isConflict());
 
-        // Nhân viên A đăng ký ngày 2, ngày 3 hợp lệ; sang ngày 4 vượt quá 3 ngày/tháng -> bị chặn 400
         postData(managerToken, "/api/v1/payroll/attendance", Map.of(
                 "deliveryPersonId", staffAId, "workDate", d2, "status", "PAID_LEAVE"
         ));
@@ -119,7 +109,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                         ))))
                 .andExpect(status().isConflict());
 
-        // Đăng ký nghỉ phép hôm nay cho NV B -> endpoint today-leaves trả về ngay để hiện trên Dashboard
         String todayStr = today.toString();
         if (!todayStr.equals(d1) && !todayStr.equals(d2) && !todayStr.equals(d3)) {
             postData(managerToken, "/api/v1/payroll/attendance", Map.of(
@@ -130,7 +119,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
             assertEquals("Trần Văn Bình", todayLeaves.get(0).get("fullName").asText());
         }
 
-        // 3. Ứng lương bị chặn 409 khi chưa đủ 7 ngày công -> chấm đủ 7 công bằng batch rồi ứng hợp lệ
         mockMvc.perform(post("/api/v1/payroll/advances")
                         .header("Authorization", "Bearer " + managerToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -140,7 +128,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                         ))))
                 .andExpect(status().isConflict());
 
-        // Chấm thêm 4 ngày đủ công (cộng 3 ngày phép có lương = 7 công) kèm 2h tăng ca
         postData(managerToken, "/api/v1/payroll/attendance/batch", Map.of(
                 "entries", List.of(
                         Map.of("deliveryPersonId", staffAId, "workDate", today.withDayOfMonth(5).toString(), "status", "FULL", "overtimeHours", 2.0),
@@ -150,7 +137,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                 )
         ));
 
-        // Sau 7 ngày công: ứng 1.000.000đ hợp lệ; ứng quá 75% (5.000.000đ) bị chặn 400
         JsonNode adv = postData(managerToken, "/api/v1/payroll/advances", Map.of(
                 "deliveryPersonId", staffAId, "payrollMonth", month,
                 "advanceDate", todayStr, "amount", 1000000, "note", "Ứng đợt 1"
@@ -166,7 +152,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                         ))))
                 .andExpect(status().isConflict());
 
-        // 4. MANAGER đề xuất thưởng -> PENDING -> ADMIN duyệt -> APPROVED và cộng vào tổng thưởng
         JsonNode proposal = postData(managerToken, "/api/v1/payroll/adjustments", Map.of(
                 "deliveryPersonId", staffAId, "payrollMonth", month,
                 "kind", "BONUS", "amount", 250000, "reason", "Giao gấp cuối tuần"
@@ -174,14 +159,12 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
         assertEquals("PENDING", proposal.get("status").asText());
         String proposalId = proposal.get("id").asText();
 
-        // MANAGER không được tự duyệt đề xuất
         mockMvc.perform(post("/api/v1/payroll/adjustments/" + proposalId + "/review")
                         .header("Authorization", "Bearer " + managerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"approve\":true}"))
                 .andExpect(status().isForbidden());
 
-        // ADMIN duyệt đề xuất + duyệt toàn bộ bảng lương tháng
         postData(adminToken, "/api/v1/payroll/adjustments/" + proposalId + "/review", Map.of("approve", true));
         postData(adminToken, "/api/v1/payroll/approve-all?month=" + month, Map.of());
 
@@ -205,7 +188,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
     void retailRicePerKgAndVietQrAutoConfirmWebhookWorkEndToEnd() throws Exception {
         String today = LocalDate.now(VN_ZONE).toString();
 
-        // Lấy loại hàng GAO từ seed (đã nâng min_stock_default = 50 kg ở V11)
         JsonNode cats = getData(adminToken, "/api/v1/categories?page=1&pageSize=20");
         String gaoCatId = null;
         for (JsonNode c : cats.get("items")) {
@@ -217,7 +199,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                 "code", "IT-NANGHOA", "name", "Gạo Nàng Hoa IT", "description", "Gạo", "status", "ACTIVE"
         )).get("id").asText();
 
-        // Tạo sản phẩm Gạo đơn vị kg, đơn giá 21.200đ/kg và nhập 100 kg (= 4 bao 25kg)
         String riceProductId = postData(adminToken, "/api/v1/products", Map.of(
                 "code", "IT-GAO-NH",
                 "name", "Gạo Nàng Hoa",
@@ -239,7 +220,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                 "name", "Chị Hoa Mua Gạo", "phone", "0905777888", "address", "18 Cầu Bè", "group", "LE", "allowDebt", true
         )).get("summary").get("id").asText();
 
-        // Lập đơn sớt lẻ 10 kg gạo -> 10 * 21.200đ = 212.000đ
         JsonNode order = postData(managerToken, "/api/v1/orders", Map.of(
                 "customerId", customerId,
                 "deliveryMode", "PICKUP",
@@ -251,14 +231,12 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
         assertEquals(212000L, order.get("summary").get("totalAmount").asLong());
         assertEquals("DRAFT", order.get("summary").get("status").asText());
 
-        // Sinh mã VietQR động cho đơn hàng -> kiểm tra đúng STK MB Bank & số tiền 212.000đ
         JsonNode qr = getData(managerToken, "/api/v1/payments/vietqr/orders/" + orderId);
         assertEquals("MB", qr.get("bankCode").asText());
         assertEquals("070820057979", qr.get("accountNumber").asText());
         assertEquals(212000L, qr.get("amountToPay").asLong());
         assertTrue(qr.get("qrImageUrl").asText().contains("amount=212000"));
 
-        // Gọi webhook với API Key sai -> bị chặn 401 Unauthorized
         mockMvc.perform(post("/api/v1/payments/vietqr/webhook")
                         .header("X-Api-Key", "WRONG-KEY")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -270,8 +248,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                         ))))
                 .andExpect(status().isUnauthorized());
 
-        // Gọi webhook thật kiểu SePay/MB Bank:
-        // 1) Giao dịch tiền ra (transferType="out") phải bị bỏ qua (IGNORED_OUTGOING), không xác nhận đơn
         String validApiKey = jdbc.queryForObject("SELECT webhook_api_key FROM vietqr_settings WHERE id = 1", String.class);
         String strippedOrderCode = orderCode.replace("-", "");
         MvcResult outgoingRes = mockMvc.perform(post("/api/v1/payments/vietqr/webhook")
@@ -290,8 +266,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                 .andReturn();
         assertEquals("IGNORED_OUTGOING", objectMapper.readTree(outgoingRes.getResponse().getContentAsString()).get("data").get("status").asText());
 
-        // 2) Giao dịch tiền vào (transferType="in") khi MB Bank tự bỏ dấu "-" trong mã đơn (GH DH261229001)
-        //    vẫn phải khớp đúng đơn hàng, tự động xác nhận hoàn thành & trừ 10 kg tồn kho
         MvcResult webhookRes = mockMvc.perform(post("/api/v1/payments/vietqr/webhook")
                         .header("Authorization", "Apikey " + validApiKey)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -309,7 +283,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
         JsonNode webhookData = objectMapper.readTree(webhookRes.getResponse().getContentAsString()).get("data");
         assertEquals("CONFIRMED", webhookData.get("status").asText());
 
-        // Đơn tự chuyển COMPLETED + PAID, tồn kho gạo còn đúng 90 kg (100 - 10)
         JsonNode updatedOrder = getData(managerToken, "/api/v1/orders/" + orderId);
         assertEquals("COMPLETED", updatedOrder.get("summary").get("status").asText());
         assertEquals("PAID", updatedOrder.get("summary").get("paymentStatus").asText());
@@ -320,7 +293,6 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                 Long.class, java.util.UUID.fromString(riceProductId));
         assertEquals(90L, remainingRiceKg);
 
-        // Idempotency: gửi lại cùng referenceCode không gây lỗi và không cộng trùng
         MvcResult duplicateRes = mockMvc.perform(post("/api/v1/payments/vietqr/webhook")
                         .header("X-Api-Key", validApiKey)
                         .contentType(MediaType.APPLICATION_JSON)

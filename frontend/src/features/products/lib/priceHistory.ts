@@ -1,6 +1,5 @@
 import type { PriceEntry, PriceEntryState } from '../types'
 
-/** Mức giá đang áp dụng hôm nay: mức có ngày bắt đầu lớn nhất mà vẫn ≤ hôm nay (BR-25). */
 export function getCurrentPrice(history: readonly PriceEntry[], todayKey: string): PriceEntry | null {
   let current: PriceEntry | null = null
   for (const entry of history) {
@@ -9,7 +8,6 @@ export function getCurrentPrice(history: readonly PriceEntry[], todayKey: string
   return current
 }
 
-/** Mức giá đã lên lịch gần nhất trong tương lai. */
 export function getNextPrice(history: readonly PriceEntry[], todayKey: string): PriceEntry | null {
   let next: PriceEntry | null = null
   for (const entry of history) {
@@ -22,7 +20,6 @@ export interface PriceEntryView extends PriceEntry {
   state: PriceEntryState
 }
 
-/** Lịch sử giá mới nhất trước, mỗi mức gắn trạng thái: đang áp dụng, đã lên lịch, đã hết hiệu lực. */
 export function describePriceHistory(history: readonly PriceEntry[], todayKey: string): PriceEntryView[] {
   const current = getCurrentPrice(history, todayKey)
   return [...history]
@@ -40,11 +37,6 @@ export interface PriceValidationErrors {
   validFrom?: string
 }
 
-/**
- * Kiểm tra mức giá mới (BR-25): đặt giá kèm ngày bắt đầu, giá cũ giữ nguyên trong lịch sử.
- * Không cho đặt ngày trong quá khứ (sẽ làm sai lệch lịch sử) và không trùng ngày bắt đầu đã có
- * (sẽ phải ghi đè một mức đã tồn tại).
- */
 export function validateNewPrice(
   input: { price: number; validFrom: string },
   history: readonly PriceEntry[],

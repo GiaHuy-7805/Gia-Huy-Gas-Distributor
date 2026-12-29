@@ -195,8 +195,6 @@ public class StoveService {
                 today, today, categoryCode);
     }
 
-    /* -------------------------------- DTOs -------------------------------- */
-
     private record RawProduct(
             UUID id, String code, String name, UUID brandId, String brandName, String unit,
             Long currentPrice, long stockFull, long effectiveMinStock, String status, String description, String imageUrl

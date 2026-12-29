@@ -4,7 +4,6 @@ import { getErrorMessage } from '../api/errors'
 import { Button } from '../ui'
 import { InlineNotice } from './InlineNotice'
 
-/** Khối chờ tải dữ liệu, có nhãn cho trình đọc màn hình. */
 export function LoadingBlock({ label = 'Đang tải dữ liệu…' }: { label?: string }) {
   return (
     <div role="status" aria-live="polite" className="space-y-3">
@@ -19,7 +18,6 @@ export function LoadingBlock({ label = 'Đang tải dữ liệu…' }: { label?:
   )
 }
 
-/** Lỗi tải dữ liệu kèm nút thử lại. Với `NOT_IMPLEMENTED` thông báo nói rõ chức năng chưa được hỗ trợ. */
 export function LoadErrorNotice({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <InlineNotice

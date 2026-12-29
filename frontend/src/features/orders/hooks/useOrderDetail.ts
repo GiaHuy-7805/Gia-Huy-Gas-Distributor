@@ -38,7 +38,6 @@ export function useOrderDetail(orderId: string | undefined, viewer: OrderViewer 
   }, [orderId, viewerKey, reloadToken])
 
   const reload = useCallback(() => setReloadToken((token) => token + 1), [])
-  /** Dùng sau khi hoàn thành/hủy: backend trả đơn đã cập nhật. */
   const replaceOrder = useCallback((order: OrderDetail) => setState({ phase: 'ready', order }), [])
   return { state, reload, replaceOrder }
 }

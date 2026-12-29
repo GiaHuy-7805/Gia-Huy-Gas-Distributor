@@ -5,11 +5,6 @@ import { authMockAdapter } from '../mocks/authMock'
 import { toSupportedUser } from '../permissions'
 import { AUTH_ERROR_CODES, type AuthUser, type ChangePasswordRequest, type LoginRequest, type TokenResponse } from '../types'
 
-/**
- * Ranh giới dữ liệu cho Auth. Endpoint backend (đã đối chiếu source):
- * POST /api/v1/auth/login, POST /api/v1/auth/refresh, POST /api/v1/auth/logout (cần Bearer + body {refreshToken}),
- * GET /api/v1/auth/me, POST /api/v1/auth/change-password.
- */
 export interface AuthService {
   login(request: LoginRequest): Promise<TokenResponse>
   refresh(refreshToken: string): Promise<TokenResponse>
@@ -21,7 +16,6 @@ export interface AuthService {
 const liveAuthService: AuthService = {
   login: (request) => apiRequest('/api/v1/auth/login', { method: 'POST', body: request, auth: false }),
   refresh: (refreshToken) => apiRequest('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken }, auth: false }),
-  // Không tự làm mới ở đây: body chứa refresh token cũ, gọi lại sau khi xoay vòng sẽ sót token mới.
   logout: (refreshToken) =>
     apiRequest('/api/v1/auth/logout', { method: 'POST', body: { refreshToken }, retryOnUnauthenticated: false }),
   me: () => apiRequest('/api/v1/auth/me'),
@@ -47,10 +41,6 @@ const baseAuthService = selectAdapter<AuthService>({
   live: liveAuthService,
 })
 
-/**
- * Chỉ ADMIN/MANAGER được có phiên. Phiên hoặc tài khoản chỉ còn vai trò cũ (STAFF/SHIPPER) bị từ chối bằng 403
- * `ROLE_NOT_SUPPORTED` — `refreshSession` coi đó là phiên mất và xóa token, buộc đăng nhập lại; không nâng quyền.
- */
 export const authService: AuthService = {
   login: async (request) => withSupportedUser(await baseAuthService.login(request)),
   refresh: async (refreshToken) => withSupportedUser(await baseAuthService.refresh(refreshToken)),

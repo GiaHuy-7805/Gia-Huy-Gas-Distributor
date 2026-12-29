@@ -35,7 +35,6 @@ function setup(user = makeUser({ permissions: ['NOTIFICATION_READ'] })) {
   )
 }
 
-/** Số thông báo mong đợi, tính độc lập từ nguồn: nhắc nợ 3 mốc (quá hạn, hôm nay, sắp đến hạn) + tồn thấp của trang Kho. */
 async function expectedCount(): Promise<number> {
   const today = todayIsoDate()
   const reminderDays = getOrderStore().config.debtReminderDays ?? 3
@@ -52,7 +51,6 @@ async function expectedCount(): Promise<number> {
   return reminders.overdue.length + reminders.dueToday.length + upcoming + lowStock
 }
 
-/** Đơn của khách quán thiếu tiền, được TẠO từ `daysAgo` ngày trước (hạn nợ tính từ ngày tạo đơn; đặt lại ngày trực tiếp ở kho chuẩn). */
 async function overdueOrder(daysAgo: number) {
   const store = getOrderStore()
   const draft = createDraftOrder(store, { customerId: 'c-quan-sau', lines: [{ productId: 'p-gas12-hp', quantity: 2 }] })
@@ -78,7 +76,7 @@ describe('thông báo', () => {
   })
 
   it('tải, đếm chưa đọc, đánh dấu đã đọc từng thông báo và tất cả, không có ghi chú demo', async () => {
-    await overdueOrder(30) // dữ liệu mẫu chỉ có ít thông báo; thêm một khoản nợ quá hạn để có nhiều hơn một
+    await overdueOrder(30)
     const total = await expectedCount()
     expect(total).toBeGreaterThan(1)
     setup()
@@ -125,7 +123,7 @@ describe('thông báo', () => {
 describe('thông báo dẫn xuất từ cùng nguồn dữ liệu', () => {
   it('đơn nợ quá hạn sinh đúng một thông báo nợ quá hạn; thu đủ thì thông báo biến mất; chạy lại không trùng', async () => {
     const before = await notificationMockAdapter.list()
-    const order = await overdueOrder(30) // hạn 15 ngày của khách => quá hạn 15 ngày
+    const order = await overdueOrder(30)
     const first = await notificationMockAdapter.list()
     const second = await notificationMockAdapter.list()
     expect(second.map((item) => item.id)).toEqual(first.map((item) => item.id))

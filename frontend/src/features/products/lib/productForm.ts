@@ -35,9 +35,7 @@ export function productToFormValues(product: ProductDetail, todayKey: string): P
 
 export interface FormRules {
   mode: 'create' | 'edit'
-  /** Người dùng được đặt mức tồn tối thiểu (ADMIN theo BR-22). */
   canEditMinStock: boolean
-  /** Người dùng được đặt giá (ADMIN theo ma trận phân quyền). Chỉ có nghĩa khi tạo mới. */
   canSetPrice: boolean
   todayKey: string
 }
@@ -45,10 +43,6 @@ export interface FormRules {
 const CODE_PATTERN = /^[A-Za-z0-9._-]+$/
 const MAX_MIN_STOCK = 1_000_000
 
-/**
- * Kiểm tra phía giao diện để báo lỗi sớm dưới từng ô; backend vẫn kiểm tra lại và kiểm tra mã trùng.
- * Quy tắc định dạng mã (chữ, số, `.`, `_`, `-`) là ràng buộc giao diện, chưa có trong Business rules.
- */
 export function validateProductForm(values: ProductFormValues, rules: FormRules): ProductFieldErrors {
   const errors: ProductFieldErrors = {}
   const code = values.code.trim()
@@ -95,7 +89,6 @@ export function formToUpdateInput(values: ProductFormValues, rules: Pick<FormRul
     unit: values.unit.trim(),
     hasContainer: values.hasContainer,
     status: values.status,
-    // Người không có quyền không gửi trường này: backend giữ nguyên giá trị hiện có.
     ...(rules.canEditMinStock ? { minStock: values.minStock.trim() === '' ? null : Number(values.minStock) } : {}),
   }
 }

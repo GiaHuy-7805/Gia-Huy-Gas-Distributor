@@ -30,7 +30,6 @@ function csvRows(report: DebtReport) {
   ]
 }
 
-/** Công nợ tại thời điểm hiện tại, tách LE/QUAN. Phân loại hạn theo hôm nay (giờ Việt Nam). */
 export function DebtTab({ group }: { group: CustomerGroup | 'ALL' }) {
   const gradId = useId().replace(/:/g, '')
   const load = useCallback(() => reportService.debt(group), [group])

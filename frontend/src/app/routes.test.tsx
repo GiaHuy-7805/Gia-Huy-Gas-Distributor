@@ -7,7 +7,6 @@ import { AppProviders } from './providers'
 import { router } from './router'
 
 beforeAll(() => {
-  // jsdom thiếu các API này.
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   window.scrollTo = () => {}
@@ -16,13 +15,11 @@ beforeAll(() => {
 const BROKEN = /Đã xảy ra sự cố|Unexpected Application Error|Trang giữ chỗ|Bạn không có quyền|Không tìm thấy trang|Không tải được|chưa được hỗ trợ/
 
 const PATHS = [
-  // '/dashboard' chưa có giao diện thật (DashboardPage vẫn là trang giữ chỗ).
   '/orders', '/customers', '/customers/new',
   '/products', '/products/new', '/stoves', '/catalog/brands', '/catalog/categories', '/inventory', '/inventory/receive',
   '/inventory/history', '/reports', '/users', '/audit-log', '/settings', '/profile', '/notifications',
 ]
 
-/** Trang chi tiết: đi theo liên kết đầu tiên trên trang danh sách. */
 const DETAILS = [
   ['/orders', /^\/orders\/(?!new)[^/?]+$/],
   ['/customers', /^\/customers\/(?!new)[^/?]+$/],
@@ -31,7 +28,6 @@ const DETAILS = [
 
 describe('mọi route mở được trang thật (ADMIN, mock)', () => {
   async function open(path: string) {
-    // admin mock bị buộc đổi mật khẩu; đổi trước (chỉ một lần) để vào được các trang.
     let tokens = await authService.login({ username: 'admin', password: 'Admin@123' }).catch(() => null)
     if (tokens) {
       sessionStore.setTokens(tokens)
@@ -64,7 +60,6 @@ describe('mọi route mở được trang thật (ADMIN, mock)', () => {
     cleanup()
   }, 20000)
 
-  /** Đường dẫn cũ đã gộp: chuyển về trang mới, vẫn mở được trang thật. */
   it.each([
     ['/orders/new', '/orders'],
     ['/invoices', '/orders'],

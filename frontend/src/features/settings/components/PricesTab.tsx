@@ -10,7 +10,6 @@ import type { ProductPriceRow } from '../types'
 import { PriceHistoryDialog } from './PriceHistoryDialog'
 import { SchedulePriceDialog } from './SchedulePriceDialog'
 
-/** Bảng giá mặc định. Giá thỏa thuận theo khách chỉnh ở trang Khách hàng. */
 export function PricesTab() {
   const { state, reload, setData } = useLoadState(() => settingsService.listProductPrices())
   const [query, setQuery] = useState('')

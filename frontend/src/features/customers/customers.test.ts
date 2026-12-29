@@ -71,13 +71,12 @@ describe('khách hàng đọc từ đơn hàng thật', () => {
     expect(afterConfirm.totalDebt).toBe(before.totalDebt + order.debtAmount)
     expect(afterConfirm.debts.find((item) => item.label === `Đơn ${draft.code}`)).toMatchObject({ amount: order.totalAmount, paid: 100_000, remaining: order.debtAmount })
 
-    // Hạn nợ tính từ ngày tạo đơn (khách quán Bún Bò Cô Ba: 10 ngày), cùng một hạn ở Khách hàng và Công nợ.
     const dueDate = addDaysIso(today, 10)
     expect(afterConfirm.debts.find((item) => item.label === `Đơn ${draft.code}`)?.dueDate).toBe(dueDate)
     const receivable = (await debts()).find((item) => item.label === `Đơn ${draft.code}`)!
     expect(receivable.dueDate).toBe(dueDate)
     await debtService.recordPayment(receivable.id, { amount: 150_000, methodCode: 'TIEN_MAT', paidAt: today, note: '', idempotencyKey: 'c1' }, 'u-manager')
-    await debtService.recordPayment(receivable.id, { amount: 150_000, methodCode: 'TIEN_MAT', paidAt: today, note: '', idempotencyKey: 'c1' }, 'u-manager') // thử lại
+    await debtService.recordPayment(receivable.id, { amount: 150_000, methodCode: 'TIEN_MAT', paidAt: today, note: '', idempotencyKey: 'c1' }, 'u-manager')
     const afterPay = await customerService.get('c-quan-coba')
     expect(afterPay.totalDebt).toBe(before.totalDebt + order.debtAmount - 150_000)
     expect(afterPay.totalDebt).toBe((await customerOf('c-quan-coba')).totalDebt)
@@ -100,7 +99,7 @@ describe('khách hàng đọc từ đơn hàng thật', () => {
   it('vỏ đang mượn = đã mượn trừ đã trả sau mỗi lần xác nhận / thu hồi', async () => {
     const before = (await customerOf('c-quan-coba')).shellBorrowedCount
     const draft = draftFor('c-quan-coba', 'p-gas12-hp', 3)
-    expect((await customerOf('c-quan-coba')).shellBorrowedCount).toBe(before) // nháp chưa xác nhận vỏ
+    expect((await customerOf('c-quan-coba')).shellBorrowedCount).toBe(before)
     await mockOrderService.confirmShell(draft.id, shellInput(draft, 'borrow'), manager)
     expect((await customerOf('c-quan-coba')).shellBorrowedCount).toBe(before + 3)
     await mockOrderService.returnShell(draft.id, 1, manager)
@@ -112,7 +111,6 @@ describe('khách hàng đọc từ đơn hàng thật', () => {
     const fromOrders = getMockOrderSnapshot().filter((order) => order.customer.id === 'c-quan-coba' && order.status !== 'HUY')
       .reduce((sum, order) => sum + (order.shell ? order.shell.borrowedQuantity - (order.shell.returnedQuantity ?? 0) : 0), 0)
     expect(detail.shellBorrowedCount).toBe(fromOrders)
-    // Xác nhận "đã thu"/"thu vỏ mới" không tạo nợ vỏ.
     const other = draftFor('c-quan-coba', 'p-gas12-hp', 1)
     await mockOrderService.confirmShell(other.id, shellInput(other, 'exchange'), manager)
     expect((await customerOf('c-quan-coba')).shellBorrowedCount).toBe(before + 1)

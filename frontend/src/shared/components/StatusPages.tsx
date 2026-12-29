@@ -29,7 +29,6 @@ function StatusScreen({ icon: Icon, code, title, message, children }: StatusScre
   )
 }
 
-/** WF-16 · 404 */
 export function NotFoundPage() {
   return (
     <StatusScreen icon={FileQuestion} code="404" title="Không tìm thấy trang" message="Đường dẫn không tồn tại hoặc đã được di chuyển.">
@@ -38,7 +37,6 @@ export function NotFoundPage() {
   )
 }
 
-/** WF-16 · 403 */
 export function ForbiddenPage() {
   return (
     <StatusScreen icon={ShieldAlert} code="403" title="Bạn không có quyền truy cập" message="Tài khoản của bạn không được phép xem trang này. Liên hệ chủ cửa hàng nếu cần cấp quyền.">
@@ -47,7 +45,6 @@ export function ForbiddenPage() {
   )
 }
 
-/** WF-16 · lỗi hệ thống. Dùng làm `errorElement` của router. */
 export function RouteErrorPage() {
   const error = useRouteError()
   const detail = isRouteErrorResponse(error)
@@ -67,7 +64,6 @@ export function RouteErrorPage() {
   )
 }
 
-/** Hiển thị trong lúc tải chunk trang (lazy loading). */
 export function LoadingScreen({ label = 'Đang tải…' }: { label?: string }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background" role="status" aria-live="polite">

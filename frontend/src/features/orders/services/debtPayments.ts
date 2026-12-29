@@ -4,32 +4,12 @@ import { refreshOrderAmounts } from '../lib/orderAmounts'
 import { getOrderStore } from '../mocks/orderStore'
 import type { OrderDetail, OrderPayment, StaffRef } from '../types'
 
-/**
- * THU NỢ SAU KHI QUẢN LÝ ĐÃ XÁC NHẬN TIỀN (cross-scope đã được Coordinator duyệt cho Task 04A; file mới duy nhất trong `orders/`).
- *
- * Trước đây chỉ có `confirmPayment` (một lần, trên đơn nháp). File này thêm đường duy nhất để GHI THÊM một lần thu vào
- * đơn đã có nợ, kể cả đơn đã hoàn thành: cộng vào `payments` của đơn trong kho chuẩn `getOrderStore()` rồi tính lại
- * tổng/đã thu/nợ/trạng thái thanh toán bằng `refreshOrderAmounts`, nên Đơn hàng, Khách hàng, Công nợ cùng thấy một số.
- *
- * Ràng buộc:
- *  - Chỉ tiền mặt (chuyển khoản để giai đoạn sau).
- *  - Không thu quá số còn nợ của đơn; số tiền là số nguyên VND > 0.
- *  - Chống trùng: mỗi lần thu mang một `idempotencyKey`. Thử lại / bấm đúp với CÙNG khóa và CÙNG số tiền trả lại lần thu đã ghi
- *    (`replayed: true`), không ghi thêm. Cùng khóa nhưng khác số tiền hoặc khác đơn bị từ chối.
- *    Khóa được suy ra từ chính `payments` của đơn (id xác định), nên đặt lại kho (`resetOrderStore`) cũng xóa luôn "bộ nhớ" chống trùng.
- *  - Không đổi bất kỳ trường nào khác của đơn (trạng thái, hóa đơn, vỏ, người giao...).
- */
-
-/** Tiền tố id của lần thu nợ, để phân biệt với lần thu lúc xác nhận tiền (`<orderId>-p<n>`). */
 const DEBT_PAYMENT_ID_MARKER = '-dp-'
 
 export interface DebtPaymentInput {
   orderId: string
-  /** Số nguyên VND, > 0, không vượt số còn nợ của đơn. */
   amount: number
-  /** Thời điểm thu, ISO-8601. */
   paidAt: string
-  /** Khóa chống trùng do nơi gọi tạo một lần cho mỗi ý định thu (ví dụ mỗi lần mở hộp thoại thu nợ). */
   idempotencyKey: string
   receivedBy: StaffRef
   note?: string
@@ -38,7 +18,6 @@ export interface DebtPaymentInput {
 export interface DebtPaymentResult {
   order: OrderDetail
   payment: OrderPayment
-  /** `true` khi khóa này đã được ghi từ trước: không ghi thêm, trả lại đúng lần thu cũ. */
   replayed: boolean
 }
 
@@ -46,12 +25,10 @@ const invalid = (message: string, fieldErrors?: Record<string, string>) =>
   new ApiError({ status: 400, code: 'VALIDATION_ERROR', message, ...(fieldErrors ? { fieldErrors } : {}) })
 const conflict = (code: string, message: string) => new ApiError({ status: 409, code, message })
 
-/** Lần thu này là thu nợ (không phải lần thu lúc xác nhận tiền)? */
 export function isDebtPayment(payment: Pick<OrderPayment, 'id'>): boolean {
   return payment.id.includes(DEBT_PAYMENT_ID_MARKER)
 }
 
-/** Id xác định của lần thu nợ theo đơn + khóa chống trùng. Khóa được làm sạch để an toàn làm một phần của id. */
 export function debtPaymentId(orderId: string, idempotencyKey: string): string {
   return `${orderId}${DEBT_PAYMENT_ID_MARKER}${idempotencyKey.replace(/[^A-Za-z0-9_-]/g, '_')}`
 }
@@ -61,10 +38,6 @@ function termsOf(order: OrderDetail) {
   return { group: order.customer.group, paymentTermDays: customer?.paymentTermDays, debtPeriodDays: customer?.debtPeriodDays }
 }
 
-/**
- * Ghi một lần thu nợ vào đơn. Đồng bộ (không độ trễ) để hai lần gọi liên tiếp cùng khóa chắc chắn chỉ ghi một lần.
- * Ném `ApiError` (400/404/409) khi vi phạm ràng buộc; khi lỗi không ghi gì.
- */
 export function recordDebtPayment(input: DebtPaymentInput): DebtPaymentResult {
   const orders = getOrderStore().orders
   const index = orders.findIndex((item) => item.id === input.orderId)
@@ -112,7 +85,6 @@ export function recordDebtPayment(input: DebtPaymentInput): DebtPaymentResult {
   }
   orders[index] = next
 
-  // Task 06-D: cập nhật chuỗi thanh toán đầy đủ, đúng hạn để tự tăng ngưỡng số đơn nợ đồng thời.
   if (remainingAfter === 0) {
     const customer = getOrderStore().customers.find((item) => item.id === order.customer.id)
     if (customer && customer.group !== 'VANG_LAI') {

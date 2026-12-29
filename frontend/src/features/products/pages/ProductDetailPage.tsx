@@ -27,7 +27,6 @@ const focusFirstInvalid = () => {
   })
 }
 
-/** WF-07 · Chi tiết / sửa sản phẩm. Route: /products/:productId. */
 export function ProductDetailPage() {
   const { productId = '' } = useParams()
   const capabilities = useProductCapabilities()
@@ -100,7 +99,6 @@ function ProductDetailView({ initial, catalog, capabilities }: { initial: Produc
     })
   }
 
-  // Cập nhật sau khi đổi giá/trạng thái: giữ nguyên các ô người dùng đang gõ dở, chỉ đồng bộ trạng thái.
   const applyServerProduct = (updated: ProductDetail) => {
     setProduct(updated)
     setValues((current) => ({ ...current, status: updated.status }))

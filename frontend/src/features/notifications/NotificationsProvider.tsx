@@ -8,13 +8,11 @@ import { NOTIFICATION_PERMISSION, type AppNotification } from './types'
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 interface NotificationsContextValue {
-  /** `false` khi người dùng không có quyền xem thông báo (không có NOTIFICATION_READ): không tải và không hiện chuông. */
   enabled: boolean
   status: LoadStatus
   error: unknown
   items: readonly AppNotification[]
   unreadCount: number
-  /** Lỗi của lần đánh dấu đã đọc gần nhất (nếu có). */
   actionError: unknown
   reload: () => void
   markRead: (id: string) => Promise<void>
@@ -23,7 +21,6 @@ interface NotificationsContextValue {
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null)
 
-/** Giữ danh sách thông báo dùng chung cho chuông ở header và trang Trung tâm thông báo. */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const enabled = hasPermission(user, NOTIFICATION_PERMISSION)

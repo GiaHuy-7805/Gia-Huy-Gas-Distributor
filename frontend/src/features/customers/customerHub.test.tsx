@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -48,7 +47,6 @@ const allCustomers = async () =>
 
 const search = (router: ReturnType<typeof renderPage>) => new URLSearchParams(router.state.location.search)
 
-/** Gán cho một đơn hoàn thành của khách QUAN khoản mượn 2 vỏ (dữ liệu thử). */
 function borrowShells() {
   const order = getOrderStore().orders.find((item) => item.customer.group === 'QUAN' && item.status !== 'HUY' && item.lines.some((line) => line.shell))!
   order.shell = {

@@ -8,13 +8,11 @@ import type { Granularity, ReportFilter } from '../types'
 interface ReportFilterBarProps {
   filter: ReportFilter
   onChange: (next: ReportFilter) => void
-  /** Chỉ tab Doanh thu dùng cách nhóm ngày/tuần/tháng. */
   showGranularity: boolean
 }
 
 const GRANULARITIES: readonly Granularity[] = ['DAY', 'WEEK', 'MONTH']
 
-/** Bộ lọc dùng chung cho mọi tab: khoảng ngày và nhóm khách. Giá trị nằm trong URL nên các tab luôn đồng bộ. */
 export function ReportFilterBar({ filter, onChange, showGranularity }: ReportFilterBarProps) {
   const [from, setFrom] = useState(filter.range.from)
   const [to, setTo] = useState(filter.range.to)

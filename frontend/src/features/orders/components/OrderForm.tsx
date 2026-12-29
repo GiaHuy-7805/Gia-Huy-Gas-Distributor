@@ -20,17 +20,13 @@ import { ProductSection } from './ProductSection'
 
 interface OrderFormProps {
   viewer: OrderViewer
-  /** Có mã: sửa đơn nháp đó. */
   orderId: string | null
-  /** Có mã khách: tự chọn sẵn khách khi tạo đơn mới (ví dụ bấm từ danh sách khách sắp hết gas). */
   initialCustomerId?: string | null
-  /** Có mã sản phẩm: tự thêm sẵn 1 dòng sản phẩm (ví dụ bấm "Bán ngay" từ trang Bếp & Linh kiện). */
   initialProductId?: string | null
   onClose: () => void
   onSaved: (order: OrderDetail) => void
 }
 
-/** Form tạo và sửa đơn nháp, nằm ngay trong trang Đơn hàng. */
 export function OrderForm({ viewer, orderId, initialCustomerId = null, initialProductId = null, onClose, onSaved }: OrderFormProps) {
   const [draft, dispatch] = useReducer(orderDraftReducer, initialDraft)
   const [config, setConfig] = useState<OrderConfig | null>(null)

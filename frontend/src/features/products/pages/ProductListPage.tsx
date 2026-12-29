@@ -1,10 +1,9 @@
-import { Loader2, PackagePlus, PackageSearch, X } from 'lucide-react'
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Empty, Result, Space, Spin, Tag, Typography } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { Pagination } from '../../../shared/components/Pagination'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
-import { Alert, Badge, Button, Card, CardContent } from '../../../shared/ui'
 import { ProductFilters } from '../components/ProductFilters'
 import { ProductTable } from '../components/ProductTable'
 import { useProductCapabilities } from '../hooks/useProductCapabilities'
@@ -18,11 +17,11 @@ type ListState =
   | { status: 'error'; message: string }
   | { status: 'ready'; result: ProductListResult }
 
-/** WF-06 · Danh sách sản phẩm. Route: /products. Bộ lọc, sắp xếp, phân trang lưu trên URL. */
 export function ProductListPage() {
   const capabilities = useProductCapabilities()
   const catalog = useProductCatalog()
   const location = useLocation()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const query = useMemo(() => parseProductQuery(params), [params])
   const queryKey = params.toString()
@@ -34,14 +33,12 @@ export function ProductListPage() {
   const [noticeDismissed, setNoticeDismissed] = useState(false)
   const notice = (location.state as { notice?: string } | null)?.notice
 
-  // Dạng hàm để luôn dựa trên URL mới nhất, kể cả khi gọi từ timer.
   const update = useCallback(
     (patch: Partial<ProductListQuery>) =>
       setParams((previous) => toProductSearchParams({ ...parseProductQuery(previous), ...patch }), { replace: true }),
     [setParams],
   )
 
-  // Ô tìm kiếm ghi lên URL sau khi ngừng gõ 300ms; về trang 1 khi đổi từ khóa.
   const handleSearchText = (text: string) => {
     setSearchText(text)
     window.clearTimeout(searchTimer.current)
@@ -51,18 +48,15 @@ export function ProductListPage() {
 
   useEffect(() => {
     let cancelled = false
-    setList((state) => ({ status: 'loading', previous: state.status === 'ready' ? state.result : state.status === 'loading' ? state.previous : null }))
+    setList((state) => ({
+      status: 'loading',
+      previous: state.status === 'ready' ? state.result : state.status === 'loading' ? state.previous : null,
+    }))
     productService.listProducts(parseProductQuery(new URLSearchParams(queryKey))).then(
-      (result) => {
-        if (!cancelled) setList({ status: 'ready', result })
-      },
-      (error: unknown) => {
-        if (!cancelled) setList({ status: 'error', message: getErrorMessage(error) })
-      },
+      (result) => { if (!cancelled) setList({ status: 'ready', result }) },
+      (error: unknown) => { if (!cancelled) setList({ status: 'error', message: getErrorMessage(error) }) },
     )
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [queryKey, attempt])
 
   const handleSort = (key: ProductSortKey) =>
@@ -79,36 +73,25 @@ export function ProductListPage() {
   const busy = list.status === 'loading'
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-extrabold tracking-tight">
-            Sản phẩm
-            {result ? <Badge variant="secondary">{result.total} sản phẩm</Badge> : null}
-          </h1>
-        </div>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Space align="center" size={10}>
+          <Typography.Title level={3} style={{ margin: 0 }}>Sản phẩm</Typography.Title>
+          {result ? <Tag color="blue">{result.total} sản phẩm</Tag> : null}
+        </Space>
         {capabilities.canEdit ? (
-          <Button asChild>
-            <Link to={ROUTE_PATHS.productNew}><PackagePlus className="h-4 w-4" aria-hidden="true" /> Thêm sản phẩm</Link>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(ROUTE_PATHS.productNew)}>
+            Thêm sản phẩm
           </Button>
         ) : null}
-      </header>
-
+      </div>
 
       {notice && !noticeDismissed ? (
-        <Alert variant="success">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-foreground">{notice}</p>
-            <button type="button" className="rounded-sm p-0.5 text-muted-foreground hover:text-foreground" onClick={() => setNoticeDismissed(true)} aria-label="Đóng thông báo"><X className="h-4 w-4" /></button>
-          </div>
-        </Alert>
+        <Alert type="success" showIcon closable title={notice} onClose={() => setNoticeDismissed(true)} />
       ) : null}
 
       {!capabilities.canView ? (
-        <Alert variant="destructive" title="Bạn không có quyền xem sản phẩm">
-          <p>Vai trò hiện tại không được truy cập danh mục sản phẩm.</p>
-          {catalog.state.status === 'error' ? <p className="mt-1">{catalog.state.message}</p> : null}
-        </Alert>
+        <Result status="403" title="Bạn không có quyền xem sản phẩm" subTitle="Vai trò hiện tại không được truy cập danh mục sản phẩm." />
       ) : (
         <>
           {catalog.state.status === 'success' ? (
@@ -122,52 +105,53 @@ export function ProductListPage() {
               canClear={filtered || searchText.trim() !== ''}
             />
           ) : catalog.state.status === 'error' ? (
-            <Alert variant="destructive" title="Không tải được bộ lọc">
-              <p>{catalog.state.message}</p>
-              <Button type="button" size="sm" variant="outline" className="mt-2" onClick={catalog.reload}>Thử lại</Button>
-            </Alert>
+            <Alert
+              type="error"
+              showIcon
+              title="Không tải được bộ lọc"
+              description={catalog.state.message}
+              action={<Button size="small" onClick={catalog.reload}>Thử lại</Button>}
+            />
           ) : (
-            <Card><CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Đang tải bộ lọc…</CardContent></Card>
+            <Card size="small">
+              <Spin size="small" /> <Typography.Text type="secondary" style={{ marginLeft: 8 }}>Đang tải bộ lọc…</Typography.Text>
+            </Card>
           )}
 
-          <Card className="overflow-hidden">
-            <CardContent className="p-0">
-              {list.status === 'error' ? (
-                <div className="p-4">
-                  <Alert variant="destructive" title="Không tải được danh sách sản phẩm">
-                    <p>{list.message}</p>
-                    <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => setAttempt((value) => value + 1)}>Thử lại</Button>
-                  </Alert>
-                </div>
-              ) : result === null ? (
-                <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Đang tải danh sách…</p>
-              ) : result.items.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 px-4 py-14 text-center">
-                  <PackageSearch className="h-9 w-9 text-muted-foreground" aria-hidden="true" />
-                  <p className="font-semibold">{filtered ? 'Không có sản phẩm phù hợp bộ lọc' : 'Chưa có sản phẩm nào'}</p>
-                  <p className="max-w-sm text-sm text-muted-foreground">
-                    {filtered ? 'Thử đổi từ khóa hoặc bỏ bớt bộ lọc.' : capabilities.canEdit ? 'Bắt đầu bằng việc thêm sản phẩm đầu tiên.' : 'ADMIN hoặc MANAGER sẽ thêm sản phẩm vào danh mục.'}
-                  </p>
-                  {filtered ? <Button type="button" variant="outline" onClick={clearFilters}>Xóa lọc</Button> : capabilities.canEdit ? <Button asChild><Link to={ROUTE_PATHS.productNew}>Thêm sản phẩm</Link></Button> : null}
-                </div>
-              ) : (
-                <ProductTable items={result.items} query={query} canEdit={capabilities.canEdit} busy={busy} onSort={handleSort} />
-              )}
-              {result && result.total > 0 ? (
-                <Pagination
-                  page={result.page}
-                  pageSize={result.pageSize}
-                  total={result.total}
-                  unit="sản phẩm"
-                  pageSizeOptions={PRODUCT_PAGE_SIZES}
-                  onPage={(page) => update({ page })}
-                  onPageSize={(pageSize) => update({ pageSize, page: 1 })}
-                />
-              ) : null}
-            </CardContent>
+          <Card styles={{ body: { padding: list.status === 'error' || (result && result.items.length === 0) ? 24 : 0 } }}>
+            {list.status === 'error' ? (
+              <Result
+                status="error"
+                title="Không tải được danh sách sản phẩm"
+                subTitle={list.message}
+                extra={<Button icon={<ReloadOutlined />} onClick={() => setAttempt((v) => v + 1)}>Thử lại</Button>}
+              />
+            ) : result && result.items.length === 0 ? (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={filtered ? 'Không có sản phẩm phù hợp bộ lọc' : 'Chưa có sản phẩm nào'}
+              >
+                {filtered ? (
+                  <Button onClick={clearFilters}>Xóa bộ lọc</Button>
+                ) : capabilities.canEdit ? (
+                  <Button type="primary" onClick={() => navigate(ROUTE_PATHS.productNew)}>Thêm sản phẩm</Button>
+                ) : null}
+              </Empty>
+            ) : (
+              <ProductTable
+                items={result?.items ?? []}
+                query={query}
+                total={result?.total ?? 0}
+                pageSizeOptions={PRODUCT_PAGE_SIZES}
+                canEdit={capabilities.canEdit}
+                busy={busy}
+                onSort={handleSort}
+                onPageChange={(page, pageSize) => update({ page, pageSize })}
+              />
+            )}
           </Card>
         </>
       )}
-    </div>
+    </Space>
   )
 }

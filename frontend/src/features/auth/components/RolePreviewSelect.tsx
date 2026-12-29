@@ -7,7 +7,6 @@ interface RolePreviewSelectProps {
   onChange: (role: Role) => void
 }
 
-/** Ô chọn vai trò xem thử (demo). Chỉ hiển thị khi `usePreviewUser().canPreview` là true. */
 export function RolePreviewSelect({ value, onChange }: RolePreviewSelectProps) {
   return (
     <div className="flex items-center gap-2 rounded-lg border border-dashed bg-card p-2 text-sm" role="group" aria-label="Xem thử theo vai trò">

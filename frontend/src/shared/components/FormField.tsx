@@ -7,7 +7,6 @@ export interface FieldA11yProps {
   'aria-describedby': string | undefined
 }
 
-/** Alias maintained for inputs that use the shorter historical name. */
 export type FieldA11y = FieldA11yProps
 
 export interface FormFieldProps {
@@ -18,11 +17,9 @@ export interface FormFieldProps {
   hint?: ReactNode
   helper?: ReactNode
   className?: string
-  /** Render-prop receives an id and matching accessibility attributes for the control. */
   children: (field: FieldA11yProps) => ReactNode
 }
 
-/** Khung một trường biểu mẫu: nhãn, gợi ý, lỗi dưới ô nhập; hỗ trợ id ổn định cho liên kết form. */
 export function FormField({ id: suppliedId, label, required = false, error, hint, helper, className, children }: FormFieldProps) {
   const generatedId = useId()
   const id = suppliedId ?? generatedId

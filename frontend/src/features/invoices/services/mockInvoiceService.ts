@@ -7,7 +7,6 @@ import type { OrderDetail, StaffRef } from '../../orders/types'
 import type { InvoiceDetail, InvoiceSummary, ProvisionalInvoice, StoreInfo } from '../types'
 import type { InvoiceService } from './invoiceService'
 
-/** Đọc thông tin cửa hàng dùng chung từ `orderStore` (đồng bộ trực tiếp với Cài đặt). */
 function currentStoreInfo(): StoreInfo {
   const profile = getOrderStore().storeProfile
   return {
@@ -21,7 +20,6 @@ function currentStoreInfo(): StoreInfo {
 
 const delay = (ms = 300) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const hasRole = (viewer: ViewerIdentity, ...roles: string[]) => viewer.roles.some((role) => roles.includes(role))
-/** Chỉ ADMIN/MANAGER xem hóa đơn. Người giao hàng không có tài khoản nên không có phạm vi riêng. */
 function requireViewer(viewer: ViewerIdentity): void {
   if (!hasRole(viewer, 'ADMIN', 'MANAGER')) {
     throw new ApiError({ status: 403, code: 'FORBIDDEN', message: 'Chỉ chủ cửa hàng hoặc quản lý được xem hóa đơn.' })

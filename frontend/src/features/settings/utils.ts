@@ -7,18 +7,12 @@ import type { ChangeLine, PriceVersion, StoreProfile, SystemParameters } from '.
 
 const EMPTY = '—'
 
-// ---------- Lịch sử giá (BR-25) ----------
-
 export type PriceVersionStatus = 'CURRENT' | 'SCHEDULED' | 'SUPERSEDED'
 
 export interface ClassifiedPriceVersion extends PriceVersion {
   status: PriceVersionStatus
 }
 
-/**
- * Phân loại các phiên bản giá theo ngày hiệu lực (chỉ để hiển thị):
- * phiên bản mới nhất có ngày áp dụng ≤ hôm nay là "đang áp dụng"; sau hôm nay là "chờ áp dụng"; còn lại là "đã thay thế".
- */
 export function classifyPriceVersions(versions: readonly PriceVersion[], today: string): ClassifiedPriceVersion[] {
   const sorted = [...versions].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom) || b.createdAt.localeCompare(a.createdAt))
   const currentIndex = sorted.findIndex((version) => version.effectiveFrom <= today)
@@ -28,7 +22,6 @@ export function classifyPriceVersions(versions: readonly PriceVersion[], today: 
   }))
 }
 
-/** Chênh lệch giá để người dùng thấy tác động trước khi đặt (chỉ hiển thị, backend tính lại). */
 export function describePriceChange(currentPrice: number, newPrice: number): string {
   const diff = newPrice - currentPrice
   if (diff === 0) return 'Không đổi so với giá hiện tại'
@@ -44,8 +37,6 @@ export function validateSchedulePrice(input: { price: number | null; effectiveFr
   else if (input.effectiveFrom < today) errors.effectiveFrom = 'Ngày áp dụng không được ở quá khứ.'
   return errors
 }
-
-// ---------- Cửa hàng ----------
 
 export function validateStoreProfile(profile: StoreProfile): FieldErrors {
   const errors: FieldErrors = {}
@@ -76,9 +67,6 @@ export function describeStoreChanges(before: StoreProfile, after: StoreProfile):
     .map(([key, label]) => ({ label, before: before[key] || EMPTY, after: after[key] || EMPTY }))
 }
 
-// ---------- Thông số hệ thống ----------
-
-/** Khóa lỗi/ô nhập của bảng giá vỏ: một khóa cho mỗi trong 8 ô. */
 export const salePriceKey = (size: ShellSize) => `shell:sale:${size}`
 export const buybackPriceKey = (condition: ShellBuybackCondition, size: ShellSize) => `shell:buyback:${condition}:${size}`
 
@@ -142,9 +130,6 @@ export function describeParameterChanges(before: SystemParameters, after: System
   return lines
 }
 
-// ---------- Danh mục ----------
-
-/** Chuyển khoản chưa dùng trong luồng thu tiền (chỉ tiền mặt); nhận diện theo tên, không phân biệt hoa thường và dấu. */
 export function isBankTransferName(name: string): boolean {
   const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim()
   return normalized === 'chuyen khoan' || normalized === 'ck'
@@ -169,8 +154,6 @@ export function validateCatalogs(editable: { paymentMethods: readonly { id: stri
   })
   return errors
 }
-
-// ---------- Người giao hàng ----------
 
 export function validateDeliveryPerson(input: { fullName: string; phone: string }): FieldErrors {
   const errors: FieldErrors = {}

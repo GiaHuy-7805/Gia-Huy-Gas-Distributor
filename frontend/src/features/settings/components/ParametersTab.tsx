@@ -90,7 +90,6 @@ function ParametersForm({ initial, onDirtyChange }: { initial: SystemParameters;
       onFieldErrors: setErrors,
       successMessage: 'Đã lưu thông số hệ thống',
     })
-    // Đóng hộp thoại dù thành công hay lỗi để thông báo kết quả ở thanh Lưu/Hủy không bị che.
     setConfirming(false)
   }
 

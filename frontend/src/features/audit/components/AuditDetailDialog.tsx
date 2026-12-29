@@ -24,7 +24,6 @@ interface AuditDetailDialogProps {
   onClose: () => void
 }
 
-/** Chi tiết một bản ghi (chỉ đọc): thông tin chung và so sánh giá trị cũ/mới. */
 export function AuditDetailDialog({ entry, onClose }: AuditDetailDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>

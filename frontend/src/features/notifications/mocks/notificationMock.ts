@@ -9,13 +9,6 @@ import { getOrderStore } from '../../orders/mocks/orderStore'
 import type { NotificationService } from '../services/notificationService'
 import type { AppNotification } from '../types'
 
-/**
- * THÔNG BÁO DẪN XUẤT (Task 06-D):
- * - Nợ ở 3 mốc: sắp đến hạn (trong `debtReminderDays` ngày, mặc định 3), đến hạn hôm nay, quá hạn.
- * - Tồn kho thấp / hết.
- * - Đánh dấu đã đọc riêng theo từng người dùng (`userId`).
- * - Deep-link trực tiếp tới `/customers?customer=<customerId>&tab=debts` (không còn rơi tham số qua `/debts`).
- */
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const readByUser = new Map<string, Map<string, string>>()

@@ -8,7 +8,6 @@ export type OrderListState =
   | { phase: 'error'; message: string }
   | { phase: 'ready'; result: PageResult<OrderSummary>; refreshing: boolean }
 
-/** Tải danh sách theo bộ lọc; giữ dữ liệu cũ (mờ đi) khi đang tải lại để bảng không nhấp nháy. */
 export function useOrderList(query: OrderListQuery, viewer: OrderViewer | null) {
   const [state, setState] = useState<OrderListState>({ phase: 'loading' })
   const [reloadToken, setReloadToken] = useState(0)
@@ -30,7 +29,6 @@ export function useOrderList(query: OrderListQuery, viewer: OrderViewer | null) 
     return () => {
       cancelled = true
     }
-    // viewer được theo dõi qua viewerKey để tránh tải lại khi đối tượng đổi nhưng nội dung không đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryKey, viewerKey, reloadToken])
 

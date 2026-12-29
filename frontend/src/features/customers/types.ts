@@ -1,24 +1,14 @@
-/** Nhóm khách theo Business rules v2: LE, QUAN, VANG_LAI. */
 export type CustomerGroup = 'LE' | 'QUAN' | 'VANG_LAI'
 
-/** Hai chế độ công nợ: theo từng đơn (mặc định) hoặc gom theo kỳ tháng dương lịch (ADMIN bật cho LE/QUAN). */
 export type DebtMode = 'TUNG_DON' | 'THEO_KY'
-
-
-/* ------------------------------------------------------------------ */
-/* Hồ sơ khách hàng, công nợ, vỏ và giá thỏa thuận (UC-05, BR-05…BR-25) */
-/* ------------------------------------------------------------------ */
 
 export type CustomerStatus = 'HOAT_DONG' | 'NGUNG'
 
 export interface CreditTerms {
   allowCredit: boolean
   creditLimit: number
-  /** Chế độ công nợ (mặc định TUNG_DON; VANG_LAI luôn TUNG_DON và không được nợ). */
   debtMode?: DebtMode
-  /** LE: kỳ thu nợ; QUAN không dùng trường này. */
   collectionPeriodDays: number | null
-  /** QUAN: hạn thanh toán theo từng đơn; LE không dùng trường này. */
   paymentDueDays: number | null
 }
 
@@ -29,7 +19,6 @@ export interface ShellDeclaration {
   status: ShellDeclarationStatus
   quantity: number
   condition: ShellCondition | null
-  /** Xác nhận nhân viên đã kiểm tra trực tiếp vỏ khách mang theo. */
   inspected: boolean
   note: string
 }
@@ -72,7 +61,6 @@ export interface CustomerInput {
   credit: CreditTerms
 }
 
-/** Payload khi tạo mới: khai báo vỏ và giá thỏa thuận đi cùng hồ sơ. */
 export interface CustomerCreateInput extends CustomerInput {
   shell: ShellDeclaration
   agreedPrices: readonly AgreedPriceInput[]
@@ -84,20 +72,16 @@ export interface CustomerOrderLine {
   unitPrice: number
 }
 
-/** Trạng thái vỏ của đơn do quản lý xác nhận bằng nút "Vỏ" (nguồn: đơn hàng). `MUA_VO` = giữ tiền vỏ (mặc định). */
 export type CustomerOrderShellStatus = 'CHUA_XAC_NHAN' | 'MUA_VO' | 'DA_THU' | 'MUON_VO'
 
-/** Một đơn của khách, đọc từ đơn hàng thật (kho đơn chuẩn). Số tiền là VND nguyên. */
 export interface CustomerOrder {
   id: string
   code: string
   createdAt: string
   status: OrderStatus
-  /** `null` khi đơn không có hàng kèm vỏ. */
   shellStatus: CustomerOrderShellStatus | null
   deliveryType: 'TAI_CUA_HANG' | 'GIAO_TAN_NOI'
   lines: readonly CustomerOrderLine[]
-  /** Tiền vỏ ròng của đơn = tiền vỏ cộng sẵn + điều chỉnh khi xác nhận vỏ (có thể âm khi cửa hàng thu mua vỏ). */
   shellAmount: number
   total: number
   paid: number
@@ -106,9 +90,7 @@ export interface CustomerOrder {
 
 export interface DebtItem {
   id: string
-  /** Nhãn khoản nợ giống trang Công nợ: `Đơn <mã>` (khách quán) hoặc `Kỳ dd/mm – dd/mm` (khách lẻ). */
   label: string
-  /** Mã các đơn thuộc khoản nợ, ngăn cách bằng dấu phẩy. */
   orderCode: string
   orderDate: string
   dueDate: string
@@ -126,7 +108,6 @@ export interface PaymentItem {
   receivedBy: string
 }
 
-/** Vỏ khách mượn trên một đơn (nợ vỏ, không nợ tiền vỏ). Còn nợ = đã mượn trừ đã trả. */
 export interface ShellDebtItem {
   id: string
   orderCode: string
@@ -134,7 +115,6 @@ export interface ShellDebtItem {
   borrowedQuantity: number
   returnedQuantity: number
   outstandingQuantity: number
-  /** Ngày quản lý xác nhận mượn vỏ, `yyyy-MM-dd`. */
   since: string
 }
 
@@ -192,7 +172,6 @@ export interface CustomerDetail extends CustomerSummary {
   agreedPrices: AgreedPrice[]
 }
 
-/** Vòng đời đơn theo quy trình đã chốt: nháp → hoàn thành, hoặc hủy. */
 export type OrderStatus = 'NHAP' | 'HOAN_THANH' | 'HUY'
 
 export const CUSTOMER_GROUPS: readonly CustomerGroup[] = ['LE', 'QUAN', 'VANG_LAI']

@@ -1,4 +1,3 @@
-/** Chữ cái đầu để hiện trên avatar: bỏ nhãn dạng `[DEMO]`, lấy chữ đầu của tối đa hai từ cuối. */
 export function getInitials(fullName: string, fallback = '?'): string {
   const words = fullName
     .replace(/\[[^\]]*\]/g, ' ')

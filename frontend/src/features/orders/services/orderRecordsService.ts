@@ -26,7 +26,6 @@ import {
   type BackendOrderSummary,
 } from './orderMapper'
 
-/** Tra cứu, hoàn thành, hủy đơn. Luồng TẠO đơn nằm ở `orderService.ts`. */
 export interface OrderRecordsService {
   list(query: OrderListQuery, viewer: OrderViewer): Promise<PageResult<OrderSummary>>
   get(orderId: string, viewer: OrderViewer): Promise<OrderDetail>

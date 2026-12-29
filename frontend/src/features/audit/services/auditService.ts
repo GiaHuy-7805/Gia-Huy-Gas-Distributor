@@ -86,7 +86,6 @@ function parseJsonNote(raw: string | null): string | null {
     if (typeof parsed.note === 'string' && parsed.note.trim()) return parsed.note.trim()
     if (typeof parsed.reason === 'string' && parsed.reason.trim()) return parsed.reason.trim()
   } catch {
-    // ignore malformed json
   }
   return null
 }

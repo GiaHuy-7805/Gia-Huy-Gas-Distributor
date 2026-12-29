@@ -1,41 +1,34 @@
-import { Boxes, Flame, PackageOpen, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
+import {
+  AppstoreOutlined,
+  ClearOutlined,
+  FireOutlined,
+  InboxOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+  WarningOutlined,
+} from '@ant-design/icons'
+import { Alert, App as AntdApp, Button, Card, Col, Empty, Input, Result, Row, Segmented, Skeleton, Space, Statistic, Switch, Typography } from 'antd'
 import { useMemo, useState } from 'react'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
-import { Button, Card, CardContent, Input, Switch, Label, Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '../../../shared/ui'
 import { formatQuantity } from '../../../shared/utils/format'
 import { useAuth } from '../../auth/useAuth'
 import { AdjustStockDialog } from '../components/AdjustStockDialog'
 import { InventoryTable } from '../components/InventoryTable'
 import { InventoryTabs } from '../components/InventoryTabs'
-import { FilterChip } from '../../../shared/components/FilterChip'
 import { canWriteInventory } from '../permissions'
 import { inventoryService } from '../services/inventoryService'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type InventoryItem } from '../types'
 import { EMPTY_INVENTORY_FILTERS, filterInventory, needsRestock, summarizeInventory, type InventoryFilters } from '../utils/inventory'
 
-function Kpi({ icon: Icon, label, value, hint, danger = false }: { icon: typeof Boxes; label: string; value: string; hint: string; danger?: boolean }) {
-  return (
-    <Card className="flex items-start gap-3 p-4">
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${danger ? 'bg-warning-soft text-warning' : 'bg-primary/10 text-primary'}`}>
-        <Icon className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-        <p className="mt-0.5 text-xl font-bold tabular-nums tracking-tight">{value}</p>
-        <p className="mt-1 text-xs leading-4 text-muted-foreground">{hint}</p>
-      </div>
-    </Card>
-  )
-}
-
-/** UC-08, UC-20: tồn hiện tại (bình đầy / vỏ rỗng tách riêng) và cảnh báo dưới mức tối thiểu. Chỉ xem; không sửa trực tiếp số tồn. */
 export function InventoryPage() {
+  const { notification } = AntdApp.useApp()
   const { user } = useAuth()
   const canWrite = canWriteInventory(user)
-  const { state, reload } = useLoadState((signal) => inventoryService.getOverview(signal), { errorMessage: 'Không tải được tồn kho. Vui lòng thử lại.' })
+  const { state, reload } = useLoadState((signal) => inventoryService.getOverview(signal), {
+    errorMessage: 'Không tải được tồn kho. Vui lòng thử lại.',
+  })
   const [filters, setFilters] = useState<InventoryFilters>(EMPTY_INVENTORY_FILTERS)
   const [adjusting, setAdjusting] = useState<InventoryItem | null>(null)
-  const [toast, setToast] = useState<{ id: number; title: string; description: string } | null>(null)
 
   const items = useMemo(() => (state.status === 'success' ? state.data.items : []), [state])
   const visible = useMemo(() => filterInventory(items, filters), [items, filters])
@@ -44,113 +37,135 @@ export function InventoryPage() {
   const filterActive = filters.search.trim() !== '' || filters.category !== null || filters.restockOnly
 
   return (
-    <ToastProvider swipeDirection="right">
-      <div className="space-y-5">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Kho</h1>
-          </div>
-        </header>
-        <InventoryTabs canWrite={canWrite} />
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <div>
+        <Typography.Title level={3} style={{ margin: 0 }}>Kho hàng</Typography.Title>
+        <Typography.Text type="secondary">Theo dõi tồn kho bình đầy, vỏ rỗng và cảnh báo dưới mức tối thiểu.</Typography.Text>
+      </div>
 
-        {state.status === 'error' ? (
-          <Card role="alert">
-            <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive"><TriangleAlert className="h-6 w-6" aria-hidden="true" /></span>
-              <h2 className="text-base font-semibold">Không tải được tồn kho</h2>
-              <p className="max-w-lg text-sm text-muted-foreground">{state.message}</p>
-              <Button type="button" variant="outline" onClick={reload}><RefreshCw className="h-4 w-4" aria-hidden="true" /> Thử lại</Button>
-            </CardContent>
-          </Card>
-        ) : state.status === 'loading' ? (
-          <div className="space-y-3" role="status" aria-busy="true" aria-label="Đang tải tồn kho">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />)}</div>
-            <div className="h-64 animate-pulse rounded-xl bg-muted" />
-          </div>
-        ) : (
-          <>
-            <section aria-label="Tổng quan kho" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Kpi icon={Boxes} label="Sản phẩm" value={formatQuantity(summary.productCount)} hint="Đang theo dõi tồn" />
-              <Kpi icon={Flame} label="Bình gas đầy" value={formatQuantity(summary.gasFullQuantity)} hint="Gas lớn và gas nhỏ" />
-              <Kpi icon={PackageOpen} label="Vỏ rỗng" value={formatQuantity(summary.gasEmptyShells)} hint="Vỏ đã thu về kho" />
-              <Kpi icon={TriangleAlert} label="Cần nhập hàng" value={formatQuantity(summary.restockCount)} hint="Hết hoặc dưới mức tối thiểu" danger={summary.restockCount > 0} />
-            </section>
+      <InventoryTabs canWrite={canWrite} />
 
-            {restockList.length > 0 ? (
-              <div role="note" className="rounded-lg border bg-warning-soft p-3 text-sm text-warning">
-                <p className="font-semibold">Gợi ý nhập hàng</p>
-                <ul className="mt-1 list-inside list-disc">
-                  {restockList.map((item) => (
+      {state.status === 'error' ? (
+        <Card>
+          <Result
+            status="error"
+            title="Không tải được tồn kho"
+            subTitle={state.message}
+            extra={<Button icon={<ReloadOutlined />} onClick={reload}>Thử lại</Button>}
+          />
+        </Card>
+      ) : state.status === 'loading' ? (
+        <Card><Skeleton active paragraph={{ rows: 8 }} /></Card>
+      ) : (
+        <>
+          <Row gutter={[16, 16]}>
+            <Col xs={12} lg={6}>
+              <Card size="small">
+                <Statistic title="Sản phẩm theo dõi" value={summary.productCount} prefix={<AppstoreOutlined style={{ color: '#1677ff' }} />} />
+              </Card>
+            </Col>
+            <Col xs={12} lg={6}>
+              <Card size="small">
+                <Statistic title="Bình gas đầy" value={summary.gasFullQuantity} prefix={<FireOutlined style={{ color: '#f97316' }} />} />
+              </Card>
+            </Col>
+            <Col xs={12} lg={6}>
+              <Card size="small">
+                <Statistic title="Vỏ rỗng tại kho" value={summary.gasEmptyShells} prefix={<InboxOutlined style={{ color: '#1677ff' }} />} />
+              </Card>
+            </Col>
+            <Col xs={12} lg={6}>
+              <Card size="small">
+                <Statistic
+                  title="Cần nhập hàng"
+                  value={summary.restockCount}
+                  prefix={<WarningOutlined style={{ color: summary.restockCount > 0 ? '#faad14' : '#52c41a' }} />}
+                  styles={{ content: { color: summary.restockCount > 0 ? '#faad14' : undefined } }}
+                />
+              </Card>
+            </Col>
+          </Row>
+
+          {restockList.length > 0 ? (
+            <Alert
+              type="warning"
+              showIcon
+              title={`Gợi ý nhập hàng (${restockList.length} mặt hàng dưới mức tối thiểu)`}
+              description={
+                <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+                  {restockList.slice(0, 6).map((item) => (
                     <li key={item.productId}>
-                      {item.name} · {item.brand}: còn {formatQuantity(item.fullQuantity)} {item.hasShell ? 'bình đầy' : item.unit}, mức tối thiểu {formatQuantity(item.minStock)}
+                      <strong>{item.name}</strong> ({item.brand}): còn {formatQuantity(item.fullQuantity)} {item.hasShell ? 'bình đầy' : item.unit} / tối thiểu {formatQuantity(item.minStock)}
                     </li>
                   ))}
+                  {restockList.length > 6 ? <li>… và {restockList.length - 6} mặt hàng khác.</li> : null}
                 </ul>
-              </div>
-            ) : null}
+              }
+            />
+          ) : null}
 
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-[14rem] flex-1 sm:max-w-sm">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                  <Input
-                    type="search"
-                    value={filters.search}
-                    onChange={(event) => setFilters({ ...filters, search: event.target.value })}
-                    placeholder="Tìm sản phẩm hoặc thương hiệu"
-                    aria-label="Tìm sản phẩm hoặc thương hiệu"
-                    className="pl-9 [&::-webkit-search-cancel-button]:hidden"
+          <Card size="small">
+            <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+                <Input
+                  allowClear
+                  prefix={<SearchOutlined style={{ opacity: 0.5 }} />}
+                  value={filters.search}
+                  onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+                  placeholder="Tìm sản phẩm hoặc thương hiệu..."
+                  style={{ maxWidth: 340 }}
+                />
+                <Space size={8}>
+                  <Switch
+                    checked={filters.restockOnly}
+                    onChange={(checked) => setFilters({ ...filters, restockOnly: checked })}
                   />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Switch id="restock-only" checked={filters.restockOnly} onCheckedChange={(checked) => setFilters({ ...filters, restockOnly: checked })} />
-                  <Label htmlFor="restock-only" className="cursor-pointer font-medium">Chỉ hàng cần nhập</Label>
-                </div>
+                  <Typography.Text>Chỉ hàng cần nhập</Typography.Text>
+                </Space>
                 {filterActive ? (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setFilters(EMPTY_INVENTORY_FILTERS)}><X className="h-4 w-4" aria-hidden="true" /> Xóa bộ lọc</Button>
+                  <Button size="small" icon={<ClearOutlined />} onClick={() => setFilters(EMPTY_INVENTORY_FILTERS)}>
+                    Xóa bộ lọc
+                  </Button>
                 ) : null}
               </div>
-              <div role="group" aria-label="Loại hàng" className="flex flex-wrap gap-1.5">
-                <FilterChip pressed={filters.category === null} onClick={() => setFilters({ ...filters, category: null })}>Tất cả loại</FilterChip>
-                {CATEGORY_ORDER.map((category) => (
-                  <FilterChip key={category} pressed={filters.category === category} onClick={() => setFilters({ ...filters, category: filters.category === category ? null : category })}>
-                    {CATEGORY_LABELS[category]}
-                  </FilterChip>
-                ))}
-              </div>
-            </div>
 
-            {visible.length === 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-muted-foreground"><Boxes className="h-6 w-6" aria-hidden="true" /></span>
-                  <h2 className="text-base font-semibold">{items.length === 0 ? 'Chưa có sản phẩm nào' : 'Không có sản phẩm khớp bộ lọc'}</h2>
-                  <p className="max-w-md text-sm text-muted-foreground">{items.length === 0 ? 'Thêm sản phẩm ở module Sản phẩm để theo dõi tồn kho.' : 'Thử đổi từ khóa hoặc bỏ bớt bộ lọc.'}</p>
-                  {items.length > 0 ? <Button type="button" onClick={() => setFilters(EMPTY_INVENTORY_FILTERS)}>Xóa bộ lọc</Button> : null}
-                </CardContent>
-              </Card>
-            ) : (
-              <InventoryTable items={visible} canWrite={canWrite} onAdjust={setAdjusting} />
-            )}
-          </>
-        )}
-      </div>
+              <div style={{ overflowX: 'auto' }}>
+                <Segmented<string>
+                  size="small"
+                  value={filters.category ?? 'ALL'}
+                  onChange={(val) => setFilters({ ...filters, category: val === 'ALL' ? null : (val as InventoryFilters['category']) })}
+                  options={[
+                    { label: 'Tất cả loại', value: 'ALL' },
+                    ...CATEGORY_ORDER.map((c) => ({ label: CATEGORY_LABELS[c], value: c })),
+                  ]}
+                />
+              </div>
+            </Space>
+          </Card>
+
+          {visible.length === 0 ? (
+            <Card>
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={items.length === 0 ? 'Chưa có sản phẩm nào' : 'Không có sản phẩm khớp bộ lọc'}
+              >
+                {items.length > 0 ? <Button onClick={() => setFilters(EMPTY_INVENTORY_FILTERS)}>Xóa bộ lọc</Button> : null}
+              </Empty>
+            </Card>
+          ) : (
+            <InventoryTable items={visible} canWrite={canWrite} onAdjust={setAdjusting} />
+          )}
+        </>
+      )}
 
       <AdjustStockDialog
         item={adjusting}
         onClose={() => setAdjusting(null)}
         onAdjusted={(summaryText) => {
-          setToast({ id: Date.now(), title: 'Đã ghi điều chỉnh kho', description: summaryText })
+          notification.success({ message: 'Đã ghi điều chỉnh kho', description: summaryText })
           reload()
         }}
       />
-      {toast ? (
-        <Toast key={toast.id} open onOpenChange={(open) => (open ? undefined : setToast(null))} duration={3500}>
-          <ToastTitle className="text-sm font-semibold">{toast.title}</ToastTitle>
-          <ToastDescription className="mt-1 text-xs text-muted-foreground">{toast.description}</ToastDescription>
-        </Toast>
-      ) : null}
-      <ToastViewport />
-    </ToastProvider>
+    </Space>
   )
 }

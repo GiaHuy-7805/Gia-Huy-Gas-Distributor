@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { Alert, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../shared/ui'
 import { addDaysIso } from '../../../shared/utils/date'
-import { formatVnd, getVietnamDateKey } from '../../../shared/utils/format'
+import { formatDate, formatVnd, getVietnamDateKey } from '../../../shared/utils/format'
 import { DEFAULT_MIN_STOCK } from '../../inventory/stockItems'
 import { findShortages, planConfirmation, productOfLine, splitByShortage } from '../lib/confirmPlan'
 import { endOfMonthKey, getDebtWarnings, resolveDebtTerms } from '../lib/debtTerms'
@@ -33,11 +33,9 @@ interface Buyback {
 }
 
 const count = (text: string) => Math.max(0, Number.parseInt(text.replace(/\D/g, ''), 10) || 0)
-/** Mức trả trước gợi ý; chỉ hiện mức nhỏ hơn tổng đơn, cộng thêm nút trả đủ. */
 const PREPAY_SUGGESTIONS = [0, 500_000, 1_000_000, 2_000_000]
 const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm'
 
-/** MỘT hộp xác nhận: vỏ từng dòng, tiền khách trả, hạn nợ, thiếu hàng. Bấm một lần thì đơn hoàn thành. */
 export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Props) {
   const ids = useId()
   const [data, setData] = useState<Loaded | null>(null)
@@ -77,7 +75,6 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
     const gasLines = shellConfirmed ? [] : kept.filter((line) => line.shell)
     const isVangLai = order.customer.group === 'VANG_LAI'
     const rows = gasLines.map((line) => {
-      // Vỏ mua thêm đã chốt trên đơn; ở đây chỉ nhập số vỏ khách trả, phần thiếu là nợ vỏ (VANG_LAI không được nợ vỏ).
       const buy = line.shell!.soldQuantity ?? line.quantity
       const expected = Math.max(0, line.quantity - buy)
       const exchange = isVangLai ? expected : Math.min(shells[line.id] ?? expected, expected)
@@ -244,6 +241,7 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
                       <Input
                         id={`${ids}-due`}
                         type="date"
+                        required
                         className="h-9 w-44"
                         min={today}
                         value={due}
@@ -272,7 +270,7 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {debtTerms?.mode === 'MONTHLY_CYCLE'
-                        ? `Khách đang theo kỳ tháng (gợi ý cuối tháng ${debtTerms.suggestedDueDate}), bạn vẫn có thể chọn ngày hẹn riêng để hệ thống nhắc nợ.`
+                        ? `Khách đang theo kỳ tháng (gợi ý cuối tháng ${formatDate(debtTerms.suggestedDueDate)}), bạn vẫn có thể chọn ngày hẹn riêng để hệ thống nhắc nợ.`
                         : 'Ngày hẹn sẽ tự động lưu vào Công nợ & Chuông nhắc nợ trước hạn.'}
                     </p>
                   </div>

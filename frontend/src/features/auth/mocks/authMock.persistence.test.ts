@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const STATE_KEY = 'GiaHuyGas.auth.mockState.v1'
@@ -7,7 +6,6 @@ const ADMIN = { username: 'admin', password: 'Admin@123' }
 const MANAGER = { username: 'ltc', password: 'Demo@1234' }
 const NEW_PASSWORD = 'Matkhau2026'
 
-/** Mô phỏng tải lại trang: module được nạp lại (mất bộ nhớ), localStorage giữ nguyên. */
 async function loadPage() {
   vi.resetModules()
   const mock = await import('./authMock')

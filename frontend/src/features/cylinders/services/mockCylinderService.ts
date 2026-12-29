@@ -5,10 +5,8 @@ import { buildCylinderSeed, buildOpenShellDebts } from '../mocks/mockCylinders'
 import type { DebtCustomerSummary, DepositPage, ShellDebt, ShellDeposit } from '../types'
 import type { CylinderService } from './cylinderService'
 
-/** Mock giữ cọc vỏ cũ trong bộ nhớ; nợ vỏ KHÔNG lưu ở đây mà suy từ kho đơn chung mỗi lần đọc. */
 interface Store {
   deposits: ShellDeposit[]
-  /** Mô phỏng nhật ký thao tác (BR-24); chưa có màn hình xem nhật ký. */
   audit: { at: string; actorId: string; action: string; detail: string }[]
 }
 let store: Store | null = null
@@ -29,12 +27,10 @@ function log(viewer: ViewerIdentity, action: string, detail: string) {
   getStore().audit.push({ at: new Date().toISOString(), actorId: viewer.id, action, detail })
 }
 
-/** Chỉ ADMIN và MANAGER có tài khoản; mọi vai trò khác bị từ chối. */
 function requireManager(viewer: ViewerIdentity) {
   if (!canManage(viewer)) throw forbidden('Bạn không có quyền xem mục này.')
 }
 
-/** Mỗi lần đọc suy lại từ kho đơn, nên thu lại vỏ ở Danh sách đơn phản ánh ngay ở đây. */
 const openDebts = (): ShellDebt[] => buildOpenShellDebts().filter((debt) => debt.outstandingQuantity > 0)
 
 export const mockCylinderService: CylinderService = {
@@ -99,7 +95,6 @@ export const mockCylinderService: CylinderService = {
   async getRefundMethods(viewer) {
     await delay(100)
     requireManager(viewer)
-    // Chỉ tiền mặt trong quy trình hiện tại; chuyển khoản để giai đoạn sau.
     return ['Tiền mặt']
   },
 

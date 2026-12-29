@@ -26,7 +26,6 @@ public class NotificationService {
         this.settingService = settingService;
     }
 
-    /** Đồng bộ thông báo nhắc nợ (trước hạn N ngày, đúng hạn, quá hạn) và tồn kho thấp, trả về kèm trạng thái đọc riêng theo user. */
     @Transactional
     public List<NotificationDto> listForUser(UUID userId) {
         LocalDate today = LocalDate.now(VN_ZONE);
@@ -91,7 +90,6 @@ public class NotificationService {
     }
 
     private void syncDebtNotifications(LocalDate today, int reminderDays) {
-        // Xóa thông báo nợ cũ của những khoản đã tất toán xong
         jdbc.update("""
                 DELETE FROM notifications n
                 WHERE n.type = 'DEBT_DUE' AND n.reference_type = 'RECEIVABLE'
@@ -140,7 +138,6 @@ public class NotificationService {
     }
 
     private void syncLowStockNotifications() {
-        // Xóa cảnh báo tồn kho cho mặt hàng đã nhập đủ trở lại
         jdbc.update("""
                 DELETE FROM notifications n
                 WHERE n.type = 'LOW_STOCK' AND n.reference_type = 'PRODUCT'

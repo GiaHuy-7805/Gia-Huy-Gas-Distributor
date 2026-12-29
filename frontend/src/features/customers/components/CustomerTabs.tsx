@@ -10,7 +10,6 @@ const DELIVERY_LABELS = { TAI_CUA_HANG: 'Tại cửa hàng', GIAO_TAN_NOI: 'Giao
 
 function OrderShellBadge({ status }: { status: CustomerOrderShellStatus | null }) {
   if (status === null) return <span className="text-muted-foreground">—</span>
-  // MUA_VO = giữ tiền vỏ (mặc định sau khi xác nhận), chưa có mã riêng trong StatusBadge.
   if (status === 'MUA_VO') return <Badge variant="secondary">Giữ tiền vỏ</Badge>
   return <StatusBadge status={status} />
 }
@@ -26,7 +25,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** Lịch sử mua hàng. Chỉ đọc: đơn giá là snapshot lúc tạo đơn, không có thao tác sửa giá. */
 export function OrdersTab({ customer }: { customer: CustomerDetail }) {
   return (
     <Section

@@ -36,8 +36,6 @@ public class CatalogService {
         this.auditService = auditService;
     }
 
-    /* -------------------------------- Warehouses -------------------------------- */
-
     @Transactional(readOnly = true)
     public List<WarehouseDto> listWarehouses() {
         return jdbc.query("""
@@ -50,8 +48,6 @@ public class CatalogService {
                         rs.getString("address"),
                         rs.getBoolean("is_active")));
     }
-
-    /* -------------------------------- Categories -------------------------------- */
 
     @Transactional(readOnly = true)
     public PageResponse<CategoryDto> listCategories(String search, String status, int page, int pageSize) {
@@ -143,8 +139,6 @@ public class CatalogService {
         auditService.record(actorId, "CATEGORY_DELETE", "product_category", id.toString(), current, null);
     }
 
-    /* -------------------------------- Brands -------------------------------- */
-
     @Transactional(readOnly = true)
     public PageResponse<BrandDto> listBrands(String search, String status, int page, int pageSize) {
         int safePage = Math.max(1, page);
@@ -220,8 +214,6 @@ public class CatalogService {
         jdbc.update("DELETE FROM brands WHERE id = ?", id);
         auditService.record(actorId, "BRAND_DELETE", "brand", id.toString(), current, null);
     }
-
-    /* -------------------------------- Products & Prices -------------------------------- */
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummaryDto> listProducts(String search, UUID categoryId, UUID brandId,
@@ -477,7 +469,6 @@ public class CatalogService {
         if (req.validFrom().isBefore(today)) {
             throw new BusinessException("PAST_EFFECTIVE_DATE", "Ngày áp dụng không được ở quá khứ");
         }
-        // Đóng mức giá đang mở trước ngày hiệu lực mới (effective_to = validFrom vì daterange là [from, to))
         jdbc.update("""
                 UPDATE product_prices
                 SET effective_to = ?

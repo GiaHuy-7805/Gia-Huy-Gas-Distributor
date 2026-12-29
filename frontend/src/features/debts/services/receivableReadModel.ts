@@ -8,33 +8,17 @@ import type { Customer, OrderDetail } from '../../orders/types'
 import { deriveStatus } from '../mocks/debtMockData'
 import type { ReceivableDetail, ReceivableOrder, ReceivablePayment } from '../types'
 
-/**
- * READ-MODEL công nợ: dẫn xuất hoàn toàn từ đơn hàng (canonical order state), không lưu bản sao nào.
- *
- * Một đơn thuộc công nợ khi: quản lý đã xác nhận tiền, đơn chưa hủy, và (còn nợ hoặc đã từng được thu nợ).
- * Đơn nháp chưa xác nhận tiền không có nợ. Đơn thu đủ ngay lúc xác nhận không bao giờ là công nợ.
- *
- * MỐC THỜI GIAN (chủ dự án đã chốt): hạn nợ và kỳ thu nợ tính từ NGÀY TẠO ĐƠN (`createdAt`), vì quản lý xác nhận khách được nợ ngay lúc
- * tạo đơn. Ngày quản lý xác nhận tiền KHÔNG phải mốc; nó chỉ quyết định nợ đã phát sinh hay chưa (điều kiện ở trên).
- *  - QUAN: mỗi đơn một khoản nợ (BR-12), hạn = ngày tạo đơn + `paymentTermDays` của khách.
- *  - LE: gom theo kỳ thu nợ (BR-11): kỳ bắt đầu ở ngày tạo của đơn nợ sớm nhất chưa thuộc kỳ nào và kéo dài `debtPeriodDays`
- *    của khách (mặc định 30 ngày); hạn của kỳ = đầu kỳ + `debtPeriodDays`. Đơn có ngày tạo trong kỳ thì vào kỳ đó, ngoài kỳ thì mở kỳ mới.
- */
-
 export interface ReceivableSource {
   orders: readonly OrderDetail[]
   customers: readonly Customer[]
 }
 
-/** Kết quả cùng một thao tác tính toán, giữ thêm vài thông tin nội bộ để phân bổ khoản thu theo kỳ. */
 export interface DerivedReceivable extends ReceivableDetail {
-  /** Mã đơn theo thứ tự phân bổ khoản thu (đơn tạo sớm nhất trước). */
   allocationOrderIds: readonly string[]
 }
 
 const dayKey = (iso: string): string => toVietnamDateKey(iso) ?? iso.slice(0, 10)
 
-/** Hạn nợ quản lý chọn khi xác nhận đơn (`yyyy-MM-dd`), ưu tiên hơn quy tắc cũ. */
 export function chosenDueDate(order: OrderDetail): string | null {
   return order.debtDueDateChosen && order.debtDueDate ? dayKey(order.debtDueDate) : null
 }
@@ -100,7 +84,6 @@ function assemble(
   }
 }
 
-/** Thứ tự gom kỳ và phân bổ khoản thu: đơn tạo sớm trước, bằng nhau thì theo mã đơn. */
 const byCreation = (a: OrderDetail, b: OrderDetail) => a.createdAt.localeCompare(b.createdAt) || a.code.localeCompare(b.code)
 
 export function buildReceivables(source: ReceivableSource, today: string): DerivedReceivable[] {
@@ -119,7 +102,6 @@ export function buildReceivables(source: ReceivableSource, today: string): Deriv
     const customer = customerRecord ?? { id: customerId, code: '', name: first.customer.name, group: first.customer.group }
     const sorted = [...customerOrders].sort(byCreation)
 
-    // Chế độ kỳ tháng dương lịch (Task 06-D): áp dụng cho LE hoặc QUAN được ADMIN bật `debtMode = 'THEO_KY'`.
     if (customerRecord?.debtMode === 'THEO_KY' && customer.group !== 'VANG_LAI') {
       const byMonth = new Map<string, OrderDetail[]>()
       for (const order of sorted) {
@@ -149,7 +131,6 @@ export function buildReceivables(source: ReceivableSource, today: string): Deriv
       continue
     }
 
-    // LE: gom theo kỳ. Khách chưa cấu hình kỳ thu nợ dùng mặc định 30 ngày (mức tối đa của BR-11).
     const termDays = customerById.get(customerId)?.debtPeriodDays ?? MAX_COLLECTION_PERIOD_DAYS
     let periodStart = ''
     let bucket: OrderDetail[] = []
@@ -169,7 +150,6 @@ export function buildReceivables(source: ReceivableSource, today: string): Deriv
       bucket.push(order)
     }
     flush()
-    // Đơn đã có hạn do quản lý chọn là khoản nợ riêng theo đơn.
     for (const order of sorted) {
       const dueDate = chosenDueDate(order)
       if (dueDate === null) continue

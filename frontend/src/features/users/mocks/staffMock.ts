@@ -25,11 +25,6 @@ import {
   validateUpdateProfile,
 } from '../validation'
 
-/**
- * DỮ LIỆU DEMO + MÔ PHỎNG BACKEND cho module Người dùng/Nhân viên.
- * Không phải số liệu thật. Mock đóng vai server: kiểm tra quyền, phiên bản, và các quy tắc BR-26.
- * Mã lỗi nghiệp vụ bên dưới là mã TẠM của mock, chưa có trong backend; giao diện chỉ hiển thị `message`.
- */
 export const MOCK_ERROR_CODES = {
   versionConflict: 'CONFLICT',
   usernameTaken: 'USERNAME_TAKEN',
@@ -60,14 +55,12 @@ function seed(): StaffUser[] {
 }
 
 let store: StaffUser[] = seed()
-/** Người đang thao tác (backend thật suy ra từ token). Hook `useStaffViewer` cập nhật giá trị này. */
 let actorId: string | null = null
 
 export function setMockActor(id: string | null): void {
   actorId = id
 }
 
-/** Dùng cho kiểm thử/làm mới demo. */
 export function resetStaffMock(): void {
   store = seed()
 }
@@ -96,7 +89,6 @@ function wait(signal?: AbortSignal): Promise<void> {
 const isActiveAdmin = (user: StaffUser) =>
   user.roles.includes('ADMIN') && user.accountStatus === 'ACTIVE' && user.employmentStatus === 'DANG_LAM'
 
-/** Ghi: phải là ADMIN đang hoạt động (USER_WRITE). Mô phỏng 401/403 của backend. */
 function requireWriter(): StaffUser {
   if (actorId === null) fail(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc phiên đăng nhập đã hết hạn')
   const actor = store.find((user) => user.id === actorId)
@@ -104,7 +96,6 @@ function requireWriter(): StaffUser {
   return actor
 }
 
-/** Đọc: ADMIN hoặc MANAGER đang hoạt động (USER_READ). */
 function requireReader(): void {
   if (actorId === null) fail(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc phiên đăng nhập đã hết hạn')
   const actor = store.find((user) => user.id === actorId)
@@ -219,7 +210,6 @@ export const staffMockAdapter: StaffService = {
       employmentStatus: 'DANG_LAM',
       hiredDate: request.hiredDate,
       leftDate: null,
-      // Giả định giống tài khoản admin seed: tài khoản mới phải đổi mật khẩu ở lần đăng nhập đầu.
       mustChangePassword: true,
       lastLoginAt: null,
       version: 0,
@@ -291,7 +281,6 @@ export const staffMockAdapter: StaffService = {
       fail(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', { leftDate: 'Ngày nghỉ việc không được trước ngày vào làm' })
     }
     refuseLastAdmin(target, 'cho tài khoản này nghỉ việc')
-    // BR-26: giữ nguyên hồ sơ và lịch sử; tự khóa đăng nhập.
     return commit(target, { employmentStatus: 'DA_NGHI', leftDate: request.leftDate, accountStatus: 'LOCKED' })
   },
 

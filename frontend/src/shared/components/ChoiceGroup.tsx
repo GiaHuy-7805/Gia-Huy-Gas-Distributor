@@ -19,7 +19,6 @@ interface ChoiceGroupProps<T extends string> {
   className?: string
 }
 
-/** Nhóm lựa chọn một trong nhiều (radio thật, thao tác được bằng bàn phím), hiển thị dạng thẻ. */
 export function ChoiceGroup<T extends string>({ legend, name, value, options, onChange, disabled, error, required, className }: ChoiceGroupProps<T>) {
   return (
     <fieldset className={cn('space-y-2', className)} disabled={disabled} aria-invalid={Boolean(error)}>

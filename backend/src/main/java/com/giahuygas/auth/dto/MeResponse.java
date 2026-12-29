@@ -5,7 +5,6 @@ import com.giahuygas.security.AppUserDetails;
 import java.util.List;
 import java.util.UUID;
 
-/** Thông tin người dùng hiện tại, dùng để frontend dựng menu theo quyền. */
 public record MeResponse(
         UUID id,
         String username,

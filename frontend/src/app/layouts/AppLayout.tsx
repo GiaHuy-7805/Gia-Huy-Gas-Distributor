@@ -1,41 +1,54 @@
+import {
+  AppstoreOutlined,
+  FileTextOutlined,
+  HomeOutlined,
+  InboxOutlined,
+  PlusCircleFilled,
+  TeamOutlined,
+} from '@ant-design/icons'
+import { Drawer, Layout, theme as antdTheme } from 'antd'
 import { useEffect, useState, type FocusEvent } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { can } from '../../features/auth/permissions'
 import { useAuth } from '../../features/auth/useAuth'
-import { Drawer } from '../../shared/components/Drawer'
+import { ROUTE_PATHS } from '../../shared/config/paths'
 import { useTheme } from '../../shared/theme/useTheme'
-import { cn } from '../../shared/ui'
-import { buildBreadcrumbs } from '../navigation'
+import { buildBreadcrumbs, findRouteForPath } from '../navigation'
 import { AppHeader } from './components/AppHeader'
 import { SidebarContent } from './components/Sidebar'
 import { useSidebarBadges } from './hooks/useSidebarBadges'
 
-/**
- * WF-02 · Khung chính dùng chung cho mọi trang sau đăng nhập.
- * - Desktop (≥ lg): thanh bên mặc định thu gọn 64px (icon-only), tự mở rộng 240px khi hover hoặc keyboard focus (overlay mượt, không làm giật layout).
- * - Tablet (md–lg): cột biểu tượng 64px, cũng hỗ trợ hover/focus mở rộng mượt.
- * - Mobile (< md): thanh bên là ngăn kéo mở từ nút menu.
- * Menu và chặn route dựa trên cùng cấu hình quyền (app/routes.ts); backend vẫn kiểm tra quyền thật ở mọi API.
- */
+const { Sider, Content } = Layout
+const SIDER_EXPANDED_WIDTH = 236
+const SIDER_COLLAPSED_WIDTH = 64
+
 export function AppLayout() {
   const { user } = useAuth()
   const { pathname } = useLocation()
-  const { syncDocument } = useTheme()
+  const { theme, syncDocument } = useTheme()
+  const { token } = antdTheme.useToken()
   const badges = useSidebarBadges()
-  const [sidebarHovered, setSidebarHovered] = useState(false)
-  const [sidebarFocused, setSidebarFocused] = useState(false)
+
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 768px)').matches
+      : true,
+  )
 
-  const sidebarExpanded = sidebarHovered || sidebarFocused
+  const sidebarExpanded = hovered || focused
 
-  // Trang Design System tự bật/tắt class `.dark` của nó; quay lại khung chính thì áp lại theme đã chọn.
   useEffect(() => {
     syncDocument()
   }, [syncDocument])
 
-  // Màn hình rộng ra từ mobile lên tablet: đóng ngăn kéo (nó chỉ dành cho mobile).
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const query = window.matchMedia('(min-width: 768px)')
     const onChange = (event: MediaQueryListEvent) => {
+      setIsDesktop(event.matches)
       if (event.matches) setDrawerOpen(false)
     }
     query.addEventListener('change', onChange)
@@ -50,54 +63,145 @@ export function AppLayout() {
 
   function handleSidebarBlur(event: FocusEvent<HTMLElement>) {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-      setSidebarFocused(false)
+      setFocused(false)
     }
   }
 
+  const activeRoute = findRouteForPath(pathname)?.path ?? ROUTE_PATHS.dashboard
+  const canCreateOrder = can(user, { permissions: ['ORDER_WRITE'] })
+
+  const mobileNavItems = [
+    { path: ROUTE_PATHS.dashboard, label: 'Trang chủ', icon: <HomeOutlined /> },
+    { path: ROUTE_PATHS.orders, label: 'Đơn hàng', icon: <FileTextOutlined /> },
+    ...(canCreateOrder
+      ? [{ path: `${ROUTE_PATHS.orders}?create=1`, label: 'Tạo đơn', icon: <PlusCircleFilled style={{ fontSize: 22 }} />, primary: true }]
+      : [{ path: ROUTE_PATHS.products, label: 'Sản phẩm', icon: <AppstoreOutlined /> }]),
+    { path: ROUTE_PATHS.customers, label: 'Khách', icon: <TeamOutlined /> },
+    { path: ROUTE_PATHS.inventory, label: 'Kho', icon: <InboxOutlined /> },
+  ]
+
   return (
-    <div className="flex min-h-screen w-full overflow-x-clip bg-background text-foreground">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-md"
-      >
-        Bỏ qua tới nội dung chính
-      </a>
-
-      {/* Khung giữ chỗ cố định 64px để nội dung chính không bao giờ bị dịch chuyển hay giật khi Sidebar mở rộng */}
-      <div className="relative hidden w-16 shrink-0 md:block">
-        <aside
-          aria-label="Thanh bên"
-          onMouseEnter={() => setSidebarHovered(true)}
-          onMouseLeave={() => setSidebarHovered(false)}
-          onFocus={() => setSidebarFocused(true)}
+    <Layout style={{ minHeight: '100vh', background: token.colorBgLayout }}>
+      {isDesktop ? (
+        <div
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          onFocus={() => setFocused(true)}
           onBlur={handleSidebarBlur}
-          className={cn(
-            'fixed inset-y-0 left-0 z-40 h-screen overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,box-shadow] duration-normal ease-out',
-            sidebarExpanded ? 'w-60 shadow-lg' : 'w-16 shadow-none',
-          )}
+          style={{
+            position: 'fixed',
+            insetInlineStart: 0,
+            top: 0,
+            bottom: 0,
+            zIndex: 50,
+            width: sidebarExpanded ? SIDER_EXPANDED_WIDTH : SIDER_COLLAPSED_WIDTH,
+            transition: 'width 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s ease',
+            boxShadow: sidebarExpanded ? '6px 0 24px rgba(0, 0, 0, 0.12)' : 'none',
+          }}
         >
-          <SidebarContent
-            mode="desktop"
-            expanded={sidebarExpanded}
-            badges={badges}
-            onNavigate={() => {
-              setSidebarHovered(false)
-              setSidebarFocused(false)
+          <Sider
+            collapsible
+            collapsed={!sidebarExpanded}
+            trigger={null}
+            width={SIDER_EXPANDED_WIDTH}
+            collapsedWidth={SIDER_COLLAPSED_WIDTH}
+            theme={theme === 'dark' ? 'dark' : 'light'}
+            style={{
+              height: '100%',
+              overflow: 'hidden',
+              borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
             }}
-          />
-        </aside>
-      </div>
+          >
+            <SidebarContent
+              mode="desktop"
+              collapsed={!sidebarExpanded}
+              badges={badges}
+              onNavigate={() => {
+                setHovered(false)
+                setFocused(false)
+              }}
+            />
+          </Sider>
+        </div>
+      ) : null}
 
-      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title="Menu điều hướng">
-        <SidebarContent mode="drawer" expanded badges={badges} onNavigate={() => setDrawerOpen(false)} />
+      <Drawer
+        placement="left"
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        size={256}
+        closable={false}
+        styles={{ body: { padding: 0 } }}
+      >
+        <SidebarContent mode="drawer" collapsed={false} badges={badges} onNavigate={() => setDrawerOpen(false)} />
       </Drawer>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader onOpenMenu={() => setDrawerOpen(true)} />
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-screen-2xl flex-1 px-3 py-3.5 focus:outline-none sm:p-5 lg:p-6">
+      <Layout
+        style={{
+          marginInlineStart: isDesktop ? SIDER_COLLAPSED_WIDTH : 0,
+          minWidth: 0,
+          background: token.colorBgLayout,
+        }}
+      >
+        <AppHeader isDesktop={isDesktop} onOpenMenu={() => setDrawerOpen(true)} />
+        <Content
+          id="main-content"
+          tabIndex={-1}
+          style={{
+            width: '100%',
+            maxWidth: 1520,
+            margin: '0 auto',
+            padding: isDesktop ? '20px 24px 32px' : '12px 12px 76px',
+            minWidth: 0,
+          }}
+        >
           <Outlet />
-        </main>
-      </div>
-    </div>
+        </Content>
+      </Layout>
+
+      {!isDesktop ? (
+        <nav
+          aria-label="Điều hướng nhanh di động"
+          style={{
+            position: 'fixed',
+            bottom: 0,
+            insetInline: 0,
+            zIndex: 45,
+            height: 60,
+            display: 'grid',
+            gridTemplateColumns: `repeat(${mobileNavItems.length}, minmax(0, 1fr))`,
+            alignItems: 'center',
+            background: token.colorBgContainer,
+            borderTop: `1px solid ${token.colorBorderSecondary}`,
+            boxShadow: '0 -2px 10px rgba(0, 0, 0, 0.05)',
+            paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          }}
+        >
+          {mobileNavItems.map((item) => {
+            const active = !item.primary && activeRoute === item.path
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 2,
+                  height: '100%',
+                  textDecoration: 'none',
+                  color: item.primary ? token.colorPrimary : active ? token.colorPrimary : token.colorTextSecondary,
+                  fontWeight: active || item.primary ? 600 : 500,
+                }}
+              >
+                <span style={{ fontSize: item.primary ? 22 : 18, lineHeight: 1 }}>{item.icon}</span>
+                <span style={{ fontSize: 10, lineHeight: 1.2 }}>{item.label}</span>
+              </Link>
+            )
+          })}
+        </nav>
+      ) : null}
+    </Layout>
   )
 }

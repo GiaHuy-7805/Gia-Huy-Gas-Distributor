@@ -1,13 +1,11 @@
 import type { FieldErrors } from './types'
 
-/** Mã lỗi do frontend tự sinh (không phải mã của backend). */
 export const CLIENT_ERROR_CODES = {
   network: 'NETWORK_ERROR',
   invalidResponse: 'INVALID_RESPONSE',
   notImplemented: 'NOT_IMPLEMENTED',
 } as const
 
-/** Mã lỗi chung do backend trả về (trường `code` của phản hồi lỗi). */
 export const API_ERROR_CODES = {
   unauthenticated: 'UNAUTHENTICATED',
   forbidden: 'FORBIDDEN',
