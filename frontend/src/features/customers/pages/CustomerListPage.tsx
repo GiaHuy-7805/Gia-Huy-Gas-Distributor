@@ -1,44 +1,38 @@
-import { Plus, Search, SearchX, Users, X } from 'lucide-react'
+import {
+  ClearOutlined,
+  EditOutlined,
+  EyeOutlined,
+  MoreOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
+import { Button, Card, Checkbox, Col, Dropdown, Empty, Input, Result, Row, Select, Space, Table, Tag, Typography, type MenuProps } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { PageHeader } from '../../../shared/components/PageHeader'
-import { Pagination } from '../../../shared/components/Pagination'
-import { EmptyState, ErrorState, LoadingBlock } from '../../../shared/components/StateBlocks'
 import { ForbiddenPage } from '../../../shared/components/StatusPages'
 import { ROUTE_PATHS } from '../../../shared/config/paths'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource'
-import {
-  Button,
-  Card,
-  Checkbox,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../../shared/ui'
 import { formatQuantity, formatVnd } from '../../../shared/utils/format'
 import { useActor } from '../../auth/useActor'
 import { CustomerDrawer, type DrawerTab } from '../components/hub/CustomerDrawer'
 import { DueDate } from '../components/hub/DueDate'
 import { loadNearestDueDates } from '../components/hub/nearestDueDates'
-import { RowMenu } from '../components/hub/RowMenu'
 import { getCustomerCapabilities } from '../permissions'
 import { formatPhone } from '../rules'
 import { customerService } from '../services/customerService'
-import { CUSTOMER_GROUPS, type CustomerListQuery } from '../types'
+import { CUSTOMER_GROUPS, type CustomerListQuery, type CustomerSummary } from '../types'
 
 const PAGE_SIZE = 10
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const
+
+const GROUP_TAG: Record<string, { label: string; color: string }> = {
+  LE: { label: 'Khách lẻ', color: 'blue' },
+  QUAN: { label: 'Khách quán', color: 'purple' },
+  VANG_LAI: { label: 'Vãng lai', color: 'default' },
+}
 
 function parseQuery(params: URLSearchParams): CustomerListQuery {
   const group = params.get('group')
@@ -58,16 +52,12 @@ function parseQuery(params: URLSearchParams): CustomerListQuery {
   }
 }
 
-/** `tab=shells` được nhận như `containers`. */
 function parseTab(value: string | null): DrawerTab | null {
   if (value === 'debts' || value === 'orders' || value === 'containers') return value
   return value === 'shells' ? 'containers' : null
 }
 
-/**
- * UC-05 · Trang Khách hàng gộp Công nợ và Vỏ bình. Bộ lọc, khách đang mở (`customer`) và tab (`tab`) nằm trong URL.
- * Cho phép thêm khách hàng mới trực tiếp tại `/customers/new` (song song với tạo nhanh ngay trong màn hình Tạo đơn).
- */
+/** UC-05 · Trang Khách hàng gộp Công nợ và Vỏ bình chuẩn Ant Design Pro. */
 export function CustomerListPage() {
   const actor = useActor()
   const capabilities = getCustomerCapabilities(actor)
@@ -90,7 +80,6 @@ export function CustomerListPage() {
             if (value === null || value === '') next.delete(key)
             else next.set(key, value)
           }
-          // Mở/đóng ngăn chi tiết không làm mất trang đang xem.
           if (!('page' in changes) && !('customer' in changes) && !('tab' in changes)) next.delete('page')
           return next
         },
@@ -100,14 +89,12 @@ export function CustomerListPage() {
     [setParams],
   )
 
-  // Đợi người dùng ngừng gõ rồi mới lọc.
   useEffect(() => {
     if (searchText === q) return
     const timer = setTimeout(() => updateParams({ q: searchText.trim() }), 300)
     return () => clearTimeout(timer)
   }, [searchText, q, updateParams])
 
-  // Link cũ tới Công nợ / Vỏ bình chuyển về đây chỉ mang `?tab=`: đổi thành bộ lọc tương ứng.
   useEffect(() => {
     if (selectedId || !tab) return
     updateParams({ tab: null, ...(tab === 'debts' ? { debt: '1' } : tab === 'containers' ? { shell: '1' } : {}) })
@@ -126,7 +113,6 @@ export function CustomerListPage() {
   )
   const dueDates = useAsyncResource(loadDueDates)
 
-  // Đang ở trang vượt quá số trang hiện có (ví dụ sau khi lọc): quay về trang 1.
   const outOfRange = data !== null && data.total > 0 && data.items.length === 0
   useEffect(() => {
     if (outOfRange) updateParams({ page: null })
@@ -146,182 +132,232 @@ export function CustomerListPage() {
   }
   const defaultTab: DrawerTab = borrowingShell ? 'containers' : 'debts'
 
+  const menuItemsFor = (customer: CustomerSummary): MenuProps['items'] => [
+    { key: 'view', icon: <EyeOutlined />, label: 'Xem công nợ & vỏ', onClick: () => openCustomer(customer.id, defaultTab) },
+    ...(capabilities.canEdit
+      ? [{ key: 'edit', icon: <EditOutlined />, label: 'Sửa thông tin khách', onClick: () => navigate(ROUTE_PATHS.customerEdit(customer.id)) }]
+      : []),
+    { key: 'profile', icon: <UserOutlined />, label: 'Hồ sơ đầy đủ', onClick: () => navigate(ROUTE_PATHS.customerDetail(customer.id)) },
+  ]
+
+  const columns: ColumnsType<CustomerSummary> = [
+    {
+      title: 'STT',
+      key: 'stt',
+      width: 56,
+      align: 'center',
+      responsive: ['md'],
+      render: (_value, _row, index) => (
+        <Typography.Text type="secondary">{((data?.page ?? page) - 1) * (data?.pageSize ?? pageSize) + index + 1}</Typography.Text>
+      ),
+    },
+    {
+      title: 'Khách hàng',
+      key: 'name',
+      render: (_value, customer) => (
+        <div>
+          <Space size={6} wrap>
+            <Link
+              to={ROUTE_PATHS.customerDetail(customer.id)}
+              style={{ fontWeight: 600 }}
+              onClick={(event) => {
+                event.stopPropagation()
+                if (event.ctrlKey || event.metaKey || event.shiftKey) return
+                event.preventDefault()
+                openCustomer(customer.id, defaultTab)
+              }}
+            >
+              {customer.name}
+            </Link>
+            {customer.status === 'NGUNG' ? <Tag color="default">Ngừng GD</Tag> : null}
+          </Space>
+          <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+            {formatPhone(customer.phone)}
+          </Typography.Text>
+        </div>
+      ),
+    },
+    {
+      title: 'Nhóm',
+      dataIndex: 'group',
+      key: 'group',
+      width: 130,
+      render: (g: string) => {
+        const meta = GROUP_TAG[g] ?? { label: g, color: 'default' }
+        return <Tag color={meta.color}>{meta.label}</Tag>
+      },
+    },
+    {
+      title: 'Nợ hiện tại',
+      dataIndex: 'totalDebt',
+      key: 'totalDebt',
+      width: 150,
+      align: 'right',
+      render: (debt: number) => (
+        <Typography.Text strong={debt > 0} type={debt > 0 ? 'danger' : 'secondary'}>
+          {formatVnd(debt)}
+        </Typography.Text>
+      ),
+    },
+    {
+      title: 'Vỏ đang mượn',
+      dataIndex: 'shellBorrowedCount',
+      key: 'shellBorrowedCount',
+      width: 130,
+      align: 'right',
+      render: (count: number, customer) =>
+        count > 0 ? (
+          <Tag color="warning">{formatQuantity(count)} vỏ</Tag>
+        ) : (
+          <Typography.Text type="secondary">{customer.group === 'VANG_LAI' ? '—' : 0}</Typography.Text>
+        ),
+    },
+    {
+      title: 'Hạn gần nhất',
+      key: 'due',
+      width: 150,
+      render: (_value, customer) => {
+        const due = dueDates.data?.get(customer.id)
+        return due ? (
+          <DueDate value={due} />
+        ) : (
+          <Typography.Text type="secondary">{dueDates.status === 'error' ? 'Không tải được' : '—'}</Typography.Text>
+        )
+      },
+    },
+    {
+      title: '',
+      key: 'actions',
+      width: 48,
+      align: 'right',
+      render: (_value, customer) => (
+        <span onClick={(e) => e.stopPropagation()}>
+          <Dropdown menu={{ items: menuItemsFor(customer) }} trigger={['click']} placement="bottomRight">
+            <Button type="text" size="small" icon={<MoreOutlined />} aria-label={`Thao tác ${customer.name}`} />
+          </Dropdown>
+        </span>
+      ),
+    },
+  ]
+
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Khách hàng"
-        actions={
-          capabilities.canCreate ? (
-            <Button asChild>
-              <Link to={ROUTE_PATHS.customerNew}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Thêm khách hàng
-              </Link>
-            </Button>
-          ) : undefined
-        }
-      />
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div>
+          <Typography.Title level={3} style={{ margin: 0 }}>Khách hàng</Typography.Title>
+          <Typography.Text type="secondary">Quản lý thông tin khách hàng, công nợ và vỏ bình đang mượn.</Typography.Text>
+        </div>
+        {capabilities.canCreate ? (
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(ROUTE_PATHS.customerNew)}>
+            Thêm khách hàng
+          </Button>
+        ) : null}
+      </div>
 
-      <Card>
-        <div className="space-y-3.5 p-3.5 sm:space-y-4 sm:p-4">
-          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-[minmax(0,1fr)_12rem_12rem] md:gap-3">
-            <div className="col-span-2 space-y-1.5 md:col-span-1">
-              <Label htmlFor="customer-search">Tìm khách</Label>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input
-                  id="customer-search"
-                  type="search"
-                  className="pl-9"
-                  placeholder="Tên, mã hoặc số điện thoại"
-                  value={searchText}
-                  onChange={(event) => setSearchText(event.target.value)}
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="customer-group">Nhóm khách</Label>
-              <Select value={group} onValueChange={(value) => updateParams({ group: value === 'ALL' ? null : value })}>
-                <SelectTrigger id="customer-group"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Tất cả nhóm</SelectItem>
-                  <SelectItem value="LE">Khách lẻ (LE)</SelectItem>
-                  <SelectItem value="QUAN">Khách quán (QUAN)</SelectItem>
-                  <SelectItem value="VANG_LAI">Khách vãng lai (VANG_LAI)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="customer-status">Trạng thái</Label>
-              <Select value={status} onValueChange={(value) => updateParams({ status: value === 'ALL' ? null : value })}>
-                <SelectTrigger id="customer-status"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Tất cả</SelectItem>
-                  <SelectItem value="HOAT_DONG">Đang giao dịch</SelectItem>
-                  <SelectItem value="NGUNG">Ngừng giao dịch</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+      <Card size="small">
+        <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+          <Row gutter={[12, 12]}>
+            <Col xs={24} md={12}>
+              <Input
+                allowClear
+                prefix={<SearchOutlined style={{ opacity: 0.5 }} />}
+                placeholder="Tìm theo tên, mã hoặc số điện thoại..."
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+              />
+            </Col>
+            <Col xs={12} md={6}>
+              <Select
+                style={{ width: '100%' }}
+                value={group}
+                onChange={(value) => updateParams({ group: value === 'ALL' ? null : value })}
+                options={[
+                  { value: 'ALL', label: 'Tất cả nhóm khách' },
+                  { value: 'LE', label: 'Khách lẻ (LE)' },
+                  { value: 'QUAN', label: 'Khách quán (QUAN)' },
+                  { value: 'VANG_LAI', label: 'Khách vãng lai (VANG_LAI)' },
+                ]}
+              />
+            </Col>
+            <Col xs={12} md={6}>
+              <Select
+                style={{ width: '100%' }}
+                value={status}
+                onChange={(value) => updateParams({ status: value === 'ALL' ? null : value })}
+                options={[
+                  { value: 'ALL', label: 'Tất cả trạng thái' },
+                  { value: 'HOAT_DONG', label: 'Đang giao dịch' },
+                  { value: 'NGUNG', label: 'Ngừng giao dịch' },
+                ]}
+              />
+            </Col>
+          </Row>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            {([
-              { id: 'filter-debt', label: 'Có công nợ', checked: hasDebt, key: 'debt' },
-              { id: 'filter-overdue', label: 'Nợ quá hạn', checked: overdue, key: 'overdue' },
-              { id: 'filter-shell', label: 'Đang mượn vỏ', checked: borrowingShell, key: 'shell' },
-            ] as const).map((filter) => (
-              <div key={filter.id} className="flex items-center gap-2">
-                <Checkbox id={filter.id} checked={filter.checked} onCheckedChange={(checked) => updateParams({ [filter.key]: checked === true ? '1' : null })} />
-                <Label htmlFor={filter.id} className="font-medium">{filter.label}</Label>
-              </div>
-            ))}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <Space size={16} wrap>
+              <Checkbox checked={hasDebt} onChange={(e) => updateParams({ debt: e.target.checked ? '1' : null })}>
+                Có công nợ
+              </Checkbox>
+              <Checkbox checked={overdue} onChange={(e) => updateParams({ overdue: e.target.checked ? '1' : null })}>
+                Nợ quá hạn
+              </Checkbox>
+              <Checkbox checked={borrowingShell} onChange={(e) => updateParams({ shell: e.target.checked ? '1' : null })}>
+                Đang mượn vỏ
+              </Checkbox>
+            </Space>
             {hasFilter ? (
-              <Button variant="ghost" size="sm" onClick={clearFilters} className="ml-auto">
-                <X className="h-4 w-4" aria-hidden="true" /> Xóa bộ lọc
+              <Button size="small" icon={<ClearOutlined />} onClick={clearFilters}>
+                Xóa bộ lọc
               </Button>
             ) : null}
           </div>
-        </div>
+        </Space>
+      </Card>
 
-        <div aria-live="polite" aria-busy={loadStatus === 'loading'}>
-          {loadStatus === 'error' && !data ? (
-            <ErrorState error={error} onRetry={reload} />
-          ) : !data ? (
-            <LoadingBlock label="Đang tải danh sách khách…" />
-          ) : data.total === 0 ? (
-            hasFilter ? (
-              <EmptyState
-                icon={SearchX}
-                title="Không có khách nào khớp bộ lọc"
-                description="Thử bỏ bớt điều kiện lọc hoặc tìm bằng từ khóa khác."
-                action={<Button variant="outline" onClick={clearFilters}>Xóa bộ lọc</Button>}
-              />
-            ) : (
-              <EmptyState
-                icon={Users}
-                title="Chưa có khách hàng"
-                description="Khách mới được tạo khi lập đơn."
-              />
-            )
-          ) : (
-            <>
-              {loadStatus === 'error' ? <div className="border-t px-4 py-2 text-sm text-destructive" role="alert">Không làm mới được danh sách; đang hiển thị dữ liệu trước đó. <Button variant="link" size="sm" onClick={reload}>Thử lại</Button></div> : null}
-              <Table className={loadStatus === 'loading' ? 'opacity-60 transition-opacity' : undefined}>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="w-12 text-center">STT</TableHead>
-                    <TableHead>Khách hàng</TableHead>
-                    <TableHead>Nhóm</TableHead>
-                    <TableHead className="text-right">Nợ hiện tại</TableHead>
-                    <TableHead className="text-right">Vỏ đang mượn</TableHead>
-                    <TableHead>Hạn gần nhất</TableHead>
-                    <TableHead className="w-12 text-right"><span className="sr-only">Thao tác</span></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.items.map((customer, index) => {
-                    const due = dueDates.data?.get(customer.id)
-                    const stt = (data.page - 1) * data.pageSize + index + 1
-                    return (
-                      <TableRow key={customer.id} className="cursor-pointer" onClick={() => openCustomer(customer.id, defaultTab)}>
-                        <TableCell className="text-center text-xs tabular-nums text-muted-foreground">{stt}</TableCell>
-                        <TableCell className="min-w-56">
-                          <div className="flex items-center gap-2 whitespace-nowrap">
-                            {/* Bấm thường: mở ngăn chi tiết. Ctrl/⌘/Shift + bấm: mở hồ sơ đầy đủ theo liên kết. */}
-                            <Link
-                              to={ROUTE_PATHS.customerDetail(customer.id)}
-                              className="rounded-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                if (event.ctrlKey || event.metaKey || event.shiftKey) return
-                                event.preventDefault()
-                                openCustomer(customer.id, defaultTab)
-                              }}
-                            >
-                              {customer.name}
-                            </Link>
-                            {customer.status === 'NGUNG' ? <StatusBadge status={customer.status} /> : null}
-                          </div>
-                          <p className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{formatPhone(customer.phone)}</p>
-                        </TableCell>
-                        <TableCell><StatusBadge status={customer.group} /></TableCell>
-                        <TableCell className="whitespace-nowrap text-right tabular-nums">
-                          <span className={customer.totalDebt > 0 ? 'font-semibold' : 'text-muted-foreground'}>{formatVnd(customer.totalDebt)}</span>
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {customer.shellBorrowedCount > 0
-                            ? <span className="font-semibold text-warning">{formatQuantity(customer.shellBorrowedCount)}</span>
-                            : <span className="text-muted-foreground">{customer.group === 'VANG_LAI' ? '—' : 0}</span>}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          {due ? <DueDate value={due} /> : <span className="text-muted-foreground">{dueDates.status === 'error' ? 'Không tải được' : '—'}</span>}
-                        </TableCell>
-                        <TableCell>
-                          <RowMenu
-                            items={[
-                              { id: 'view', label: 'Xem', onSelect: () => openCustomer(customer.id, defaultTab) },
-                              ...(capabilities.canEdit ? [{ id: 'edit', label: 'Sửa thông tin khách', onSelect: () => navigate(ROUTE_PATHS.customerEdit(customer.id)) }] : []),
-                              { id: 'profile', label: 'Hồ sơ đầy đủ', onSelect: () => navigate(ROUTE_PATHS.customerDetail(customer.id)) },
-                            ]}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-              <Pagination
-                page={data.page}
-                pageSize={data.pageSize}
-                total={data.total}
-                unit="khách hàng"
-                pageSizeOptions={PAGE_SIZE_OPTIONS}
-                onPageChange={(next) => updateParams({ page: next === 1 ? null : String(next) })}
-                onPageSizeChange={(next) => updateParams({ pageSize: next === PAGE_SIZE ? null : String(next) })}
-              />
-            </>
-          )}
-        </div>
+      <Card styles={{ body: { padding: loadStatus === 'error' && !data ? 24 : 0 } }}>
+        {loadStatus === 'error' && !data ? (
+          <Result
+            status="error"
+            title="Không tải được danh sách khách hàng"
+            subTitle={error instanceof Error ? error.message : 'Vui lòng thử lại.'}
+            extra={<Button icon={<ReloadOutlined />} onClick={reload}>Thử lại</Button>}
+          />
+        ) : (
+          <Table<CustomerSummary>
+            rowKey="id"
+            loading={loadStatus === 'loading'}
+            columns={columns}
+            dataSource={data?.items ? [...data.items] : []}
+            scroll={{ x: 760 }}
+            pagination={{
+              current: data?.page ?? page,
+              pageSize: data?.pageSize ?? pageSize,
+              total: data?.total ?? 0,
+              showSizeChanger: true,
+              pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
+              showTotal: (t, range) => `${range[0]}–${range[1]} / ${t} khách hàng`,
+              onChange: (nextPage, nextSize) =>
+                updateParams({
+                  page: nextPage === 1 ? null : String(nextPage),
+                  pageSize: nextSize === PAGE_SIZE ? null : String(nextSize),
+                }),
+            }}
+            onRow={(customer) => ({
+              onClick: () => openCustomer(customer.id, defaultTab),
+              style: { cursor: 'pointer' },
+            })}
+            locale={{
+              emptyText: (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={hasFilter ? 'Không có khách hàng nào khớp bộ lọc' : 'Chưa có khách hàng nào'}
+                >
+                  {hasFilter ? <Button onClick={clearFilters}>Xóa bộ lọc</Button> : null}
+                </Empty>
+              ),
+            }}
+          />
+        )}
       </Card>
 
       {selectedId ? (
@@ -340,6 +376,6 @@ export function CustomerListPage() {
           returnFocus={() => openerRef.current?.focus()}
         />
       ) : null}
-    </div>
+    </Space>
   )
 }

@@ -4,6 +4,7 @@ import { NotificationsProvider } from '../features/notifications/NotificationsPr
 import { env } from '../shared/config/env'
 import { NotificationProvider } from '../shared/components/NotificationProvider'
 import { ToastHost } from '../shared/components/ToastHost'
+import { AntdThemeProvider } from '../shared/theme/AntdThemeProvider'
 import { ThemeProvider } from '../shared/theme/ThemeProvider'
 
 /** Hiện thay cho ứng dụng khi cấu hình môi trường sai: không render route nào, không có dữ liệu demo. */
@@ -38,19 +39,23 @@ export function AppProviders({ children }: { children: ReactNode }) {
   if (env.configErrors.length > 0) {
     return (
       <ThemeProvider>
-        <ConfigErrorScreen errors={env.configErrors} />
+        <AntdThemeProvider>
+          <ConfigErrorScreen errors={env.configErrors} />
+        </AntdThemeProvider>
       </ThemeProvider>
     )
   }
   return (
     <ThemeProvider>
-      <ToastHost>
-        <NotificationProvider>
-          <AuthProvider>
-            <NotificationsProvider>{children}</NotificationsProvider>
-          </AuthProvider>
-        </NotificationProvider>
-      </ToastHost>
+      <AntdThemeProvider>
+        <ToastHost>
+          <NotificationProvider>
+            <AuthProvider>
+              <NotificationsProvider>{children}</NotificationsProvider>
+            </AuthProvider>
+          </NotificationProvider>
+        </ToastHost>
+      </AntdThemeProvider>
     </ThemeProvider>
   )
 }

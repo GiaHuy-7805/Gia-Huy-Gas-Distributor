@@ -20,22 +20,12 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  /* Phối sắc đa tầng dịu cho Light Blue: xanh băng chủ đạo + chút ánh ngọc lam, tím oải hương loãng và ấm nhẹ trung tâm */
-  background:
-    radial-gradient(ellipse 55% 42% at 12% 6%, hsl(192 75% 91% / 0.55), transparent 70%),
-    radial-gradient(ellipse 48% 40% at 88% 10%, hsl(234 65% 92% / 0.5), transparent 70%),
-    radial-gradient(ellipse 50% 38% at 48% 58%, hsl(28 85% 93% / 0.36), transparent 72%),
-    linear-gradient(180deg, hsl(210 60% 97%) 0%, hsl(var(--background)) 55%, hsl(214 48% 94%) 100%);
+  background: #f5f7fa;
   color: hsl(var(--foreground));
 }
 
 .dark body {
-  /* Phối sắc đa tầng dịu cho Dark Blue: navy sâu chủ đạo + ánh teal nhẹ góc trái + ánh tím indigo góc phải + ấm cam loãng trung tâm */
-  background:
-    radial-gradient(ellipse 52% 40% at 14% 8%, hsl(186 70% 36% / 0.14), transparent 68%),
-    radial-gradient(ellipse 48% 42% at 86% 12%, hsl(245 64% 48% / 0.14), transparent 70%),
-    radial-gradient(ellipse 52% 40% at 46% 56%, hsl(25 85% 45% / 0.08), transparent 72%),
-    linear-gradient(180deg, hsl(217 56% 13%) 0%, hsl(var(--background)) 55%, hsl(219 56% 10%) 100%);
+  background: #0b1426;
 }
 
 button,

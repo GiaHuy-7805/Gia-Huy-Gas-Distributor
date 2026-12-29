@@ -1,46 +1,73 @@
-import { useEffect, useState, type FocusEvent } from 'react'
+import { Drawer, Layout, theme as antdTheme } from 'antd'
+import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../features/auth/useAuth'
-import { Drawer } from '../../shared/components/Drawer'
 import { useTheme } from '../../shared/theme/useTheme'
-import { cn } from '../../shared/ui'
 import { buildBreadcrumbs } from '../navigation'
 import { AppHeader } from './components/AppHeader'
 import { SidebarContent } from './components/Sidebar'
 import { useSidebarBadges } from './hooks/useSidebarBadges'
 
+const { Sider, Content } = Layout
+const SIDER_WIDTH = 236
+const SIDER_COLLAPSED_WIDTH = 64
+const STORAGE_KEY = 'GiaHuyGas.siderCollapsed'
+
+function readInitialCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
 /**
- * WF-02 · Khung chính dùng chung cho mọi trang sau đăng nhập.
- * - Desktop (≥ lg): thanh bên mặc định thu gọn 64px (icon-only), tự mở rộng 240px khi hover hoặc keyboard focus (overlay mượt, không làm giật layout).
- * - Tablet (md–lg): cột biểu tượng 64px, cũng hỗ trợ hover/focus mở rộng mượt.
- * - Mobile (< md): thanh bên là ngăn kéo mở từ nút menu.
- * Menu và chặn route dựa trên cùng cấu hình quyền (app/routes.ts); backend vẫn kiểm tra quyền thật ở mọi API.
+ * Khung chính chuẩn Ant Design Pro:
+ * - Desktop (>= md): Layout.Sider cố định bên trái, thu gọn/mở rộng bằng nút bấm trên Header.
+ * - Mobile (< md): AntD Drawer mở từ nút menu trên Header.
  */
 export function AppLayout() {
   const { user } = useAuth()
   const { pathname } = useLocation()
-  const { syncDocument } = useTheme()
+  const { theme, syncDocument } = useTheme()
+  const { token } = antdTheme.useToken()
   const badges = useSidebarBadges()
-  const [sidebarHovered, setSidebarHovered] = useState(false)
-  const [sidebarFocused, setSidebarFocused] = useState(false)
+
+  const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 768px)').matches
+      : true,
+  )
 
-  const sidebarExpanded = sidebarHovered || sidebarFocused
-
-  // Trang Design System tự bật/tắt class `.dark` của nó; quay lại khung chính thì áp lại theme đã chọn.
   useEffect(() => {
     syncDocument()
   }, [syncDocument])
 
-  // Màn hình rộng ra từ mobile lên tablet: đóng ngăn kéo (nó chỉ dành cho mobile).
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const query = window.matchMedia('(min-width: 768px)')
     const onChange = (event: MediaQueryListEvent) => {
+      setIsDesktop(event.matches)
       if (event.matches) setDrawerOpen(false)
     }
+    setIsDesktop(query.matches)
     query.addEventListener('change', onChange)
     return () => query.removeEventListener('change', onChange)
   }, [])
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(STORAGE_KEY, String(next))
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }
 
   const crumbs = buildBreadcrumbs(pathname, user)
   const currentTitle = crumbs[crumbs.length - 1]?.label
@@ -48,56 +75,65 @@ export function AppLayout() {
     document.title = currentTitle ? `${currentTitle} · Gia Huy Gas` : 'Gia Huy Gas'
   }, [currentTitle])
 
-  function handleSidebarBlur(event: FocusEvent<HTMLElement>) {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-      setSidebarFocused(false)
-    }
-  }
+  const siderWidth = isDesktop ? (collapsed ? SIDER_COLLAPSED_WIDTH : SIDER_WIDTH) : 0
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-clip bg-background text-foreground">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-md"
-      >
-        Bỏ qua tới nội dung chính
-      </a>
-
-      {/* Khung giữ chỗ cố định 64px để nội dung chính không bao giờ bị dịch chuyển hay giật khi Sidebar mở rộng */}
-      <div className="relative hidden w-16 shrink-0 md:block">
-        <aside
-          aria-label="Thanh bên"
-          onMouseEnter={() => setSidebarHovered(true)}
-          onMouseLeave={() => setSidebarHovered(false)}
-          onFocus={() => setSidebarFocused(true)}
-          onBlur={handleSidebarBlur}
-          className={cn(
-            'fixed inset-y-0 left-0 z-40 h-screen overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,box-shadow] duration-normal ease-out',
-            sidebarExpanded ? 'w-60 shadow-lg' : 'w-16 shadow-none',
-          )}
+    <Layout style={{ minHeight: '100vh', background: token.colorBgLayout }}>
+      {isDesktop ? (
+        <Sider
+          collapsible
+          collapsed={collapsed}
+          onCollapse={setCollapsed}
+          trigger={null}
+          width={SIDER_WIDTH}
+          collapsedWidth={SIDER_COLLAPSED_WIDTH}
+          theme={theme === 'dark' ? 'dark' : 'light'}
+          style={{
+            position: 'fixed',
+            insetInlineStart: 0,
+            top: 0,
+            bottom: 0,
+            zIndex: 40,
+            overflow: 'hidden',
+            borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
+          }}
         >
-          <SidebarContent
-            mode="desktop"
-            expanded={sidebarExpanded}
-            badges={badges}
-            onNavigate={() => {
-              setSidebarHovered(false)
-              setSidebarFocused(false)
-            }}
-          />
-        </aside>
-      </div>
+          <SidebarContent mode="desktop" collapsed={collapsed} badges={badges} />
+        </Sider>
+      ) : null}
 
-      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title="Menu điều hướng">
-        <SidebarContent mode="drawer" expanded badges={badges} onNavigate={() => setDrawerOpen(false)} />
+      <Drawer
+        placement="left"
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        width={256}
+        closable={false}
+        styles={{ body: { padding: 0 } }}
+      >
+        <SidebarContent mode="drawer" collapsed={false} badges={badges} onNavigate={() => setDrawerOpen(false)} />
       </Drawer>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader onOpenMenu={() => setDrawerOpen(true)} />
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-screen-2xl flex-1 px-3 py-3.5 focus:outline-none sm:p-5 lg:p-6">
+      <Layout style={{ marginInlineStart: siderWidth, transition: 'margin-inline-start 0.2s ease', minWidth: 0, background: token.colorBgLayout }}>
+        <AppHeader
+          isDesktop={isDesktop}
+          collapsed={collapsed}
+          onToggleCollapse={toggleCollapsed}
+          onOpenMenu={() => setDrawerOpen(true)}
+        />
+        <Content
+          id="main-content"
+          tabIndex={-1}
+          style={{
+            width: '100%',
+            maxWidth: 1520,
+            margin: '0 auto',
+            padding: isDesktop ? '20px 24px 32px' : '14px 12px 24px',
+            minWidth: 0,
+          }}
+        >
           <Outlet />
-        </main>
-      </div>
-    </div>
+        </Content>
+      </Layout>
+    </Layout>
   )
 }

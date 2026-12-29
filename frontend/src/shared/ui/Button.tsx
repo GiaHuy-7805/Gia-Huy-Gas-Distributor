@@ -4,28 +4,23 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from './utils'
 
 const buttonVariants = cva(
-  'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-fast hover:-translate-y-[0.5px] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        default:
-          'bg-gradient-to-b from-primary to-primary-hover text-primary-foreground shadow-[0_2px_10px_-2px_hsl(var(--primary)/0.45)] hover:shadow-[0_6px_16px_-3px_hsl(var(--primary)/0.5)] hover:brightness-105',
-        accent:
-          'bg-gradient-to-b from-accent to-accent/90 text-accent-foreground shadow-[0_2px_10px_-2px_hsl(var(--accent)/0.45)] hover:shadow-[0_6px_16px_-3px_hsl(var(--accent)/0.55)] hover:brightness-105',
-        destructive:
-          'bg-gradient-to-b from-destructive to-destructive/90 text-destructive-foreground shadow-[0_2px_10px_-2px_hsl(var(--destructive)/0.38)] hover:brightness-105',
-        outline:
-          'border border-border/90 bg-card/95 text-foreground shadow-xs hover:border-primary/45 hover:bg-primary/[0.06] hover:text-primary dark:bg-card/80 dark:hover:bg-primary/15',
-        secondary:
-          'border border-border/50 bg-secondary/90 text-secondary-foreground shadow-xs hover:bg-secondary hover:border-primary/30',
-        ghost: 'text-foreground hover:bg-primary/10 hover:text-primary dark:hover:bg-white/[0.08]',
-        link: 'text-primary underline-offset-4 hover:underline hover:translate-y-0',
+        default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover',
+        accent: 'bg-accent text-accent-foreground shadow-xs hover:opacity-90',
+        destructive: 'bg-destructive text-destructive-foreground shadow-xs hover:opacity-90',
+        outline: 'border border-input bg-card text-foreground hover:border-primary hover:text-primary',
+        secondary: 'border border-border bg-secondary text-secondary-foreground hover:border-primary/40 hover:text-primary',
+        ghost: 'text-foreground hover:bg-muted',
+        link: 'text-primary hover:underline',
       },
       size: {
-        default: 'h-9 px-4 py-2',
-        sm: 'h-8 rounded-lg px-3 text-xs',
-        lg: 'h-11 rounded-xl px-6 text-base',
-        icon: 'h-9 w-9 rounded-xl',
+        default: 'h-8 px-3.5 py-1',
+        sm: 'h-7 rounded-md px-2.5 text-xs',
+        lg: 'h-10 rounded-md px-5 text-sm',
+        icon: 'h-8 w-8 rounded-md',
       },
     },
     defaultVariants: {
@@ -41,21 +36,9 @@ export interface ButtonProps
   asChild?: boolean
 }
 
-export function Button({
-  asChild = false,
-  className,
-  size,
-  variant,
-  ...props
-}: ButtonProps) {
+export function Button({ asChild = false, className, size, variant, ...props }: ButtonProps) {
   const Component = asChild ? Slot : 'button'
-
-  return (
-    <Component
-      className={cn(buttonVariants({ size, variant }), className)}
-      {...props}
-    />
-  )
+  return <Component className={cn(buttonVariants({ size, variant }), className)} {...props} />
 }
 
 export { buttonVariants }
