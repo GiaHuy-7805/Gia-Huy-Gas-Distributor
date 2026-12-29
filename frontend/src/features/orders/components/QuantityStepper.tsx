@@ -6,15 +6,10 @@ import { Button, cn, Input } from '../../../shared/ui'
 interface QuantityStepperProps {
   value: number
   onChange: (value: number) => void
-  /** Tên sản phẩm cho trình đọc màn hình. */
   productName: string
   invalid?: boolean
 }
 
-/**
- * Bộ chỉnh số lượng: nút −/+ và ô nhập. Khi đang gõ giữ chuỗi cục bộ để gõ được ô trống;
- * rời ô thì chốt về số nguyên hợp lệ ≥ 1.
- */
 export function QuantityStepper({ value, onChange, productName, invalid = false }: QuantityStepperProps) {
   const [draft, setDraft] = useState<string | null>(null)
 

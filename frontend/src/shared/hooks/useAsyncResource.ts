@@ -4,22 +4,12 @@ export type AsyncStatus = 'loading' | 'success' | 'error'
 
 export interface AsyncResource<T> {
   status: AsyncStatus
-  /** Giữ dữ liệu cũ trong lúc tải lại để bảng không bị nháy trống. */
   data: T | null
   error: unknown
   reload: () => void
 }
 
-/**
- * Tải dữ liệu qua service. `load` phải ổn định (bọc bằng useCallback theo các tham số);
- * khi `load` đổi hoặc gọi `reload()` thì tải lại. Kết quả của lần tải cũ bị bỏ qua nếu đã có lần mới.
- */
 export interface AsyncResourceOptions {
-  /**
-   * Mặc định `true`: khi `load` đổi (ví dụ đổi bộ lọc) vẫn giữ dữ liệu cũ trong lúc tải. Đặt `false` cho dữ liệu
-   * theo từng đối tượng/phạm vi (chi tiết một khoản, theo người dùng) để không hiện nhầm dữ liệu của đối tượng khác.
-   * `reload()` luôn giữ dữ liệu cũ trong lúc tải lại.
-   */
   keepPreviousData?: boolean
 }
 

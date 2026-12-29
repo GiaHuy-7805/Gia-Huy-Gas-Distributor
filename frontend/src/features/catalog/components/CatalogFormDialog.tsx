@@ -35,12 +35,9 @@ type FormField = 'code' | 'name' | 'description' | 'warehouse'
 type FormErrors = Partial<Record<FormField, string>>
 
 interface CatalogFormDialogProps {
-  /** `null` = thêm mới; có giá trị = sửa. */
   item: CatalogItem | null
-  /** `thương hiệu` hoặc `loại hàng`. */
   noun: string
   service: CatalogService
-  /** Loại hàng: bắt buộc chọn kho khi tạo, khóa khi sửa. */
   withWarehouse?: boolean
   onClose: () => void
   onSaved: () => void
@@ -65,7 +62,6 @@ function validate(values: CatalogInput, noun: string): FormErrors {
 
 const FIELD_ORDER: readonly FormField[] = ['code', 'name', 'warehouse', 'description']
 
-/** Form thêm/sửa dùng chung cho thương hiệu và loại hàng. Lỗi trùng mã/tên lấy từ phản hồi của service. */
 export function CatalogFormDialog({ item, noun, service, withWarehouse = false, onClose, onSaved }: CatalogFormDialogProps) {
   const notify = useNotify()
   const isEdit = item !== null
@@ -124,7 +120,6 @@ export function CatalogFormDialog({ item, noun, service, withWarehouse = false, 
       }
       setErrors(mapped)
       if (Object.keys(mapped).length > 0) focusFirstError(mapped)
-      // Lỗi theo trường đã hiện dưới ô nhập; các lỗi khác (mạng, 404, 501...) hiện ở đầu form.
       if (Object.keys(mapped).length === 0 || !(error instanceof ApiError)) setFormError(getErrorMessage(error))
     } finally {
       setSubmitting(false)

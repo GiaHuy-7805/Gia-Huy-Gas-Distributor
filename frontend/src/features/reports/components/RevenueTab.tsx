@@ -39,7 +39,6 @@ function csvRows(report: RevenueReport) {
   ]
 }
 
-/** UC-21 · BR-23. */
 export function RevenueTab({ filter }: { filter: ReportFilter }) {
   const load = useCallback(() => reportService.revenue(filter), [filter])
   const { status, data, error, reload } = useAsyncResource(load)

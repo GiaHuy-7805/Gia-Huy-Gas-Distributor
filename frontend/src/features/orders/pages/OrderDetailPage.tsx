@@ -34,7 +34,6 @@ function CancellationBanner({ order }: { order: OrderDetail }) {
   )
 }
 
-/** WF-10 · Chi tiết đơn. */
 export function OrderDetailPage() {
   const { orderId } = useParams()
   const navigate = useNavigate()

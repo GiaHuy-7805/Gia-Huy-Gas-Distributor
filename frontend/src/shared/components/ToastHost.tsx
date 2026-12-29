@@ -16,10 +16,6 @@ const VARIANT_STYLE: Record<ToastVariant, { icon: typeof Info; className: string
 
 let nextToastId = 1
 
-/**
- * Toast tạm thời DUY NHẤT của ứng dụng (Radix Toast, một viewport). Đặt một lần trong AppProviders.
- * `useToast`, `useNotify` và `useToastHost` đều đi qua đây; thông báo nghiệp vụ lưu trữ nằm ở features/notifications.
- */
 export function ToastHost({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([])
 

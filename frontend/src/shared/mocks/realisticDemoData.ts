@@ -14,15 +14,6 @@ import { refreshOrderAmounts } from '../../features/orders/lib/orderAmounts'
 import { buildShellConfirmation, shellQuantityOf } from '../../features/orders/lib/shellPricing'
 import { buildOrderLines, shellChargeOf, summarizeLines } from '../../features/orders/mocks/mockOrders'
 
-/**
- * BỘ DỮ LIỆU VẬN HÀNH THỰC TẾ — Đại lý Gas Gia Huy (18/1 Cầu Bè, phường Tây Nha Trang, Khánh Hòa).
- * Dùng khi chạy giao diện thực tế (`npm run dev`, `MODE !== 'test'`).
- * - 14 thương hiệu & 24 sản phẩm thật tại thị trường Việt Nam (Gas 12kg/45kg, Gạo ST25/Lộc Trời/Vua Gạo/Nàng Hoa, Nước La Vie/Vĩnh Hảo/Vihawa/Ion-Life/Bidrico/Aquafina/Satori).
- * - 100 khách hàng tại Nha Trang – Khánh Hòa (60 LE, 30 QUAN có giá thỏa thuận, 10 VANG_LAI).
- * - 6 người giao hàng (5 đang làm, 1 đã nghỉ).
- * - ~90 đơn hàng thực tế trải dài 45 ngày gần nhất đến hôm nay (đơn nháp, hoàn thành, hủy, nợ quá hạn/đến hạn/sắp đến hạn, kỳ tháng, mượn vỏ, thu mua vỏ trả khách).
- */
-
 export interface DemoBrandSeed {
   id: string
   code: string
@@ -72,20 +63,17 @@ export interface DemoProductMeta extends Product {
 
 export function buildRealisticProducts(): DemoProductMeta[] {
   return [
-    // Gas nhỏ 12kg (giá lẻ thị trường Khánh Hòa 2026: 595k – 620k)
     { id: 'p-gas12-plx', code: 'GAS12-PLX', name: 'Gas Petrolimex 12kg (van chụp)', brand: 'Petrolimex Gas', brandId: 'br-petrolimex', category: 'GAS_NHO', categoryId: 'cat-gas-nho', unit: 'bình', defaultPrice: 615_000, oldPrice: 595_000, hasContainer: true, stockFull: 28, stockEmpty: 14, description: 'Bình gas dân dụng Petrolimex 12kg chính hãng, màng co chống giả.' },
     { id: 'p-gas12-sp', code: 'GAS12-SP', name: 'Gas Saigon Petro 12kg (xám/đỏ)', brand: 'Saigon Petro', brandId: 'br-saigon-petro', category: 'GAS_NHO', categoryId: 'cat-gas-nho', unit: 'bình', defaultPrice: 605_000, oldPrice: 590_000, hasContainer: true, stockFull: 24, stockEmpty: 11, description: 'Bình gas Saigon Petro 12kg phổ biến cho hộ gia đình.' },
     { id: 'p-gas12-pv', code: 'GAS12-PV', name: 'Gas PetroVietnam 12kg (PV Gas)', brand: 'PetroVietnam Gas', brandId: 'br-pvgas', category: 'GAS_NHO', categoryId: 'cat-gas-nho', unit: 'bình', defaultPrice: 620_000, oldPrice: 600_000, hasContainer: true, stockFull: 7, stockEmpty: 9, description: 'Bình gas PV Gas LPG 12kg phân phối khu vực Khánh Hòa.' },
     { id: 'p-gas12-gd', code: 'GAS12-GD', name: 'Gas Gia Đình 12kg (xanh/vàng)', brand: 'Gia Đình Gas', brandId: 'br-giadinh', category: 'GAS_NHO', categoryId: 'cat-gas-nho', unit: 'bình', defaultPrice: 595_000, oldPrice: 580_000, hasContainer: true, stockFull: 19, stockEmpty: 8, description: 'Bình gas Gia Đình 12kg lửa xanh, tiết kiệm gas.' },
     { id: 'p-gas12-tt', code: 'GAS12-TT', name: 'Gas TotalGas 12kg', brand: 'TotalGas', brandId: 'br-totalgas', category: 'GAS_NHO', categoryId: 'cat-gas-nho', unit: 'bình', defaultPrice: 610_000, oldPrice: 595_000, hasContainer: true, stockFull: 6, stockEmpty: 5, description: 'Bình gas TotalGas 12kg tiêu chuẩn an toàn châu Âu.' },
 
-    // Gas lớn 45kg (giá công nghiệp 2026: 2.250k – 2.350k)
     { id: 'p-gas45-plx', code: 'GAS45-PLX', name: 'Gas Petrolimex công nghiệp 45kg', brand: 'Petrolimex Gas', brandId: 'br-petrolimex', category: 'GAS_LON', categoryId: 'cat-gas-lon', unit: 'bình', defaultPrice: 2_320_000, oldPrice: 2_250_000, hasContainer: true, stockFull: 14, stockEmpty: 6, description: 'Bình gas công nghiệp 45kg chuyên dụng cho quán ăn, nhà hàng.' },
     { id: 'p-gas45-sp', code: 'GAS45-SP', name: 'Gas Saigon Petro công nghiệp 45kg', brand: 'Saigon Petro', brandId: 'br-saigon-petro', category: 'GAS_LON', categoryId: 'cat-gas-lon', unit: 'bình', defaultPrice: 2_280_000, oldPrice: 2_210_000, hasContainer: true, stockFull: 12, stockEmpty: 5, description: 'Bình gas công nghiệp Saigon Petro 45kg áp suất ổn định.' },
     { id: 'p-gas45-pv', code: 'GAS45-PV', name: 'Gas PetroVietnam công nghiệp 45kg', brand: 'PetroVietnam Gas', brandId: 'br-pvgas', category: 'GAS_LON', categoryId: 'cat-gas-lon', unit: 'bình', defaultPrice: 2_350_000, oldPrice: 2_280_000, hasContainer: true, stockFull: 4, stockEmpty: 3, description: 'Bình gas công nghiệp PV Gas 45kg cho bếp ăn lớn, khách sạn.' },
     { id: 'p-gas45-gd', code: 'GAS45-GD', name: 'Gas Gia Đình công nghiệp 45kg', brand: 'Gia Đình Gas', brandId: 'br-giadinh', category: 'GAS_LON', categoryId: 'cat-gas-lon', unit: 'bình', defaultPrice: 2_250_000, oldPrice: 2_190_000, hasContainer: true, stockFull: 10, stockEmpty: 4, description: 'Bình gas công nghiệp Gia Đình 45kg giá tối ưu cho quán bình dân.' },
 
-    // Gạo (tính giá theo 1 kg, mặc định bán 1 bao chuẩn 25 kg, cho phép sớt lẻ bất kỳ số kg)
     { id: 'p-gao-st25-oc5', code: 'GAO-ST25-OC5', name: 'Gạo ST25 Ông Cua', brand: 'Gạo Ông Cua', brandId: 'br-ongcua', category: 'GAO', categoryId: 'cat-gao', unit: 'kg', defaultPrice: 43_000, oldPrice: 41_000, hasContainer: false, stockFull: 170, stockEmpty: null, description: 'Gạo đặc sản ST25 chính hãng Hồ Quang Trí, bán theo kg (chuẩn bao 25kg).' },
     { id: 'p-gao-st25-vg5', code: 'GAO-ST25-VG5', name: 'Gạo Vua Gạo ST25', brand: 'Vua Gạo', brandId: 'br-vuagao', category: 'GAO', categoryId: 'cat-gao', unit: 'kg', defaultPrice: 37_000, oldPrice: 35_600, hasContainer: false, stockFull: 130, stockEmpty: null, description: 'Gạo thơm ST25 Vua Gạo sạch, bán theo kg (chuẩn bao 25kg).' },
     { id: 'p-gao-hnt-tl5', code: 'GAO-HNT-TL5', name: 'Gạo Hạt Ngọc Trời Thiên Long', brand: 'Lộc Trời', brandId: 'br-loctroi', category: 'GAO', categoryId: 'cat-gao', unit: 'kg', defaultPrice: 26_000, oldPrice: 25_000, hasContainer: false, stockFull: 210, stockEmpty: null, description: 'Gạo thơm dẻo Lộc Trời chuẩn SRP, bán theo kg (chuẩn bao 25kg).' },
@@ -94,7 +82,6 @@ export function buildRealisticProducts(): DemoProductMeta[] {
     { id: 'p-gao-nh-25', code: 'GAO-NH-25', name: 'Gạo Nàng Hoa (cho quán)', brand: 'Gạo Nàng Hoa', brandId: 'br-nanghoa', category: 'GAO', categoryId: 'cat-gao', unit: 'kg', defaultPrice: 21_200, oldPrice: 20_600, hasContainer: false, stockFull: 375, stockEmpty: null, description: 'Gạo Nàng Hoa chuẩn bao 25kg cho quán cơm, cho phép sớt lẻ theo kg.' },
     { id: 'p-gao-tt-10', code: 'GAO-TT-10', name: 'Gạo Thơm Thái hạt dài', brand: 'Vua Gạo', brandId: 'br-vuagao', category: 'GAO', categoryId: 'cat-gao', unit: 'kg', defaultPrice: 20_000, oldPrice: 19_500, hasContainer: false, stockFull: 300, stockEmpty: null, description: 'Gạo Thơm Thái mềm cơm, bán theo kg (chuẩn bao 25kg).' },
 
-    // Nước uống đóng bình & thùng chai (giá thị trường 2026)
     { id: 'p-nuoc-lv-19', code: 'NUOC-LV-19L', name: 'Nước khoáng La Vie bình 19L', brand: 'La Vie', brandId: 'br-lavie', category: 'NUOC', categoryId: 'cat-nuoc', unit: 'bình', defaultPrice: 72_000, oldPrice: 68_000, hasContainer: false, stockFull: 55, stockEmpty: null, description: 'Nước khoáng thiên nhiên La Vie 19L (úp máy / có vòi).' },
     { id: 'p-nuoc-lv-viva', code: 'NUOC-LV-VIVA', name: 'Nước tinh khiết La Vie Viva có vòi 18.5L', brand: 'La Vie', brandId: 'br-lavie', category: 'NUOC', categoryId: 'cat-nuoc', unit: 'bình', defaultPrice: 64_000, oldPrice: 60_000, hasContainer: false, stockFull: 48, stockEmpty: null, description: 'Nước tinh khiết La Vie Viva bình có vòi 18.5L.' },
     { id: 'p-nuoc-vh-20', code: 'NUOC-VH-20L', name: 'Nước khoáng Vĩnh Hảo bình 20L', brand: 'Vĩnh Hảo', brandId: 'br-vinhhao', category: 'NUOC', categoryId: 'cat-nuoc', unit: 'bình', defaultPrice: 75_000, oldPrice: 72_000, hasContainer: false, stockFull: 40, stockEmpty: null, description: 'Nước khoáng thiên nhiên Vĩnh Hảo bình 20L.' },
@@ -116,8 +103,6 @@ export function buildRealisticDeliveryPeople(): DeliveryPerson[] {
     { id: 'dp-loc', fullName: 'Đặng Hữu Lộc', status: 'DA_NGHI', phone: '0914 662 309' },
   ]
 }
-
-/* ------------------------------------------------------------------ 100 Khách hàng Nha Trang */
 
 const LE_NAMES: readonly string[] = [
   'Nguyễn Thị Hoa', 'Trần Văn Minh', 'Lê Thị Mai', 'Phạm Quang Hải', 'Huỳnh Thị Lan',
@@ -193,11 +178,10 @@ export function buildRealisticCustomers(): Customer[] {
   const validFrom = shiftDateKey(today, -120)
   const customers: Customer[] = []
 
-  // 60 Khách lẻ (LE: KH0001 – KH0060)
   LE_NAMES.forEach((name, idx) => {
     const num = idx + 1
-    const monthly = idx < 10 // 10 hộ gia đình thân thiết dùng chế độ kỳ tháng
-    const allowCredit = idx < 55 // 5 khách đang tắt quyền mua nợ
+    const monthly = idx < 10
+    const allowCredit = idx < 55
     customers.push({
       id: `c-le-${String(num).padStart(3, '0')}`,
       code: `KH${String(num).padStart(4, '0')}`,
@@ -219,12 +203,11 @@ export function buildRealisticCustomers(): Customer[] {
     })
   })
 
-  // 30 Khách quán (QUAN: KH0101 – KH0130) — có giá thỏa thuận theo sản phẩm
   QUAN_NAMES.forEach((name, idx) => {
     const num = 101 + idx
-    const monthly = idx < 8 // 8 quán lớn chạy kỳ công nợ cuối tháng
-    const discount12 = 15_000 + (idx % 5) * 5_000 // giảm 15k – 35k / bình 12kg
-    const discount45 = 60_000 + (idx % 4) * 20_000 // giảm 60k – 120k / bình 45kg
+    const monthly = idx < 8
+    const discount12 = 15_000 + (idx % 5) * 5_000
+    const discount45 = 60_000 + (idx % 4) * 20_000
     customers.push({
       id: `c-quan-${String(idx + 1).padStart(3, '0')}`,
       code: `KH${String(num).padStart(4, '0')}`,
@@ -252,7 +235,6 @@ export function buildRealisticCustomers(): Customer[] {
     })
   })
 
-  // 10 Khách vãng lai (VANG_LAI: KH0201 – KH0210) — không nợ tiền, không nợ vỏ
   VANG_LAI_NAMES.forEach((name, idx) => {
     const num = 201 + idx
     customers.push({
@@ -278,8 +260,6 @@ export function buildRealisticCustomers(): Customer[] {
   return customers
 }
 
-/* ------------------------------------------------------------------ ~90 Đơn hàng vận hành 45 ngày */
-
 interface OrderBlueprint {
   daysAgo: number
   hour: number
@@ -289,8 +269,8 @@ interface OrderBlueprint {
   shipperIdx?: number
   status: 'NHAP' | 'HOAN_THANH' | 'HUY'
   shellMode?: 'exchange' | 'buy' | 'borrow' | 'buyback_payout'
-  payRatio?: number // 1 = đủ, 0 = nợ hết, 0.5 = trả nửa
-  dueOffsetDays?: number // so với hôm nay (âm = quá hạn, 0 = hôm nay, 1..3 = sắp đến hạn)
+  payRatio?: number
+  dueOffsetDays?: number
   partialDebtCollected?: number
   returnedBorrowed?: number
   note?: string
@@ -310,37 +290,30 @@ export function buildRealisticOrders(ctx: {
   const { customers, products, deliveryPeople, pricing } = ctx
 
   const blueprints: OrderBlueprint[] = [
-    // ===== HÔM NAY (daysAgo = 0): 5 NHÁP + 6 HOÀN THÀNH + 1 HỦY =====
     { daysAgo: 0, hour: 8, customerIdx: 60, items: [{ productId: 'p-gas45-plx', qty: 2, shellCount: 0 }, { productId: 'p-gao-nh-25', qty: 2 }], delivery: true, shipperIdx: 0, status: 'NHAP', note: 'Giao trước 10h cho bếp trưa' },
     { daysAgo: 0, hour: 9, customerIdx: 0, items: [{ productId: 'p-gas12-plx', qty: 1, shellCount: 0 }, { productId: 'p-nuoc-lv-19', qty: 2 }], delivery: true, shipperIdx: 1, status: 'NHAP', note: 'Đổi vỏ bình cũ Petrolimex' },
     { daysAgo: 0, hour: 10, customerIdx: 64, items: [{ productId: 'p-gas45-pv', qty: 6, shellCount: 0 }], delivery: true, shipperIdx: 2, status: 'NHAP', note: 'Đơn đặt 6 bình (kho còn 4 — dùng để demo duyệt thiếu hàng & đơn bổ sung)' },
     { daysAgo: 0, hour: 11, customerIdx: 90, items: [{ productId: 'p-gas12-sp', qty: 1, shellCount: 1 }, { productId: 'p-gao-st25-oc5', qty: 1 }], delivery: false, status: 'NHAP', note: 'Khách vãng lai mua kèm vỏ mới tại quầy' },
     { daysAgo: 0, hour: 13, customerIdx: 12, items: [{ productId: 'p-gao-hnt-tl5', qty: 2 }, { productId: 'p-nuoc-vhw-20', qty: 3 }], delivery: true, shipperIdx: 3, status: 'NHAP' },
 
-    // 6 đơn hoàn thành hôm nay (doanh thu hôm nay + đa dạng tình huống)
     { daysAgo: 0, hour: 7, customerIdx: 61, items: [{ productId: 'p-gas45-sp', qty: 2, shellCount: 0 }, { productId: 'p-nuoc-aqf-500', qty: 3 }], delivery: true, shipperIdx: 0, status: 'HOAN_THANH', shellMode: 'exchange', payRatio: 1 },
     { daysAgo: 0, hour: 8, customerIdx: 62, items: [{ productId: 'p-gas12-plx', qty: 3, shellCount: 0 }, { productId: 'p-gao-nh-25', qty: 1 }], delivery: true, shipperIdx: 1, status: 'HOAN_THANH', shellMode: 'borrow', payRatio: 0.5, dueOffsetDays: 15 },
     { daysAgo: 0, hour: 9, customerIdx: 2, items: [{ productId: 'p-gas12-gd', qty: 1, shellCount: 1 }, { productId: 'p-nuoc-bd-19', qty: 2 }], delivery: true, shipperIdx: 2, status: 'HOAN_THANH', shellMode: 'buy', payRatio: 1 },
     { daysAgo: 0, hour: 10, customerIdx: 63, items: [{ productId: 'p-gas12-sp', qty: 1, shellCount: 0 }], delivery: false, status: 'HOAN_THANH', shellMode: 'buyback_payout', payRatio: 1, note: 'Khách thanh lý 5 vỏ 12kg cũ, cửa hàng trả lại phần chênh' },
     { daysAgo: 0, hour: 11, customerIdx: 15, items: [{ productId: 'p-gas12-plx', qty: 1, shellCount: 0 }, { productId: 'p-gao-st25-vg5', qty: 2 }, { productId: 'p-nuoc-lv-viva', qty: 2 }], delivery: true, shipperIdx: 4, status: 'HOAN_THANH', shellMode: 'exchange', payRatio: 1 },
     { daysAgo: 0, hour: 12, customerIdx: 91, items: [{ productId: 'p-gao-tt-10', qty: 1 }, { productId: 'p-nuoc-vh-20', qty: 2 }], delivery: false, status: 'HOAN_THANH', payRatio: 1 },
-    // 1 đơn hủy hôm nay (chỉ ADMIN thấy khi lọc Đã hủy)
     { daysAgo: 0, hour: 9, customerIdx: 5, items: [{ productId: 'p-gas12-sp', qty: 1, shellCount: 0 }], delivery: true, shipperIdx: 1, status: 'HUY', note: 'Khách báo hủy do đi vắng đột xuất' },
 
-    // ===== NỢ QUÁ HẠN, ĐẾN HẠN HÔM NAY, SẮP ĐẾN HẠN (1–3 NGÀY) =====
     { daysAgo: 28, hour: 9, customerIdx: 65, items: [{ productId: 'p-gas45-plx', qty: 2, shellCount: 0 }], delivery: true, shipperIdx: 0, status: 'HOAN_THANH', shellMode: 'borrow', payRatio: 0.3, dueOffsetDays: -12, partialDebtCollected: 500_000, returnedBorrowed: 1 },
     { daysAgo: 25, hour: 10, customerIdx: 66, items: [{ productId: 'p-gas45-sp', qty: 1, shellCount: 0 }, { productId: 'p-gao-nh-25', qty: 2 }], delivery: true, shipperIdx: 1, status: 'HOAN_THANH', shellMode: 'exchange', payRatio: 0.4, dueOffsetDays: -8 },
     { daysAgo: 21, hour: 14, customerIdx: 14, items: [{ productId: 'p-gas12-plx', qty: 2, shellCount: 0 }, { productId: 'p-gao-st25-oc5', qty: 2 }], delivery: true, shipperIdx: 2, status: 'HOAN_THANH', shellMode: 'borrow', payRatio: 0, dueOffsetDays: -5 },
     { daysAgo: 19, hour: 15, customerIdx: 68, items: [{ productId: 'p-gas12-sp', qty: 4, shellCount: 0 }], delivery: true, shipperIdx: 5, status: 'HOAN_THANH', shellMode: 'borrow', payRatio: 0.25, dueOffsetDays: -3, returnedBorrowed: 2 },
-    // Đến hạn HÔM NAY (dueOffsetDays = 0)
     { daysAgo: 15, hour: 8, customerIdx: 69, items: [{ productId: 'p-gas45-plx', qty: 1, shellCount: 0 }, { productId: 'p-nuoc-aqf-500', qty: 4 }], delivery: true, shipperIdx: 0, status: 'HOAN_THANH', shellMode: 'exchange', payRatio: 0.5, dueOffsetDays: 0 },
     { daysAgo: 15, hour: 11, customerIdx: 18, items: [{ productId: 'p-gas12-gd', qty: 2, shellCount: 0 }], delivery: true, shipperIdx: 3, status: 'HOAN_THANH', shellMode: 'exchange', payRatio: 0, dueOffsetDays: 0 },
-    // Sắp đến hạn trong 1–3 ngày tới (DEBT_UPCOMING)
     { daysAgo: 13, hour: 9, customerIdx: 70, items: [{ productId: 'p-gas45-sp', qty: 1, shellCount: 0 }], delivery: true, shipperIdx: 1, status: 'HOAN_THANH', shellMode: 'borrow', payRatio: 0.4, dueOffsetDays: 1 },
     { daysAgo: 12, hour: 16, customerIdx: 71, items: [{ productId: 'p-gas12-plx', qty: 3, shellCount: 0 }, { productId: 'p-gao-nh-10', qty: 2 }], delivery: true, shipperIdx: 2, status: 'HOAN_THANH', shellMode: 'exchange', payRatio: 0.3, dueOffsetDays: 2 },
     { daysAgo: 10, hour: 10, customerIdx: 22, items: [{ productId: 'p-gas12-sp', qty: 1, shellCount: 0 }, { productId: 'p-gao-st25-oc5', qty: 2 }], delivery: true, shipperIdx: 4, status: 'HOAN_THANH', shellMode: 'exchange', payRatio: 0, dueOffsetDays: 3 },
 
-    // ===== KHÁCH CHẾ ĐỘ KỲ THÁNG (THEO_KY): tháng trước còn nợ + tháng này gộp kỳ =====
     { daysAgo: 35, hour: 9, customerIdx: 60, items: [{ productId: 'p-gas45-plx', qty: 1, shellCount: 0 }], delivery: true, shipperIdx: 0, status: 'HOAN_THANH', shellMode: 'exchange', payRatio: 0.6 },
     { daysAgo: 6, hour: 8, customerIdx: 60, items: [{ productId: 'p-gas45-plx', qty: 2, shellCount: 0 }], delivery: true, shipperIdx: 0, status: 'HOAN_THANH', shellMode: 'exchange', payRatio: 0.5 },
     { daysAgo: 2, hour: 10, customerIdx: 60, items: [{ productId: 'p-gas12-plx', qty: 2, shellCount: 0 }, { productId: 'p-gao-nh-25', qty: 1 }], delivery: true, shipperIdx: 1, status: 'HOAN_THANH', shellMode: 'borrow', payRatio: 0 },
@@ -348,14 +321,12 @@ export function buildRealisticOrders(ctx: {
     { daysAgo: 1, hour: 9, customerIdx: 1, items: [{ productId: 'p-gao-st25-vg5', qty: 2 }, { productId: 'p-nuoc-vhw-20', qty: 2 }], delivery: true, shipperIdx: 2, status: 'HOAN_THANH', payRatio: 0 },
   ]
 
-  // Sinh thêm ~62 đơn lịch sử đều trong 44 ngày qua (mỗi ngày 1–2 đơn) để biểu đồ doanh thu & so sánh kỳ trước tự nhiên
   const gas12Ids = ['p-gas12-plx', 'p-gas12-sp', 'p-gas12-pv', 'p-gas12-gd', 'p-gas12-tt']
   const gas45Ids = ['p-gas45-plx', 'p-gas45-sp', 'p-gas45-pv', 'p-gas45-gd']
   const gaoIds = ['p-gao-st25-oc5', 'p-gao-st25-vg5', 'p-gao-hnt-tl5', 'p-gao-hnt-bd5', 'p-gao-nh-10', 'p-gao-nh-25', 'p-gao-tt-10']
   const nuocIds = ['p-nuoc-lv-19', 'p-nuoc-lv-viva', 'p-nuoc-vh-20', 'p-nuoc-vhw-20', 'p-nuoc-il-19', 'p-nuoc-bd-19', 'p-nuoc-aqf-500', 'p-nuoc-str-20']
 
   for (let d = 1; d <= 42; d += 1) {
-    // 1 đơn khách quán / ngày
     const quanIdx = 60 + ((d * 3) % 30)
     const isBig = d % 2 === 0
     const gasProd = isBig ? gas45Ids[d % gas45Ids.length]! : gas12Ids[d % gas12Ids.length]!
@@ -378,7 +349,6 @@ export function buildRealisticOrders(ctx: {
       returnedBorrowed: d % 6 === 0 && d > 15 ? 1 : 0,
     })
 
-    // Thêm 1 đơn khách lẻ hoặc vãng lai mỗi 2 ngày
     if (d % 2 === 0) {
       const custIdx = d % 10 === 0 ? 90 + ((d / 10) % 10) : (d * 2) % 60
       const gId = gas12Ids[(d + 1) % gas12Ids.length]!
@@ -400,7 +370,6 @@ export function buildRealisticOrders(ctx: {
     }
   }
 
-  // Sắp xếp theo ngày tạo tăng dần để số hóa đơn YYYYMMDD-001 tăng đúng thứ tự từng ngày
   blueprints.sort((a, b) => b.daysAgo - a.daysAgo || a.hour - b.hour)
 
   const dailySeq = new Map<string, number>()

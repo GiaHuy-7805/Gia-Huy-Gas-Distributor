@@ -9,18 +9,15 @@ import type { OrderStore } from './orderStore'
 interface DraftOrderInput {
   customerId: string
   lines: readonly { productId: string; quantity: number; shellCount?: number }[]
-  /** Mặc định tại quầy. Giao tận nơi: đơn chưa có người giao cho tới khi quản lý gán ở Danh sách đơn. */
   deliveryMode?: DeliveryMode
   note?: string
   creator?: StaffRef
   now?: number
   shipper?: DeliveryPersonRef | null
   supplementOf?: OrderDetail['supplementOf']
-  /** Dòng đã chụp giá sẵn (đơn bổ sung). */
   prebuiltLines?: readonly OrderLine[]
 }
 
-/** Gắn số "Vỏ kèm theo" vào dòng gas; bỏ trống giữ hành vi cũ (tính vỏ cho mọi bình). */
 export function withShellCounts(lines: readonly OrderLine[], specs: readonly { shellCount?: number }[]): OrderLine[] {
   return lines.map((line, index) => {
     const count = specs[index]?.shellCount
@@ -28,11 +25,6 @@ export function withShellCounts(lines: readonly OrderLine[], specs: readonly { s
   })
 }
 
-/**
- * Tạo đơn nháp mới: tính sẵn tiền gas + tiền vỏ bán (snapshot giá tại thời điểm tạo), chưa thanh toán (paidAmount = 0,
- * paymentConfirmedAt = null), chưa xác nhận vỏ, chưa có nợ, chưa có hóa đơn chính thức (invoice = null).
- * Đơn được thêm vào kho chung nên Danh sách đơn thấy ngay.
- */
 export function createDraftOrder(store: OrderStore, input: DraftOrderInput): OrderDetail {
   const customer = store.customers.find((item) => item.id === input.customerId)
   if (!customer) throw new Error(`Mock: không có khách ${input.customerId}`)

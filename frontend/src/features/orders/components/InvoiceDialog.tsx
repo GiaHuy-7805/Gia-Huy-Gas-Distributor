@@ -14,14 +14,11 @@ interface InvoiceDialogProps {
   orderId: string
   viewer: OrderViewer
   open: boolean
-  /** Mở hộp thoại in của trình duyệt ngay khi hóa đơn hiện ra. */
   autoPrint: boolean
-  /** `provisional`: Hóa đơn tạm tính (đơn nháp). `official`: Hóa đơn bán hàng chính thức (đơn đã hoàn thành). */
   mode?: 'provisional' | 'official'
   onOpenChange: (open: boolean) => void
 }
 
-/** Xem và in hóa đơn: tự phân biệt Hóa đơn tạm tính (đơn nháp) và Hóa đơn bán hàng chính thức (đơn hoàn thành). */
 export function InvoiceDialog({ orderId, viewer, open, autoPrint, mode = 'provisional', onOpenChange }: InvoiceDialogProps) {
   const [invoice, setInvoice] = useState<InvoiceDocument | null>(null)
   const [paper, setPaper] = useState<PaperSize>(DEFAULT_PAPER_SIZE)

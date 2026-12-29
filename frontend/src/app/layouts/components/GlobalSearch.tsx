@@ -10,7 +10,6 @@ const SCOPE_TARGETS = [
   { key: 'sản phẩm', label: 'Tìm sản phẩm', path: ROUTE_PATHS.products, icon: <AppstoreOutlined /> },
 ] as const
 
-/** Thanh tìm nhanh chuẩn Ant Design AutoComplete + Input. */
 export function GlobalSearch({ scopes }: { scopes: readonly string[] }) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')

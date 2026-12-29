@@ -24,7 +24,6 @@ const current = (id: string) => getMockOrderSnapshot().find((order) => order.id 
 const draft = (customerId: string, productId = 'p-gas12-hp', quantity = 2, shellCount?: number): OrderDetail =>
   createDraftOrder(getOrderStore(), { customerId, lines: [{ productId, quantity, ...(shellCount === undefined ? {} : { shellCount }) }] })
 
-/** Chia vỏ theo từng dòng: mua `buy`, mượn `borrow`, phần còn lại khách đổi (trả lại). */
 function shellByLine(order: Pick<OrderDetail, 'lines'>, buy: number, borrow = 0, buybacks: ConfirmShellInput['buybacks'] = []): ConfirmShellInput {
   return {
     allocations: order.lines.flatMap((line) => (line.shell ? [{ lineId: line.id, size: line.shell.size, buy, borrow, exchange: Math.max(0, line.quantity - buy - borrow) }] : [])),
@@ -75,13 +74,11 @@ describe('Vỏ kèm theo và tiền vỏ', () => {
     expect(edited.shellChargeAmount).toBe(750_000)
     const { order: done } = await mockOrderService.confirmOrder(edited.id, confirmInput({ shell: shellByLine(edited, 3), amount: 435_000 + 750_000 }), manager)
     expect(done.totalAmount).toBe(435_000 + 750_000)
-    // 1 bình đầy xuất; 2 vỏ rỗng bán thêm ngoài số bình.
     expect(stock('p-gas12-hp')).toMatchObject({ stockFull: 23, stockEmpty: 7 })
   })
 
   it('đổi vỏ làm tổng tiền tính lại; mặc định vỏ khách trả = số bình − số vỏ mua', async () => {
     const order = draft('c-le-hoa', 'p-gas12-hp', 2)
-    // dữ liệu cũ: không khai vỏ kèm theo → tính vỏ cho mọi bình (1.370.000đ); khách mua 1, đổi 1 → 435.000 + 435.000 + 250.000
     const { order: done } = await mockOrderService.confirmOrder(order.id, confirmInput({ shell: shellByLine(order, 1), amount: 1_120_000 }), manager)
     expect(done.totalAmount).toBe(1_120_000)
     expect(done.shell?.allocations[0]).toMatchObject({ buy: 1, exchange: 1, borrow: 0 })
@@ -93,10 +90,8 @@ describe('Vỏ kèm theo và tiền vỏ', () => {
     expect(owing.shell?.borrowedQuantity).toBe(1)
     const shop = draft('c-quan-sau', 'p-gas12-hp', 1, 0)
     const { order } = await mockOrderService.confirmOrder(shop.id, confirmInput({ shell: shellByLine(shop, 0, 1, [{ size: 'NHO', condition: 'KHAC_HANG', quantity: 1 }]), amount: 305_000 }), manager)
-    // 405.000 (giá thỏa thuận) − 100.000 (thu mua khác hãng)
     expect(order.totalAmount).toBe(305_000)
     expect(order.shell?.borrowedQuantity).toBe(1)
-    // vỏ mượn không về kho; vỏ khách bán lại về kho vỏ rỗng
     expect(stock('p-gas12-hp').stockEmpty).toBe(9 + 1)
   })
 })
@@ -164,7 +159,6 @@ describe('Xác nhận: tiền, hạn nợ', () => {
     expect(receivables.find((item) => item.id === `no-o:${shop.id}`)?.dueDate).toBe(due)
     const own = receivables.find((item) => item.id === `no-o:${retail.id}`)
     expect(own).toMatchObject({ kind: 'ORDER', dueDate: due })
-    // đơn mẫu cũ chưa có hạn chọn: vẫn là hạn theo ngày tạo + số ngày hạn của khách
     const legacy = receivables.filter((item) => item.orders.every((entry) => entry.orderId !== shop.id && entry.orderId !== retail.id))
     expect(legacy.length).toBeGreaterThan(0)
   })
@@ -188,7 +182,6 @@ describe('Xác nhận: tồn kho', () => {
     const order = draft('c-le-hoa', 'p-gas12-hp', 3, 0)
     expect(stock('p-gas12-hp').stockFull).toBe(before)
     await mockOrderService.confirmOrder(order.id, confirmInput({ shell: shellByLine(order, 0), amount: 3 * 435_000 }), manager)
-    // 3 bình đầy xuất; 3 vỏ khách trả về kho vỏ rỗng
     expect(stock('p-gas12-hp')).toMatchObject({ stockFull: before - 3, stockEmpty: 9 + 3 })
     const page = await mockInventoryService.listMovements({ productId: 'p-gas12-hp', type: 'BAN', page: 1, pageSize: 10 })
     expect(page.items[0]).toMatchObject({ fullDelta: -3, emptyDelta: 3, orderCode: order.code })
@@ -205,7 +198,6 @@ describe('Xác nhận: tồn kho', () => {
     expect(current(order.id).status).toBe('NHAP')
     expect(current(order.id).lines[0]?.quantity).toBe(5)
 
-    // Hộp Xác nhận chia vỏ theo phần giao ngay (3 bình), không theo 5 bình đặt.
     const kept = { lines: order.lines.map((line) => ({ ...line, quantity: 3 })) }
     const { order: done, supplement } = await mockOrderService.confirmOrder(order.id, confirmInput({ shell: shellByLine(kept, 0), amount: 3 * 435_000, approveShortage: true }), manager)
     expect(done.lines[0]?.quantity).toBe(3)

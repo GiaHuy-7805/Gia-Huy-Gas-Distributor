@@ -14,7 +14,6 @@ interface TabListProps {
   className?: string
 }
 
-/** Thanh tab theo mẫu WAI-ARIA: mũi tên trái/phải, Home, End để di chuyển. */
 export function TabList({ tabs, value, onValueChange, label, className }: TabListProps) {
   const refs = useRef(new Map<string, HTMLButtonElement>())
 
@@ -92,7 +91,6 @@ export function Tabs({ value, onValueChange, children }: { value: string; onValu
 }
 
 export function TabsList({ children, ...props }: { children: ReactNode; 'aria-label': string }) {
-  // Mũi tên trái/phải, Home, End: chuyển focus rồi bấm tab đó.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
     const index = tabs.indexOf(document.activeElement as HTMLButtonElement)
@@ -132,7 +130,6 @@ export function TabsTrigger({ value, children }: { value: string; children: Reac
   )
 }
 
-/** `forceMount`: giữ nội dung khi không được chọn (chỉ ẩn) để form đang sửa không mất dữ liệu. */
 export function TabsContent({ value, forceMount, className, children }: { value: string; forceMount?: boolean; hidden?: boolean; className?: string; children: ReactNode }) {
   const tabs = useTabs()
   const selected = tabs.value === value

@@ -14,7 +14,6 @@ export const DELIVERY_MODE_LABELS: Record<DeliveryMode, string> = {
   DELIVERY: 'Giao tận nơi',
 }
 
-/** Nhãn trạng thái vỏ. `MUA_VO` chưa có trong StatusBadge dùng chung nên module này tự hiển thị. */
 export const SHELL_STATUS_LABELS = {
   CHUA_XAC_NHAN: 'Chưa xác nhận vỏ',
   MUA_VO: 'Mua vỏ',

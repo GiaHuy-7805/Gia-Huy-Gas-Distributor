@@ -24,37 +24,24 @@ export type RouteGroup =
   | 'Hàng hóa & kho'
   | 'Báo cáo & quản trị'
 
-/** Vị trí hiển thị trong khung ứng dụng: menu bên trái (`sidebar`) hoặc thanh trên (`header`). */
 export type RouteNav = 'sidebar' | 'header'
 
 export interface ModuleRoute {
   path: string
   title: string
   group: RouteGroup
-  /** Nơi xuất hiện trong điều hướng. */
   nav: RouteNav
-  /** Biểu tượng ở menu/thanh trên. */
   icon: LucideIcon
-  /** Vai trò được vào trang (nguồn: docs/01-nghiep-vu/Danh sach man hinh, mục 1). */
   roles: readonly Role[]
-  /** Và (nếu khai báo) phải có một trong các mã quyền này. */
   permissions?: readonly string[]
-  /** Mã wireframe theo docs/01-nghiep-vu/Danh sach man hinh. `—` nếu chưa có mã riêng. */
   screenCode: string
   useCases: string
   description: string
 }
 
-/** Chỉ ADMIN và MANAGER có tài khoản; người giao hàng là danh sách tên, không đăng nhập. */
 const MANAGEMENT: readonly Role[] = ['ADMIN', 'MANAGER']
 const ADMIN_ONLY: readonly Role[] = ['ADMIN']
 
-/**
- * Nguồn duy nhất cho phân quyền theo trang và menu. Trang dùng chung cho ADMIN/MANAGER có thể giới hạn
- * thêm ở cấp thao tác trong từng module; backend vẫn là nơi kiểm tra cuối cùng.
- * Không có trang Giao hàng (`/deliveries`) và Khách hàng hôm nay (`/customers/today`): gán người giao,
- * xác nhận tiền, xác nhận vỏ nằm trong trang Đơn hàng.
- */
 export const MODULE_ROUTES: readonly ModuleRoute[] = [
   { path: ROUTE_PATHS.dashboard, title: 'Trang chủ', group: 'Tổng quan', nav: 'sidebar', icon: LayoutDashboard, roles: MANAGEMENT, screenCode: 'WF-03', useCases: 'UC-18, UC-20, UC-21, UC-25', description: 'Tổng quan dùng chung cho ADMIN và MANAGER.' },
   { path: ROUTE_PATHS.orders, title: 'Đơn hàng', group: 'Bán hàng', nav: 'sidebar', icon: ClipboardList, roles: MANAGEMENT, screenCode: 'WF-10', useCases: 'UC-13, UC-19, UC-25', description: 'Tạo, tra cứu, xác nhận đơn và hóa đơn.' },

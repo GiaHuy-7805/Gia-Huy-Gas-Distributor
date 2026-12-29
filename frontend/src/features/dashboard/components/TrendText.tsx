@@ -3,10 +3,6 @@ import { formatPercent, formatVnd } from '../../../shared/utils/format'
 import { cn } from '../../../shared/ui'
 import type { TrendValue } from '../types'
 
-/**
- * Chênh lệch so với kỳ trước: mũi tên + dấu + chữ (không chỉ dựa vào màu). Kỳ trước bằng 0 thì không tính
- * phần trăm và nói rõ thay vì hiện số vô nghĩa.
- */
 export function TrendText({ trend, against, showAmount = false }: { trend: TrendValue; against: string; showAmount?: boolean }) {
   if (trend.changePercent === null) {
     return <span className="text-muted-foreground">Chưa có số liệu {against} để so sánh</span>

@@ -3,18 +3,12 @@ import { formatQuantity } from '../utils/format'
 import { cn, Input, type InputProps } from '../ui'
 
 interface NumberInputProps extends Omit<InputProps, 'value' | 'onChange' | 'type' | 'inputMode' | 'defaultValue'> {
-  /** `null` = chưa nhập. Chỉ nhận số nguyên không âm (VND là số nguyên, BR-21). */
   value: number | null
   onChange: (value: number | null) => void
-  /** Đơn vị hiển thị cuối ô: `đ`, `ngày`... */
   suffix?: string
   maxDigits?: number
 }
 
-/**
- * Ô nhập số nguyên: khi đang gõ hiện số thô (không nhảy con trỏ), khi rời ô hiện dạng `1.234.000`.
- * Chỉ định dạng và nhập liệu; backend mới là nơi tính toán và kiểm tra cuối cùng.
- */
 export function NumberInput({ value, onChange, suffix, maxDigits = 12, className, onFocus, onBlur, ...rest }: NumberInputProps) {
   const [editingText, setEditingText] = useState<string | null>(null)
   const display = editingText ?? (value === null ? '' : formatQuantity(value))

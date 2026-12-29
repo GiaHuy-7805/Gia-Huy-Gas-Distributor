@@ -23,10 +23,6 @@ const CREATE_OPTIONS = {
 
 type CreateKind = keyof typeof CREATE_OPTIONS
 
-/**
- * Khung của `/catalog/*`: tiêu đề, tab theo URL, tính quyền một lần rồi truyền xuống tab.
- * Khi chưa có đăng nhập thật (B1) và đang chạy mock, cho chọn vai trò xem thử; đây KHÔNG phải đăng nhập giả.
- */
 export function CatalogPage() {
   const { user, canPreview, previewRole, setPreviewRole } = usePreviewUser()
   const brandAccess = useMemo(() => getCatalogAccess(user, 'brands'), [user])

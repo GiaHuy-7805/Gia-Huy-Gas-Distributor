@@ -3,7 +3,6 @@ import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } 
 import { setPreviewViewerKey } from './useCurrentViewer'
 import { PREVIEW_VIEWERS } from './previewViewers'
 
-/** Chỉ hiện khi dùng danh tính xem trước của mock. Không phải đăng nhập: chỉ để kiểm tra phạm vi theo vai trò. */
 export function PreviewViewerSwitch({ previewKey }: { previewKey: string }) {
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-dashed bg-card px-3 py-2 sm:flex-row sm:items-center sm:gap-3">

@@ -17,7 +17,6 @@ interface SetPriceDialogProps {
   onSaved: (product: ProductDetail) => void
 }
 
-/** Đặt mức giá mới kèm ngày bắt đầu. Hiển thị rõ tác động trước khi xác nhận; chỉ ADMIN mở được. */
 export function SetPriceDialog({ open, product, onOpenChange, onSaved }: SetPriceDialogProps) {
   const today = getVietnamDateKey()
   const id = useId()

@@ -5,7 +5,6 @@ import org.springframework.http.HttpStatus;
 import java.time.Instant;
 import java.util.List;
 
-/** Khuôn response khi lỗi, dùng chung cho controller, filter và trang /error. */
 public record ApiErrorResponse(boolean success, ErrorBody error, Instant timestamp) {
 
     public record ErrorBody(String code, String message, List<FieldDetail> details) {
@@ -22,7 +21,6 @@ public record ApiErrorResponse(boolean success, ErrorBody error, Instant timesta
         return new ApiErrorResponse(false, new ErrorBody(code, message, details), Instant.now());
     }
 
-    /** Lỗi chỉ biết HTTP status (lỗi chuẩn của Spring MVC hoặc servlet container). */
     public static ApiErrorResponse ofStatus(int status) {
         if (status >= 500) {
             return of("INTERNAL_ERROR", "Lỗi hệ thống, vui lòng thử lại sau");

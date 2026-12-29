@@ -13,7 +13,6 @@ export function rangeLengthDays(range: DateRange): number {
   return daysBetween(range.from, range.to) + 1
 }
 
-/** Kỳ trước = khoảng ngày liền kề phía trước, dài bằng kỳ đang chọn (BR-23). */
 export function previousRange(range: DateRange): DateRange {
   const length = rangeLengthDays(range)
   return { from: addDaysIso(range.from, -length), to: addDaysIso(range.from, -1) }
@@ -66,7 +65,6 @@ export const GRANULARITY_LABELS: Record<Granularity, string> = {
   MONTH: 'Theo tháng',
 }
 
-/** Thứ Hai đầu tuần (0 = Chủ nhật trong JS). */
 export function weekStart(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number)
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
@@ -77,7 +75,6 @@ export { monthEnd, monthStart }
 
 const ddmm = (isoDate: string) => `${isoDate.slice(8, 10)}/${isoDate.slice(5, 7)}`
 
-/** Chia khoảng ngày thành các nhóm ngày/tuần/tháng, nhóm đầu và cuối được cắt theo khoảng chọn. */
 export function buildBuckets(range: DateRange, granularity: Granularity): { key: string; label: string; from: string; to: string }[] {
   const buckets: { key: string; label: string; from: string; to: string }[] = []
   let cursor = range.from

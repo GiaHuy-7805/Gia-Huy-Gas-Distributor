@@ -7,10 +7,6 @@ export type LoadState<T> =
   | { status: 'error'; error: unknown; message: string; code: string | null }
   | { status: 'success'; data: T }
 
-/**
- * Tải dữ liệu và trả trạng thái dạng union `state`. Tải lại khi `key` đổi hoặc gọi `reload()`;
- * `load` được đọc qua ref nên có thể truyền hàm inline. Khác `useAsyncResource` (trả trường phẳng, theo `load`).
- */
 export function useLoadState<T>(
   load: (signal: AbortSignal) => Promise<T>,
   { key = '', errorMessage }: { key?: string; errorMessage?: string } = {},

@@ -33,11 +33,9 @@ interface Buyback {
 }
 
 const count = (text: string) => Math.max(0, Number.parseInt(text.replace(/\D/g, ''), 10) || 0)
-/** Mức trả trước gợi ý; chỉ hiện mức nhỏ hơn tổng đơn, cộng thêm nút trả đủ. */
 const PREPAY_SUGGESTIONS = [0, 500_000, 1_000_000, 2_000_000]
 const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm'
 
-/** MỘT hộp xác nhận: vỏ từng dòng, tiền khách trả, hạn nợ, thiếu hàng. Bấm một lần thì đơn hoàn thành. */
 export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Props) {
   const ids = useId()
   const [data, setData] = useState<Loaded | null>(null)
@@ -77,7 +75,6 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
     const gasLines = shellConfirmed ? [] : kept.filter((line) => line.shell)
     const isVangLai = order.customer.group === 'VANG_LAI'
     const rows = gasLines.map((line) => {
-      // Vỏ mua thêm đã chốt trên đơn; ở đây chỉ nhập số vỏ khách trả, phần thiếu là nợ vỏ (VANG_LAI không được nợ vỏ).
       const buy = line.shell!.soldQuantity ?? line.quantity
       const expected = Math.max(0, line.quantity - buy)
       const exchange = isVangLai ? expected : Math.min(shells[line.id] ?? expected, expected)

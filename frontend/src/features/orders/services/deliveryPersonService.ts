@@ -4,17 +4,10 @@ import { selectAdapter } from '../../../shared/api/serviceAdapter'
 import { getOrderStore } from '../mocks/orderStore'
 import type { DeliveryPerson, DeliveryPersonInput, DeliveryPersonStatus } from '../types'
 
-/**
- * Danh sách người giao hàng (DeliveryPerson): chỉ là danh sách tên, KHÔNG có username, mật khẩu, vai trò, quyền
- * hay phiên đăng nhập. Là NGUỒN DUY NHẤT: Danh sách đơn (gán người giao) và Cài đặt cùng dùng service này.
- * Backend CHƯA có API; Live giữ NOT_IMPLEMENTED, không giả dữ liệu mock thành dữ liệu thật.
- */
 export interface DeliveryPersonService {
-  /** Mặc định trả mọi người giao. `activeOnly` chỉ trả người đang làm (danh sách chọn để gán). */
   list(options?: { activeOnly?: boolean }): Promise<DeliveryPerson[]>
   create(input: DeliveryPersonInput): Promise<DeliveryPerson>
   update(id: string, input: DeliveryPersonInput): Promise<DeliveryPerson>
-  /** Ngừng hoạt động / làm lại. Người ngừng hoạt động vẫn giữ nguyên tên trên các đơn cũ. */
   setStatus(id: string, status: DeliveryPersonStatus): Promise<DeliveryPerson>
 }
 

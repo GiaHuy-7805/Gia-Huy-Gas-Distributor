@@ -37,7 +37,6 @@ interface OrdersTableProps {
   onAction: (action: OrderRowAction, order: OrderSummary) => void
 }
 
-/** Bảng danh sách đơn hàng chuẩn Ant Design Pro Table + Dropdown menu thao tác. */
 export function OrdersTable({
   orders,
   query,

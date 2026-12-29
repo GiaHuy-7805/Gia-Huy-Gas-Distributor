@@ -19,7 +19,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** Chỉ ADMIN và MANAGER có tài khoản đăng nhập. Người giao hàng là danh bạ riêng, không phải User. */
 @Entity
 @Table(name = "users")
 public class User {
@@ -77,7 +76,6 @@ public class User {
     public User() {
     }
 
-    /** Được phép đăng nhập khi tài khoản đang ở trạng thái ACTIVE. */
     public boolean isEnabled() {
         return STATUS_ACTIVE.equals(status);
     }

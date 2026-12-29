@@ -19,11 +19,8 @@ interface ProductFormProps {
   errors: ProductFieldErrors
   catalog: CatalogData
   capabilities: ProductCapabilities
-  /** STAFF chỉ xem: mọi ô bị khóa và không có nút lưu. */
   readOnly: boolean
-  /** Sản phẩm đã có giao dịch: khóa mã để giữ lịch sử. */
   lockCode: boolean
-  /** Sản phẩm đã có giao dịch: khóa cờ `co_vo` vì sẽ làm sai lịch sử tồn bình đầy/vỏ rỗng. */
   lockContainer: boolean
   saving: boolean
   dirty: boolean

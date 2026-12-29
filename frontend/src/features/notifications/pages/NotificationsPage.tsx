@@ -27,7 +27,6 @@ function safeInternalLink(link: string | null): string | null {
   return link !== null && link.startsWith('/') && !link.startsWith('//') ? link : null
 }
 
-/** Trung tâm thông báo chuẩn Ant Design Pro. */
 export function NotificationsPage() {
   const navigate = useNavigate()
   const { token } = antdTheme.useToken()

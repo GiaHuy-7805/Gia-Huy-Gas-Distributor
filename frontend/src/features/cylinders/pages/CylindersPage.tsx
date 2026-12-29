@@ -7,7 +7,6 @@ import { Card } from '../../../shared/ui'
 import { BorrowedTab } from '../components/BorrowedTab'
 import { cylinderPolicy } from '../permissions'
 
-/** WF-11 · Vỏ bình (UC-10, UC-14, UC-15, UC-24; BR-05, BR-05b). */
 export function CylindersPage() {
   const [params, setParams] = useSearchParams()
   const { user, viewer, isPreview, previewKey } = useCurrentViewer()
@@ -21,7 +20,6 @@ export function CylindersPage() {
   const requested = params.get('tab') ?? ''
   const active = tabs.some((tab) => tab.id === requested) ? requested : (tabs[0]?.id ?? '')
 
-  /** Đổi tab xóa các tham số điền sẵn của tab trước. */
   const go = useCallback((tab: string, extra: Record<string, string> = {}) => setParams({ tab, ...extra }), [setParams])
 
   return (

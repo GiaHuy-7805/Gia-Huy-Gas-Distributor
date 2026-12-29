@@ -3,10 +3,6 @@ import { formatDateTime } from '../../../shared/utils/format'
 import { Card, CardContent, CardHeader, CardTitle, cn } from '../../../shared/ui'
 import type { OrderEvent, OrderEventType } from '../types'
 
-/**
- * Chỉ các sự kiện có trong nghiệp vụ: tạo đơn nháp, phân công người giao, xác nhận vỏ, xác nhận tiền, hoàn thành, hủy.
- * Không có mốc "đang giao/đã giao" vì giao hàng không phải trạng thái đơn.
- */
 const EVENT_STYLE: Record<OrderEventType, { icon: LucideIcon; tone: string }> = {
   TAO_DON: { icon: FilePlus2, tone: 'bg-status-new/10 text-status-new' },
   PHAN_CONG_GIAO: { icon: UserCheck, tone: 'bg-secondary text-secondary-foreground' },

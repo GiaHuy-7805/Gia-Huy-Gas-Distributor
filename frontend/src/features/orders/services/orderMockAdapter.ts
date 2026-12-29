@@ -14,14 +14,7 @@ import type { OrderService } from './orderService'
 const LATENCY_MS = 220
 const wait = () => new Promise<void>((resolve) => window.setTimeout(resolve, LATENCY_MS))
 
-/**
- * Adapter MOCK: mô phỏng backend bằng bộ nhớ trong trình duyệt (mất khi tải lại trang).
- * Đọc khách, sản phẩm từ KHO CHUNG `orderStore` (cùng kho với Danh sách đơn) và ghi đơn vừa tạo vào đó dưới dạng
- * ĐƠN NHÁP: chưa thanh toán, chưa xác nhận vỏ, chưa có nợ, chưa có hóa đơn chính thức, chưa trừ tồn.
- * Kiểm tra lại quyền ADMIN/MANAGER, khách, sản phẩm, số lượng và tồn như backend thật phải làm. Mã lỗi là giả định.
- */
 export function createMockOrderService(): OrderService {
-  // Luôn lấy kho tại thời điểm gọi (không giữ tham chiếu lâu) để cùng một kho với Danh sách đơn, kể cả khi kho được đặt lại.
   const copyCustomer = (customer: Customer): Customer => ({ ...customer })
   const copyProduct = (product: Product): Product => ({ ...product })
 
@@ -76,7 +69,6 @@ export function createMockOrderService(): OrderService {
         throw new ApiError({ status: code === 'VALIDATION_ERROR' ? 422 : 409, code, message: firstIssue.message })
       }
 
-      // Đơn nháp vào kho chung: chưa trừ tồn, chưa ghi nợ, chưa thu tiền, chưa xác nhận vỏ, chưa phát hành hóa đơn chính thức.
       for (const line of request.lines) {
         const count = line.shellCount
         if (count !== undefined && (!Number.isInteger(count) || count < 0 || count > line.quantity)) {

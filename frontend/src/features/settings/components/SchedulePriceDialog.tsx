@@ -17,7 +17,6 @@ interface SchedulePriceDialogProps {
   onSaved: (row: ProductPriceRow) => void
 }
 
-/** Đặt giá mới kèm ngày áp dụng. Giá cũ được giữ trong lịch sử, không bị ghi đè. Mount mới cho mỗi sản phẩm. */
 export function SchedulePriceDialog({ row, onClose, onSaved }: SchedulePriceDialogProps) {
   const today = todayIsoDate()
   const [price, setPrice] = useState<number | null>(null)

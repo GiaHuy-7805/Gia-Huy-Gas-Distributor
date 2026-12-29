@@ -209,7 +209,6 @@ public class DebtService {
         return new ReceivableDetailDto(r, deliveryType, shipperName, payments);
     }
 
-    /** Thu nợ tiền mặt và phân bổ vào khoản phải thu; tự động cập nhật chuỗi trả đủ đúng hạn. */
     @Transactional
     public ReceivableDto recordPayment(UUID receivableId, RecordPaymentRequest req, UUID actorId) {
         List<ReceivableDto> found = jdbc.query("""
@@ -267,7 +266,6 @@ public class DebtService {
         jdbc.update("UPDATE receivables SET amount_paid = ?, status = ? WHERE id = ?", nextPaid, nextStatus, r.id());
         jdbc.update("UPDATE orders SET payment_status = ? WHERE id = ?", nextRem == 0 ? "PAID" : "PARTIALLY_PAID", r.orderId());
 
-        // Cập nhật chuỗi thanh toán đúng hạn để tăng ngưỡng số đơn nợ đồng thời
         if (nextRem == 0) {
             LocalDate today = LocalDate.now(VN_ZONE);
             boolean onTime = !today.isAfter(r.dueDate());
@@ -293,7 +291,6 @@ public class DebtService {
                 .filter(item -> item.id().equals(r.id())).findFirst().orElseThrow();
     }
 
-    /** Sửa xác nhận tiền (giữ bản ghi cũ, tạo bản ghi mới bắt buộc ghi lý do; chỉ cho phép khi chưa thu nợ phân bổ). */
     @Transactional
     public void correctPaymentConfirmation(UUID orderId, CorrectPaymentRequest req, UUID actorId) {
         List<UUID> latestIds = jdbc.query("""

@@ -2,7 +2,6 @@ import { Card, Space, Typography, theme as antdTheme } from 'antd'
 import type { ReactNode } from 'react'
 import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 
-/** Khung đăng nhập & đổi mật khẩu chuẩn Ant Design Pro (tối giản, sạch sẽ, hỗ trợ Light/Dark). */
 export function AuthScreen({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   const { token } = antdTheme.useToken()
 

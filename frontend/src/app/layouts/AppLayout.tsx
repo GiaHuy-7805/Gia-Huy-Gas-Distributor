@@ -22,11 +22,6 @@ const { Sider, Content } = Layout
 const SIDER_EXPANDED_WIDTH = 236
 const SIDER_COLLAPSED_WIDTH = 64
 
-/**
- * Khung chính chuẩn Ant Design Pro:
- * - Desktop (>= md): Layout.Sider mặc định thu gọn 64px, tự mở rộng 236px mượt dạng overlay khi lia chuột hoặc keyboard focus (không giật layout).
- * - Mobile (< md): Header có logo về Trang chủ + Drawer menu + Thanh điều hướng nhanh dưới đáy (Home / Đơn hàng / Tạo đơn / Khách / Kho).
- */
 export function AppLayout() {
   const { user } = useAuth()
   const { pathname } = useLocation()
@@ -56,7 +51,6 @@ export function AppLayout() {
       setIsDesktop(event.matches)
       if (event.matches) setDrawerOpen(false)
     }
-    setIsDesktop(query.matches)
     query.addEventListener('change', onChange)
     return () => query.removeEventListener('change', onChange)
   }, [])
@@ -135,7 +129,7 @@ export function AppLayout() {
         placement="left"
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        width={256}
+        size={256}
         closable={false}
         styles={{ body: { padding: 0 } }}
       >
@@ -165,7 +159,6 @@ export function AppLayout() {
         </Content>
       </Layout>
 
-      {/* Thanh điều hướng dưới đáy chỉ dành cho Mobile — bấm 1 chạm về Trang chủ hoặc Tạo đơn ngay */}
       {!isDesktop ? (
         <nav
           aria-label="Điều hướng nhanh di động"

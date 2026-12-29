@@ -13,7 +13,6 @@ interface PaginationProps {
   unit?: string
 }
 
-/** Giữ hàm tiện ích xuất ra cho các unit test hiện có. */
 export function getPageWindow(page: number, pageCount: number): Array<number | null> {
   const wanted = new Set([1, pageCount, page - 1, page, page + 1])
   const sorted = [...wanted].filter((n) => n >= 1 && n <= pageCount).sort((a, b) => a - b)
@@ -26,7 +25,6 @@ export function getPageWindow(page: number, pageCount: number): Array<number | n
   return result
 }
 
-/** Thanh phân trang chuẩn Ant Design Pagination dùng chung cho mọi trang bảng. */
 export function Pagination({
   page,
   pageSize,

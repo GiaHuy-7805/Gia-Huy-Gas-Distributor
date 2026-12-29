@@ -1,10 +1,6 @@
 import type { OrderDraftState } from '../hooks/orderDraftReducer'
 import type { CreateDraftOrderRequest } from '../types'
 
-/**
- * Dựng yêu cầu tạo đơn nháp. CỐ Ý không gửi đơn giá, thành tiền, tổng tiền, người giao, hình thức thanh toán,
- * số tiền thu hay tình huống vỏ: backend tự áp giá (BR-08), chụp giá vào dòng đơn (BR-09) và tính tiền (BR-21).
- */
 export function buildCreateRequest(draft: OrderDraftState): CreateDraftOrderRequest {
   if (!draft.customer) throw new Error('Không thể dựng yêu cầu khi chưa chọn khách.')
   return {

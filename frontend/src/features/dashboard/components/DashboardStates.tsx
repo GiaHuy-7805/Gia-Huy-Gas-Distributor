@@ -22,7 +22,6 @@ export function DashboardError({ error, onRetry }: { error: unknown; onRetry: ()
   )
 }
 
-/** Người dùng không có quyền xem dashboard (không nên xảy ra với ADMIN và MANAGER). */
 export function NoDashboardAccess() {
   return (
     <Card>

@@ -37,7 +37,6 @@ public class AuthService {
     private final JwtService jwtService;
     private final JwtProperties jwtProperties;
     private final SecureRandom secureRandom = new SecureRandom();
-    /** Băm giả để thời gian phản hồi khi sai tên đăng nhập gần bằng khi sai mật khẩu. */
     private final String dummyHash;
 
     public AuthService(UserRepository userRepository,
@@ -70,10 +69,6 @@ public class AuthService {
         return issueTokens(user, deviceInfo);
     }
 
-    /**
-     * Xoay vòng refresh token. Token đã bị thu hồi mà vẫn bị dùng lại => nghi bị đánh cắp,
-     * thu hồi toàn bộ phiên của người dùng. noRollbackFor để việc thu hồi vẫn được lưu dù ném lỗi 401.
-     */
     @Transactional(noRollbackFor = UnauthorizedException.class)
     public TokenResponse refresh(String rawRefreshToken, String deviceInfo) {
         RefreshToken stored = refreshTokenRepository.findByTokenHash(hash(rawRefreshToken))
@@ -97,7 +92,6 @@ public class AuthService {
         return issueTokens(user, deviceInfo);
     }
 
-    /** Đăng xuất: thu hồi refresh token, gọi lại nhiều lần vẫn thành công. */
     @Transactional
     public void logout(String rawRefreshToken) {
         refreshTokenRepository.findByTokenHash(hash(rawRefreshToken)).ifPresent(token -> {
@@ -119,7 +113,6 @@ public class AuthService {
             throw new BusinessException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
                     "WEAK_PASSWORD", "Mật khẩu mới phải gồm cả chữ và số");
         }
-        // BCrypt chỉ nhận tối đa 72 byte; chữ có dấu chiếm nhiều byte hơn một.
         if (newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new BusinessException("PASSWORD_TOO_LONG", "Mật khẩu mới quá dài (tối đa 72 byte)");
         }

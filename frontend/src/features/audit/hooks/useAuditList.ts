@@ -7,7 +7,6 @@ export type AuditListState =
   | { status: 'success'; data: PageResult<AuditLogEntry> }
   | { status: 'error'; data: PageResult<AuditLogEntry> | null; error: unknown }
 
-/** Tải nhật ký theo bộ lọc/sắp xếp/trang; bỏ kết quả cũ khi tham số đổi; `enabled=false` thì không gọi. */
 export function useAuditList(service: AuditService, params: AuditListParams, enabled: boolean) {
   const { search, actorId, module, action, dateFrom, dateTo, sortBy, sortDir, page, pageSize } = params
   const [state, setState] = useState<AuditListState>({ status: 'loading', data: null })

@@ -8,11 +8,8 @@ import type { StaffAction } from './StaffActionDialog'
 
 interface StaffTableProps {
   items: readonly StaffUser[]
-  /** Offset STT theo trang hiện tại. */
   startIndex?: number
-  /** Id người đang đăng nhập/xem thử, dùng để chặn tự khóa/hạ quyền. */
   viewerId: string | null
-  /** ADMIN (USER_WRITE) mới thấy cột thao tác. MANAGER chỉ xem. */
   canWrite: boolean
   onEdit: (staff: StaffUser) => void
   onAction: (action: StaffAction) => void
@@ -28,7 +25,6 @@ interface RowActionProps {
   destructive?: boolean
 }
 
-/** Nút thao tác trong dòng; khi bị chặn vẫn giải thích lý do (title + aria-label). */
 function RowAction({ label, icon, onClick, disabledReason, destructive = false }: RowActionProps) {
   const disabled = Boolean(disabledReason)
   return (

@@ -2,8 +2,6 @@ import type { ConfirmShellInput, OrderDetail, OrderLine, OrderShellState, Produc
 import { orderTotalOf, storePayoutOf } from './orderAmounts'
 import { buildShellConfirmation, shellQuantityOf } from './shellPricing'
 
-/** Phần tính thuần của hộp Xác nhận; giao diện và mock dùng chung để số xem trước khớp số ghi. */
-
 export interface Shortage {
   lineId: string
   productName: string
@@ -18,7 +16,6 @@ export interface LineWithProduct extends OrderLine {
 export const productOfLine = (line: LineWithProduct, products: readonly Product[]): Product | undefined =>
   products.find((product) => (line.productId ? product.id === line.productId : product.name === line.productName))
 
-/** Phân bổ tồn hiện có cho từng dòng theo thứ tự trong đơn. */
 export function findShortages(lines: readonly LineWithProduct[], products: readonly Product[]): Shortage[] {
   const left = new Map(products.map((product) => [product.id, Math.max(0, product.stockFull)]))
   return lines.flatMap((line) => {
@@ -37,7 +34,6 @@ const withQuantity = (line: OrderLine, quantity: number, sold: number | undefine
   shell: line.shell ? { ...line.shell, ...(sold === undefined ? {} : { soldQuantity: sold }) } : null,
 })
 
-/** Tách đơn thành phần giao ngay (`kept`) và phần còn thiếu giao sau (`rest`). */
 export function splitByShortage(lines: readonly OrderLine[], shortages: readonly Shortage[]): { kept: OrderLine[]; rest: OrderLine[] } {
   const kept: OrderLine[] = []
   const rest: OrderLine[] = []

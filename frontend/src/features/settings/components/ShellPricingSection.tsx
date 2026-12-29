@@ -24,7 +24,6 @@ interface PriceRow {
   write: (size: ShellSize, value: number | null) => void
 }
 
-/** Bảng 8 ô giá vỏ theo loại bình: giá vỏ bán cho khách và 3 mức thu mua. Chỉ ADMIN chỉnh (cả trang Cài đặt là chỉ ADMIN). */
 export function ShellPricingSection({ value, errors, onSaleChange, onBuybackChange }: ShellPricingSectionProps) {
   const rows: PriceRow[] = [
     {

@@ -61,7 +61,6 @@ describe('đăng nhập + đổi mật khẩu bắt buộc (mock backend)', () =
     render(<App />)
     expect(location()).toBe('/login')
 
-    // Sai mật khẩu: lỗi từ backend hiện ra, không vào được.
     await signIn('admin', 'sai-mat-khau')
     await screen.findByText('Tên đăng nhập hoặc mật khẩu không đúng', {}, WAIT)
     expect(location()).toBe('/login')
@@ -69,13 +68,11 @@ describe('đăng nhập + đổi mật khẩu bắt buộc (mock backend)', () =
     await signIn('admin', 'Admin@123')
     await waitFor(() => expect(location()).toBe('/change-password'), WAIT)
     expect(screen.getByText(/cần đổi mật khẩu ở lần đăng nhập đầu/)).toBeTruthy()
-    // Đang bị ép đổi: không có đường tắt về Dashboard.
     expect(screen.queryByRole('link', { name: 'Về Dashboard' })).toBeNull()
     const oldRefresh = sessionStore.getRefreshToken()
     const oldAccess = sessionStore.getAccessToken()
     expect(oldRefresh).toBeTruthy()
 
-    // Validate phía giao diện, khớp DTO/service backend.
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
     expect(screen.getByText('Vui lòng nhập mật khẩu hiện tại')).toBeTruthy()
     expect(screen.getByText('Vui lòng nhập mật khẩu mới')).toBeTruthy()
@@ -101,7 +98,6 @@ describe('đăng nhập + đổi mật khẩu bắt buộc (mock backend)', () =
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
     expect(screen.getByText('Mật khẩu nhập lại không khớp')).toBeTruthy()
 
-    // Backend từ chối: mật khẩu hiện tại sai (422 CURRENT_PASSWORD_WRONG) hiện ngay dưới ô.
     type('Mật khẩu hiện tại', 'Khong-dung1')
     type('Nhập lại mật khẩu mới', 'Matkhau2026')
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
@@ -109,7 +105,6 @@ describe('đăng nhập + đổi mật khẩu bắt buộc (mock backend)', () =
     expect(location()).toBe('/change-password')
     expect(sessionStore.getRefreshToken()).toBe(oldRefresh)
 
-    // Thành công: vào Dashboard, token được thay bằng cặp mới, phiên cũ bị thu hồi.
     type('Mật khẩu hiện tại', 'Admin@123')
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
     await waitFor(() => expect(location()).toBe('/dashboard'), WAIT)
@@ -138,7 +133,6 @@ describe('đăng nhập + đổi mật khẩu bắt buộc (mock backend)', () =
     expect(screen.getByRole('status').textContent).toContain('thiết bị khác')
     expect(screen.getByRole('link', { name: /Về Dashboard/ }).getAttribute('href')).toBe('/dashboard')
     expect(sessionStore.getRefreshToken()).not.toBe(oldRefresh)
-    // Mật khẩu mới có hiệu lực, mật khẩu cũ thì không.
     await expect(authService.login({ username: 'ltc', password: 'Moi2026abc' })).resolves.toBeTruthy()
     await expect(authService.login({ username: 'ltc', password: 'Demo@1234' })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' })
   })

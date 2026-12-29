@@ -3,14 +3,6 @@ import type { Customer, DraftLine, IssueCode, LinePreview, OrderConfig, OrderIss
 import { resolveAppliedPrice } from './pricing'
 import { categoryToShellSize, shellChargeForLine } from './shellPricing'
 
-/**
- * PREVIEW tính tiền cho form tạo đơn nháp. KHÔNG phải số liệu chính thức:
- * backend tính tiền cuối cùng, áp giá và chụp lại vào dòng đơn (BR-08, BR-09, BR-21).
- * Mọi số tiền là VND số nguyên.
- *
- * Đơn nháp = tiền hàng + (giá vỏ bán theo cỡ × số "Vỏ kèm theo", mặc định 0).
- * Không có tình huống vỏ V1–V4, không thanh toán, không hạn mức nợ ở bước này.
- */
 export const MAX_LINE_QUANTITY = 9999
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0)
@@ -23,7 +15,6 @@ export interface PreviewInput {
   customer: Customer | null
   lines: readonly DraftLine[]
   config: OrderConfig
-  /** `yyyy-MM-dd` giờ Việt Nam: ngày xét hiệu lực giá. */
   dateKey: string
 }
 
@@ -65,14 +56,9 @@ export interface ValidationInput extends PreviewInput {}
 export interface ValidationResult {
   preview: OrderPreview
   issues: readonly OrderIssue[]
-  /** Không còn lỗi chặn nào. */
   canSubmit: boolean
 }
 
-/**
- * Kiểm tra form tạo đơn nháp. Chỉ chặn: thiếu khách/hàng, số lượng sai, vượt tồn (BR-04, quy tắc tồn hiện hành).
- * CỐ Ý không kiểm tra hạn mức nợ, hình thức thanh toán hay người giao: những việc đó không thuộc bước tạo đơn.
- */
 export function validateOrder(input: ValidationInput): ValidationResult {
   const { customer, lines } = input
   const preview = calculatePreview(input)
@@ -87,7 +73,6 @@ export function validateOrder(input: ValidationInput): ValidationResult {
     }
   }
 
-  // BR-04: tồn không được âm. Kiểm tra theo tổng số lượng của từng sản phẩm qua mọi dòng.
   const reported = new Set<string>()
   const totals = sumQuantityByProduct(lines)
   for (const line of lines) {

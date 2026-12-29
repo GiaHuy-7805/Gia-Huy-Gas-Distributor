@@ -50,16 +50,14 @@ describe('công nợ dẫn xuất từ đơn hàng', () => {
     const [item] = items
     expect(item).toMatchObject({ kind: 'ORDER', group: 'QUAN', totalAmount: 1_310_000, paidAmount: 0, remaining: 1_310_000 })
     expect((await all()).length).toBe(before.length + 1)
-    // Bấm xác nhận lại bị từ chối nên không sinh khoản nợ thứ hai.
     await expect(mockOrderService.confirmPayment(draft.id, { amount: 0 }, manager)).rejects.toMatchObject({ code: 'PAYMENT_ALREADY_CONFIRMED' })
     expect(forOrder(await all(), draft.code)).toHaveLength(1)
   })
 
   it('thu một phần: nợ = tổng - đã thu, đúng một lần; hạn = ngày tạo đơn + hạn thanh toán của khách quán', async () => {
-    const draft = draftFor('c-quan-hoabinh') // hạn thanh toán 7 ngày
+    const draft = draftFor('c-quan-hoabinh')
     await mockOrderService.confirmPayment(draft.id, { amount: 500_000 }, manager)
     const detail = await debtService.get(forOrder(await all(), draft.code)[0]!.id)
-    // 2 bình × 410.000đ (giá thỏa thuận của khách) + 2 vỏ × 250.000đ = 1.320.000đ
     expect(detail).toMatchObject({ totalAmount: 1_320_000, paidAmount: 500_000, remaining: 820_000 })
     expect(detail.totalAmount).toBe(current(draft.id).totalAmount)
     expect(detail.dueDate > today).toBe(true)
@@ -128,7 +126,6 @@ describe('công nợ dẫn xuất từ đơn hàng', () => {
     expect(paid.remaining).toBe(0)
     expect(paid.status).toBe('DA_THANH_TOAN')
     expect(current(draft.id).paymentStatus).toBe('DA_THANH_TOAN')
-    // Khoản đã tất toán vẫn tra cứu được (lịch sử) nhưng không còn tính vào tổng nợ.
     expect((await debtService.get(id)).payments.filter((payment) => payment.isDebtCollection)).toHaveLength(2)
     await expect(debtService.recordPayment(id, cash(1, 'after'))).rejects.toMatchObject({ code: 'RECEIVABLE_ALREADY_PAID' })
   })
@@ -142,7 +139,6 @@ describe('công nợ dẫn xuất từ đơn hàng', () => {
     expect(period).toBeDefined()
     const firstDebt = current(first.id).debtAmount
 
-    // 800.000đ: hết nợ đơn thứ nhất (685.000đ), phần còn lại (115.000đ) vào đơn thứ hai.
     const detail = await debtService.recordPayment(period.id, cash(800_000, 'ky-1'))
     expect(detail.remaining).toBe(2 * 685_000 - 800_000)
     expect(current(first.id).debtAmount).toBe(0)
@@ -173,7 +169,7 @@ describe('công nợ dẫn xuất từ đơn hàng', () => {
 describe('mốc hạn nợ và kỳ thu nợ là ngày tạo đơn', () => {
   it('QUAN: hạn = ngày tạo đơn + hạn thanh toán, dù quản lý xác nhận tiền muộn hơn nhiều', () => {
     const store = getOrderStore()
-    const quan = store.customers.find((customer) => customer.id === 'c-quan-sau')! // hạn 15 ngày
+    const quan = store.customers.find((customer) => customer.id === 'c-quan-sau')!
     const order: OrderDetail = {
       ...store.orders.find((item) => item.status === 'HOAN_THANH' && item.customer.group === 'QUAN')!,
       id: 'x-q', code: 'Q1', customer: { id: quan.id, name: quan.name, phone: quan.phone, group: 'QUAN' },
@@ -188,7 +184,6 @@ describe('gom kỳ thu nợ của khách lẻ (hàm thuần)', () => {
   const store = () => getOrderStore()
   const base = () => store().orders.find((order) => order.customer.group === 'LE' && order.status === 'HOAN_THANH' && order.debtAmount === 0)!
   const debtOrder = (code: string, createdAt: string, debt: number, total = debt): OrderDetail => ({
-    // Ngày tạo đơn = `createdAt`; xác nhận tiền diễn ra 5 ngày sau và KHÔNG được dùng làm mốc hạn/kỳ.
     ...base(), id: `x-${code}`, code, createdAt, paymentConfirmedAt: new Date(Date.parse(createdAt) + 5 * 86_400_000).toISOString(), totalAmount: total, paidAmount: total - debt, debtAmount: debt,
     payments: [], customer: { ...base().customer, id: 'c-le-mai', name: 'Lê Thị Mai' },
   })
@@ -209,7 +204,6 @@ describe('gom kỳ thu nợ của khách lẻ (hàm thuần)', () => {
 
   it('ngày xác nhận tiền không ảnh hưởng việc gom kỳ: chỉ ngày tạo đơn quyết định', () => {
     const orders = [debtOrder('A', '2026-12-01T03:00:00.000Z', 100_000), debtOrder('B', '2026-12-14T03:00:00.000Z', 100_000)]
-    // A xác nhận tiền ngày 06/12, B ngày 19/12 (sau hết kỳ 15 ngày của A) nhưng B được TẠO ngày 14/12 nên vẫn cùng kỳ với A.
     const result = buildReceivables({ orders, customers: getOrderStore().customers }, '2026-12-18')
     expect(result).toHaveLength(1)
     expect(result[0]).toMatchObject({ periodStart: '2026-12-01', dueDate: '2026-12-16', orderCount: 2 })

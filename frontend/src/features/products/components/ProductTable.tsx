@@ -18,7 +18,6 @@ interface ProductTableProps {
   onPageChange: (page: number, pageSize: number) => void
 }
 
-/** Bảng danh sách sản phẩm chuẩn Ant Design Pro Table. */
 export function ProductTable({
   items,
   query,

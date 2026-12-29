@@ -9,7 +9,6 @@ interface FilterChipProps {
   children: ReactNode
 }
 
-/** Nút lọc dạng chip; `aria-pressed` cho trình đọc màn hình. */
 export function FilterChip({ pressed, onClick, count, title, children }: FilterChipProps) {
   return (
     <button

@@ -12,7 +12,6 @@ interface ProductFiltersProps {
   canClear: boolean
 }
 
-/** Bộ lọc sản phẩm chuẩn Ant Design Pro. */
 export function ProductFilters({ query, catalog, searchText, onSearchText, onChange, onClear, canClear }: ProductFiltersProps) {
   return (
     <Card size="small">

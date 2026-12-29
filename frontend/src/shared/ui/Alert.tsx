@@ -26,7 +26,6 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
   title?: string
 }
 
-/** Thông báo trong trang. `destructive` và `warning` dùng role="alert" để trình đọc màn hình đọc ngay. */
 export function Alert({ className, variant = 'info', title, children, ...props }: AlertProps) {
   const Icon = ICONS[variant ?? 'info']
   const urgent = variant === 'destructive' || variant === 'warning'

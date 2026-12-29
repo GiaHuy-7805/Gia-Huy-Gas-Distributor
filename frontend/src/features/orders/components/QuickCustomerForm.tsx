@@ -5,7 +5,6 @@ import { customerService } from '../../customers/services/customerService'
 import { orderService } from '../services/orderService'
 import type { Customer, CustomerGroup } from '../types'
 
-/** Tạo nhanh khách ngay trong ô tìm của form đơn: chỉ tên, SĐT, địa chỉ, nhóm và quyền mua nợ. */
 export function QuickCustomerForm({ initialName, onCreated, onCancel }: { initialName: string; onCreated: (customer: Customer) => void; onCancel: () => void }) {
   const id = useId()
   const isPhone = /^[\d\s.+-]+$/.test(initialName)
@@ -25,7 +24,6 @@ export function QuickCustomerForm({ initialName, onCreated, onCancel }: { initia
     try {
       const created = await customerService.create({
         name: name.trim(), phone: phone.trim(), address: address.trim(), group, contactPerson: '', note: '',
-        // Khách vãng lai không được nợ tiền và không được nợ vỏ.
         credit: {
           allowCredit: group === 'VANG_LAI' ? false : allowCredit,
           creditLimit: 0,

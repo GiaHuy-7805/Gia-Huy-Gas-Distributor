@@ -1,4 +1,3 @@
-/* Global reset and accessibility defaults. Ant Design controls its own border tokens. */
 html {
   min-width: 320px;
   scroll-behavior: smooth;
@@ -37,7 +36,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* Căn chỉnh đồng bộ icon lịch trên các ô input[type="date"] và input[type="month"] */
 input[type='date'],
 input[type='month'] {
   position: relative;
@@ -68,13 +66,11 @@ input[type='month']::-webkit-calendar-picker-indicator:hover {
   color: hsl(var(--foreground));
 }
 
-/* Ẩn hoàn toàn khung viền đen mặc định của trình duyệt khi click chuột hoặc chạm cảm ứng */
 *:focus,
 *:focus:not(:focus-visible) {
   outline: none;
 }
 
-/* Chỉ giữ vòng focus xanh thương hiệu khi điều hướng bằng bàn phím (Tab) trên phần tử tương tác */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -87,7 +83,6 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
-/* Biểu đồ Recharts, SVG và các khung vùng nội dung không bao giờ hiện viền focus khi click */
 .recharts-wrapper,
 .recharts-wrapper *,
 .recharts-surface,
@@ -117,7 +112,6 @@ svg *:focus-visible {
   background-clip: padding-box;
 }
 
-/* Đảm bảo popup lịch & dropdown Ant Design luôn nổi mượt phía trên Radix Dialog và không bị chặn click */
 .ant-picker-dropdown,
 .ant-select-dropdown {
   pointer-events: auto !important;
@@ -148,10 +142,6 @@ svg *:focus-visible {
   font-weight: 600;
 }
 
-/*
- * In hóa đơn: chỉ in vùng [data-print-area] (hộp thoại hóa đơn), ẩn toàn bộ phần còn lại.
- * Phần tử có class .no-print (nút, tiêu đề hộp thoại) không in.
- */
 @media print {
   body * {
     visibility: hidden !important;

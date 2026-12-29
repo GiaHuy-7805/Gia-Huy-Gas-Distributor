@@ -2,7 +2,6 @@ package com.giahuygas.common;
 
 import org.springframework.http.HttpStatus;
 
-/** Lỗi nghiệp vụ có kiểm soát. Mặc định trả HTTP 422. */
 public class BusinessException extends RuntimeException {
 
     private final HttpStatus status;

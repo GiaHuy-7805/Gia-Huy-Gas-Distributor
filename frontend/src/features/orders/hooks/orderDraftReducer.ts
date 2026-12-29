@@ -2,10 +2,6 @@ import { MAX_LINE_QUANTITY } from '../lib/calculator'
 import { DEFAULT_RICE_BAG_KG, isRetailRiceProduct } from '../lib/riceUnits'
 import type { Customer, DeliveryMode, DraftLine, Product } from '../types'
 
-/**
- * Dữ liệu FORM tạo đơn (chưa lưu). Khác với đơn nháp đã lưu trong `orderStore` và với hóa đơn tạm tính.
- * Chỉ có khách, hàng/số lượng, hình thức nhận hàng và ghi chú: không có tình huống vỏ, thanh toán, hạn mức hay người giao.
- */
 export interface OrderDraftState {
   customer: Customer | null
   lines: readonly DraftLine[]
@@ -39,7 +35,6 @@ export type OrderDraftAction =
 export function orderDraftReducer(state: OrderDraftState, action: OrderDraftAction): OrderDraftState {
   switch (action.type) {
     case 'SET_CUSTOMER':
-      // Đổi khách: giá được tính lại từ dữ liệu khách.
       return { ...state, customer: action.customer }
     case 'CLEAR_CUSTOMER':
       return { ...state, customer: null }
@@ -69,7 +64,6 @@ export function orderDraftReducer(state: OrderDraftState, action: OrderDraftActi
     case 'SET_NOTE':
       return { ...state, note: action.note }
     case 'REFRESH_SNAPSHOTS':
-      // Cập nhật tồn/công nợ mới nhất từ máy chủ nhưng giữ nguyên lựa chọn của người lập đơn.
       return {
         ...state,
         customer: action.customer ?? state.customer,

@@ -12,7 +12,6 @@ interface DeleteProductDialogProps {
   onDeleted: () => void
 }
 
-/** Xóa vĩnh viễn: chỉ dùng cho sản phẩm chưa có giao dịch (UI không mở hộp thoại này cho sản phẩm đã có). */
 export function DeleteProductDialog({ open, product, onOpenChange, onDeleted }: DeleteProductDialogProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)

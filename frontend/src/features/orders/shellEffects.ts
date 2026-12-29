@@ -2,7 +2,6 @@ import { formatQuantity, formatVnd } from '../../shared/utils/format'
 import { BUYBACK_CONDITION_LABELS, SHELL_SIZE_LABELS, sumAdjustments } from './lib/shellPricing'
 import type { OrderDetail } from './types'
 
-/** Mô tả tác động lên vỏ và tiền của đơn theo cách quản lý đã xác nhận vỏ. Chỉ mô tả, không tính tiền. */
 export function describeShellEffect(order: OrderDetail): string | null {
   const shell = order.shell
   if (!shell) return null
@@ -24,7 +23,6 @@ export function describeShellEffect(order: OrderDetail): string | null {
   return text.join(' ')
 }
 
-/** Tác động hoàn lại khi hủy đơn ĐÃ hoàn thành (BR-18). */
 export function describeShellReversal(order: OrderDetail): string | null {
   const shell = order.shell
   if (!shell || shell.status === 'CHUA_XAC_NHAN') return null

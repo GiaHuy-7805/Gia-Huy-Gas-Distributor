@@ -6,13 +6,11 @@ type AccessTokenProvider = () => string | null
 
 let accessTokenProvider: AccessTokenProvider = () => null
 
-/** AuthProvider (bước B1) đăng ký nơi lấy access token; B0 chưa có token nào. */
 export function setAccessTokenProvider(provider: AccessTokenProvider): void {
   accessTokenProvider = provider
 }
 
 export interface AuthEventHandlers {
-  /** Làm mới phiên; trả access token mới, hoặc `null` nếu phiên đã mất hẳn. Ném lỗi nếu chỉ lỗi tạm thời. */
   refresh: () => Promise<string | null>
   onSessionExpired: () => void
   onPasswordChangeRequired: () => void
@@ -29,9 +27,7 @@ export interface RequestOptions {
   body?: unknown
   query?: Record<string, string | number | boolean | undefined>
   signal?: AbortSignal
-  /** Mặc định `true`: tự gắn `Authorization: Bearer` nếu có token. */
   auth?: boolean
-  /** Mặc định `true`: gặp 401 UNAUTHENTICATED thì làm mới phiên rồi gọi lại đúng một lần. */
   retryOnUnauthenticated?: boolean
 }
 
@@ -77,7 +73,6 @@ function toFieldErrors(details: unknown): FieldErrors | undefined {
   return Object.keys(result).length > 0 ? result : undefined
 }
 
-/** Gọi backend thật và trả về `data` của envelope; mọi lỗi được chuẩn hóa thành `ApiError`. */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   try {
     return await send<T>(path, options)

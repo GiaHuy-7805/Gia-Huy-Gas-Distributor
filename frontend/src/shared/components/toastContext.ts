@@ -6,7 +6,6 @@ export interface ToastMessage {
   title: string
   description?: string
   variant?: ToastVariant
-  /** Thời gian hiển thị (ms). Không khai báo thì theo biến thể (thành công/thông tin 4 giây, lỗi 7 giây). */
   duration?: number
 }
 

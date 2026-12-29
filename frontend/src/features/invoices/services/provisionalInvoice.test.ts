@@ -12,7 +12,6 @@ describe('hóa đơn tạm tính', () => {
     const order = createDraftOrder(getOrderStore(), { customerId: 'c-le-hoa', lines: [{ productId: 'p-gas12-hp', quantity: 2 }] })
     const provisional = await mockInvoiceService.getProvisionalForOrder(order.id, manager)
     expect(provisional.kind).toBe('TAM_TINH')
-    // Số hóa đơn sinh ngay khi tạo đơn và giữ nguyên khi thành chính thức.
     expect(provisional.number).toBe(order.invoiceNumber)
     expect(provisional).not.toHaveProperty('issuedAt')
     expect(provisional.goodsAmount).toBe(870_000)

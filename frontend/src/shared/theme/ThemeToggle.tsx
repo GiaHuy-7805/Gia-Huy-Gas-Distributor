@@ -2,7 +2,6 @@ import { MoonOutlined, SunOutlined } from '@ant-design/icons'
 import { Button, Tooltip } from 'antd'
 import { useTheme } from './useTheme'
 
-/** Nút chuyển giao diện sáng/tối chuẩn Ant Design. */
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme()
   const dark = theme === 'dark'

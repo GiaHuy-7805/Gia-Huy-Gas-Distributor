@@ -18,7 +18,6 @@ import { countActiveFilters, DEFAULT_ORDER_QUERY, PAGE_SIZE_OPTIONS, parseOrderQ
 import { orderRecordsService } from '../services/orderRecordsService'
 import type { OrderFilterOptions, OrderListQuery, OrderSortField, OrderSummary } from '../types'
 
-/** Trang Đơn hàng chuẩn Ant Design Pro. */
 export function OrdersListPage() {
   const { notification } = AntdApp.useApp()
   const [searchParams, setSearchParams] = useSearchParams()

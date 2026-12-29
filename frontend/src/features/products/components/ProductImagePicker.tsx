@@ -9,7 +9,6 @@ interface ProductImagePickerProps {
   onChange: (nextUrl: string) => void
 }
 
-/** Bộ chọn hình ảnh sản phẩm: tải ảnh từ máy tính, dán đường dẫn URL, hoặc chọn nhanh ảnh studio có sẵn. */
 export function ProductImagePicker({ value, disabled = false, onChange }: ProductImagePickerProps) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)

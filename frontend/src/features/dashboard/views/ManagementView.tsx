@@ -43,13 +43,6 @@ const ORDER_STATUS_TAG: Record<string, { label: string; color: string }> = {
   HUY: { label: 'Đã hủy', color: 'error' },
 }
 
-/**
- * Dashboard ưu tiên tác nghiệp (Action-First) chuẩn Ant Design Pro:
- * 1) Thao tác nhanh ngay đầu trang (đặc biệt tiện trên điện thoại: mở app là tạo đơn / thêm hàng / thêm khách ngay).
- * 2) 4 KPI tổng quan xếp lưới 2×2 gọn trên mobile, 4 cột trên desktop.
- * 3) Cảnh báo quan trọng (nhập kho, thu nợ, nghỉ phép) & Đơn hàng gần đây đưa lên TRƯỚC để xử lý ngay.
- * 4) Biểu đồ Doanh thu & Tình trạng đơn hàng ở bên dưới.
- */
 export function ManagementView({ data, user }: { data: ManagementDashboard | null; user: AuthUser | null }) {
   const navigate = useNavigate()
   const { token } = antdTheme.useToken()
@@ -200,7 +193,6 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
 
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      {/* 1. ƯU TIÊN SỐ 1: Thao tác nhanh ngay đầu trang */}
       {quickActions.length > 0 ? (
         <Card size="small" styles={{ body: { padding: 12 } }}>
           <Row gutter={[10, 10]}>
@@ -222,7 +214,6 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
         </Card>
       ) : null}
 
-      {/* 2. 4 KPI Tổng quan (2×2 gọn trên mobile, 4 cột trên desktop) */}
       <Row gutter={[12, 12]}>
         <Col xs={12} xl={6}>
           <Card size="small" loading={!data} style={{ height: '100%' }}>
@@ -286,7 +277,6 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
         </Col>
       </Row>
 
-      {/* 3. VIỆC CẦN XỬ LÝ NGAY: Cảnh báo quan trọng (nhập kho, thu nợ) + Đơn hàng gần đây — đồng bộ chiều cao 2 thẻ khớp tuyệt đối */}
       <Row gutter={[16, 16]} align="stretch">
         <Col xs={24} lg={10} style={{ display: 'flex' }}>
           <Card
@@ -412,7 +402,6 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
         ) : null}
       </Row>
 
-      {/* 4. BIỂU ĐỒ & PHÂN TÍCH (xếp bên dưới phần tác nghiệp) */}
       <Row gutter={[16, 16]}>
         {show('REPORT_READ') ? (
           <Col xs={24} lg={16}>

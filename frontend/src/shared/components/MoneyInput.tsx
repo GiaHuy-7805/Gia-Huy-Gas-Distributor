@@ -3,7 +3,6 @@ import { cn, Input } from '../ui'
 import type { FieldA11yProps } from './FormField'
 
 interface MoneyInputProps extends Partial<FieldA11yProps> {
-  /** VND số nguyên; null biểu thị người dùng chưa nhập. */
   value: number | null
   onChange: (value: number | null) => void
   disabled?: boolean
@@ -16,7 +15,6 @@ interface MoneyInputProps extends Partial<FieldA11yProps> {
 const MAX_DIGITS = 12
 const grouped = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
 
-/** Ô nhập tiền VND: chỉ nhận chữ số, hiển thị nhóm hàng nghìn và hậu tố đ. */
 export function MoneyInput({
   value, onChange, id, disabled, invalid, describedBy, className,
   'aria-invalid': ariaInvalid, 'aria-describedby': ariaDescribedBy, 'aria-label': ariaLabel,

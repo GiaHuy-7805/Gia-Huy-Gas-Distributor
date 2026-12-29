@@ -8,7 +8,6 @@ export type SaveStatus =
   | { kind: 'success'; message: string }
   | { kind: 'error'; message: string }
 
-/** Chạy một lệnh lưu và theo dõi `saving` / kết quả thành công hoặc thất bại để hiện cho người dùng. */
 export function useSaveAction() {
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState<SaveStatus>({ kind: 'idle' })

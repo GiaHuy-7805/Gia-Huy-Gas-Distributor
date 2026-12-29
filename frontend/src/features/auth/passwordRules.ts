@@ -1,9 +1,3 @@
-/**
- * Quy tắc mật khẩu khớp backend (`ChangePasswordRequest` + `AuthService.changePassword`):
- * - currentPassword: bắt buộc (không giới hạn độ dài).
- * - newPassword: bắt buộc, 8–100 ký tự; phải có chữ (Unicode) và số; phải khác mật khẩu hiện tại.
- * Backend vẫn là nơi kiểm tra cuối cùng; các hàm này chỉ báo lỗi sớm ngay dưới ô nhập.
- */
 export const PASSWORD_LIMITS = { min: 8, max: 100 } as const
 
 export type ChangePasswordFieldErrors = Partial<Record<'currentPassword' | 'newPassword' | 'confirmPassword', string>>

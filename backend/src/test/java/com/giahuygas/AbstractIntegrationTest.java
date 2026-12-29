@@ -12,10 +12,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 import java.util.TimeZone;
 
-/**
- * Nền chung cho test tích hợp. Mặc định dùng Testcontainers (postgres:16).
- * Nếu đặt biến môi trường TEST_DB_URL thì dùng DB có sẵn (dự phòng khi Testcontainers không chạy được).
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

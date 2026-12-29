@@ -13,7 +13,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** Vai trò đăng nhập của hệ thống (ADMIN, MANAGER). Dữ liệu do migration tạo sẵn, ứng dụng chỉ đọc. */
 @Entity
 @Table(name = "roles")
 public class Role {

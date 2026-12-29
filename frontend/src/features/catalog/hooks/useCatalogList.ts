@@ -6,7 +6,6 @@ export type CatalogListState =
   | { status: 'success'; data: PageResult<CatalogItem> }
   | { status: 'error'; data: PageResult<CatalogItem> | null; error: unknown }
 
-/** Tải danh sách theo bộ lọc; bỏ qua kết quả cũ khi bộ lọc đổi nhanh. Giữ dữ liệu cũ trong lúc tải lại. */
 export function useCatalogList(service: CatalogService, params: CatalogListParams) {
   const { search, status, page, pageSize } = params
   const [state, setState] = useState<CatalogListState>({ status: 'loading', data: null })

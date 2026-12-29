@@ -28,11 +28,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Kiểm thử tích hợp toàn luồng nghiệp vụ Workflow v2 trên PostgreSQL 16 thật (Testcontainers + Flyway V1–V5):
- * danh mục/kho, giá thỏa thuận, xác nhận đơn thiếu hàng (sinh đơn bổ sung), thu mua vỏ trả khách,
- * mượn/trả vỏ, thu nợ nâng ngưỡng, báo cáo/đối soát tiền mặt, lọc nhật ký và phân quyền ADMIN/MANAGER.
- */
 class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
 
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -56,7 +51,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         adminToken = loginUser(createActiveUser("it_admin", "ADMIN"));
         managerToken = loginUser(createActiveUser("it_manager", "MANAGER"));
 
-        // Lấy danh mục GAS_NHO từ seed V2
         JsonNode cats = getData(adminToken, "/api/v1/categories?page=1&pageSize=20");
         for (JsonNode c : cats.get("items")) {
             if ("GAS_NHO".equals(c.get("code").asText())) {
@@ -66,7 +60,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         }
         assertNotNull(gas12CategoryId);
 
-        // Tạo thương hiệu & sản phẩm Gas 12kg giá mặc định 615.000đ + nhập tồn 10 bình
         brandId = postData(adminToken, "/api/v1/brands", Map.of(
                 "code", "IT-PLX", "name", "Petrolimex IT", "description", "Test", "status", "ACTIVE"
         )).get("id").asText();
@@ -90,7 +83,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
                 "note", "Nhập đầu kỳ test"
         ));
 
-        // Tạo 3 nhóm khách hàng: QUAN (có giá thỏa thuận 595.000đ), LE, VANG_LAI
         quanCustomerId = postData(adminToken, "/api/v1/customers", Map.of(
                 "name", "Quán Phở Test", "phone", "0905000101", "address", "10 Lê Hồng Phong", "group", "QUAN", "allowDebt", true
         )).get("summary").get("id").asText();
@@ -110,7 +102,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void quanNegotiatedPriceAndVangLaiNoDebtEnforced() throws Exception {
-        // QUAN được tự động áp giá thỏa thuận 595.000đ (priceSource = GIA_THOA_THUAN)
         JsonNode draftQuan = postData(managerToken, "/api/v1/orders", Map.of(
                 "customerId", quanCustomerId,
                 "deliveryMode", "PICKUP",
@@ -121,7 +112,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         assertEquals("GIA_THOA_THUAN", draftQuan.get("lines").get(0).get("priceSource").asText());
         assertEquals(1190000L, draftQuan.get("summary").get("totalAmount").asLong());
 
-        // VANG_LAI bị chặn nếu thanh toán thiếu (không được nợ tiền)
         JsonNode draftVl = postData(managerToken, "/api/v1/orders", Map.of(
                 "customerId", vangLaiCustomerId,
                 "deliveryMode", "PICKUP",
@@ -147,7 +137,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void confirmOrderWithShortageCreatesSupplementDraftOrder() throws Exception {
-        // Tồn đang 10, đặt 13 bình → phải duyệt giảm + tự tạo đơn bổ sung 3 bình
         JsonNode draft = postData(managerToken, "/api/v1/orders", Map.of(
                 "customerId", leCustomerId,
                 "deliveryMode", "PICKUP",
@@ -157,7 +146,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         String orderId = draft.get("summary").get("id").asText();
         String lineId = draft.get("lines").get(0).get("id").asText();
 
-        // Chưa duyệt thiếu hàng → 409 INSUFFICIENT_STOCK
         mockMvc.perform(post("/api/v1/orders/" + orderId + "/confirm")
                         .header("Authorization", "Bearer " + managerToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -171,7 +159,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("INSUFFICIENT_STOCK"));
 
-        // Duyệt thiếu hàng kèm lý do → đơn gốc chốt 10 bình, đơn bổ sung nháp 3 bình
         JsonNode confirmed = postData(managerToken, "/api/v1/orders/" + orderId + "/confirm", Map.of(
                 "shellResolutions", List.of(Map.of("orderItemId", lineId, "collectedQuantity", 10, "borrowedQuantity", 0)),
                 "buybacks", List.of(),
@@ -189,7 +176,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void shellBuybackExceedingTotalRequiresPayoutConfirmation() throws Exception {
-        // Đặt 1 bình 615.000đ, bán lại 5 vỏ 12kg cùng hãng mới (5 × 150.000 = 750.000đ) -> cửa hàng chi trả khách 135.000đ
         JsonNode draft = postData(managerToken, "/api/v1/orders", Map.of(
                 "customerId", leCustomerId,
                 "deliveryMode", "PICKUP",
@@ -199,7 +185,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         String orderId = draft.get("summary").get("id").asText();
         String lineId = draft.get("lines").get(0).get("id").asText();
 
-        // payoutConfirmed = false → 409 PAYOUT_NOT_CONFIRMED
         mockMvc.perform(post("/api/v1/orders/" + orderId + "/confirm")
                         .header("Authorization", "Bearer " + managerToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -213,7 +198,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("PAYOUT_NOT_CONFIRMED"));
 
-        // payoutConfirmed = true → COMPLETED với totalAmount = 0, storePayoutAmount = 135.000đ
         JsonNode confirmed = postData(managerToken, "/api/v1/orders/" + orderId + "/confirm", Map.of(
                 "shellResolutions", List.of(Map.of("orderItemId", lineId, "collectedQuantity", 1, "borrowedQuantity", 0)),
                 "buybacks", List.of(Map.of("cylinderWeightKg", 12, "condition", "SAME_BRAND_NEW", "quantity", 5)),
@@ -246,11 +230,9 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         assertEquals("MUON_VO", confirmed.get("order").get("summary").get("shellStatus").asText());
         assertEquals(2L, confirmed.get("order").get("shellOutstanding").asLong());
 
-        // Thu hồi 1 vỏ → còn mượn đúng 1 vỏ
         JsonNode afterReturn = postData(managerToken, "/api/v1/orders/" + orderId + "/return-shells", Map.of("quantity", 1));
         assertEquals(1L, afterReturn.get("shellOutstanding").asLong());
 
-        // API /shells/debts phản ánh đúng số vỏ còn nợ = 1
         JsonNode shellDebts = getData(managerToken, "/api/v1/shells/debts?page=1&pageSize=20");
         assertEquals(1L, shellDebts.get("total").asLong());
         assertEquals(1L, shellDebts.get("items").get(0).get("outstandingQuantity").asLong());
@@ -260,7 +242,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
     void debtPaymentAndConsecutiveOntimeThresholdUpgrade() throws Exception {
         LocalDate dueDate = LocalDate.now(VN_ZONE).plusDays(7);
 
-        // Thực hiện 2 đơn ghi nợ và trả đủ đúng hạn liên tiếp → concurrentDebtThreshold tăng từ 1 → 2
         for (int i = 0; i < 2; i++) {
             JsonNode draft = postData(managerToken, "/api/v1/orders", Map.of(
                     "customerId", leCustomerId,
@@ -306,11 +287,9 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         String orderId = draft.get("summary").get("id").asText();
         String lineId = draft.get("lines").get(0).get("id").asText();
 
-        // Hóa đơn tạm tính hoạt động trên đơn nháp
         JsonNode prov = getData(adminToken, "/api/v1/orders/" + orderId + "/provisional-invoice");
         assertEquals(1190000L, prov.get("totalAmount").asLong());
 
-        // Hoàn thành đơn
         postData(adminToken, "/api/v1/orders/" + orderId + "/confirm", Map.of(
                 "shellResolutions", List.of(Map.of("orderItemId", lineId, "collectedQuantity", 2, "borrowedQuantity", 0)),
                 "buybacks", List.of(),
@@ -319,7 +298,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
                 "payoutConfirmed", false
         ));
 
-        // Kiểm tra Dashboard, Báo cáo doanh thu (kèm đối soát tiền mặt), Hóa đơn & Lọc nhật ký
         JsonNode dash = getData(adminToken, "/api/v1/dashboard");
         assertTrue(dash.get("todayRevenue").get("amount").asLong() >= 1190000L);
 
@@ -336,7 +314,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void shipperSettlementAndRefillRemindersReportsWorkEndToEnd() throws Exception {
-        // Tạo 1 người giao hàng và lập 1 đơn giao tận nơi
         String shipperId = postData(adminToken, "/api/v1/delivery-persons", Map.of(
                 "fullName", "Anh Minh Shipper Test", "phone", "0905888999"
         )).get("id").asText();
@@ -351,7 +328,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         String orderId = draft.get("summary").get("id").asText();
         String lineId = draft.get("lines").get(0).get("id").asText();
 
-        // Xác nhận đơn: thu 1 vỏ, mượn 1 vỏ, thu tiền mặt 1.000.000đ, ghi nợ 190.000đ
         String dueDate = LocalDate.now(VN_ZONE).plusDays(5).toString();
         postData(managerToken, "/api/v1/orders/" + orderId + "/confirm", Map.of(
                 "shellResolutions", List.of(Map.of("orderItemId", lineId, "collectedQuantity", 1, "borrowedQuantity", 1)),
@@ -374,7 +350,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         assertEquals("Anh Minh Shipper Test", settlement.get("shippers").get(0).get("shipperName").asText());
         assertEquals(1L, settlement.get("shippers").get(0).get("shellsBorrowed12").asLong());
 
-        // Kiểm tra báo cáo hiệu suất nhân viên giao hàng (so sánh thưởng cuối năm)
         JsonNode perf = getData(managerToken, "/api/v1/reports/shipper-performance?from=" + today + "&to=" + today);
         assertEquals(1L, perf.get("totalCompletedOrders").asLong());
         assertEquals(1190000L, perf.get("totalOrderAmount").asLong());
@@ -382,16 +357,13 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         assertEquals("Anh Minh Shipper Test", perf.get("topPerformerName").asText());
         assertEquals(100.0, perf.get("employees").get(0).get("revenueSharePercent").asDouble());
 
-        // Endpoint nhắc chu kỳ gọi gas trả cấu trúc hợp lệ (không lỗi SQL / không crash)
         JsonNode reminders = getData(managerToken, "/api/v1/reports/refill-reminders");
         assertNotNull(reminders.get("totalCount"));
         assertTrue(reminders.get("items").isArray());
 
-        // Kiểm tra đồng bộ thông báo hoạt động không lỗi (sau khi đơn xuất 2 bình, tồn 8 < 10 -> tự sinh LOW_STOCK)
         JsonNode notifs = getData(managerToken, "/api/v1/notifications");
         assertTrue(notifs.isArray() && notifs.size() >= 1);
 
-        // Kiểm tra danh mục Bếp & Linh kiện (V6) + gắn linh kiện riêng/dùng chung
         JsonNode cats = getData(adminToken, "/api/v1/categories?page=1&pageSize=20");
         String stoveCatId = null, partCatId = null;
         for (JsonNode c : cats.get("items")) {
@@ -419,7 +391,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
         assertEquals(1, linked.get("stoves").get(0).get("dedicatedParts").size());
         assertEquals("Miếng đồng Rinnai IT", linked.get("stoves").get(0).get("dedicatedParts").get(0).get("name").asText());
 
-        // Kiểm tra quy tắc danh sách & tìm kiếm sản phẩm: luôn ưu tiên Gas lên đầu và gõ "gas" không lẫn bếp
         JsonNode allProducts = getData(managerToken, "/api/v1/products?status=DANG_KINH_DOANH&page=1&pageSize=100");
         assertTrue(allProducts.get("items").size() >= 2);
         String firstCategory = allProducts.get("items").get(0).get("categoryCode").asText();
@@ -435,11 +406,9 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void customerStatusToggleAndManagerRbacEnforced() throws Exception {
-        // Đổi trạng thái khách hàng HOAT_DONG -> NGUNG
         JsonNode stopped = patchData(adminToken, "/api/v1/customers/" + leCustomerId + "/status", Map.of("status", "NGUNG"));
         assertEquals("NGUNG", stopped.get("summary").get("status").asText());
 
-        // MANAGER bị chặn 403 ở các API chỉ dành cho ADMIN
         mockMvc.perform(get("/api/v1/audit-logs").header("Authorization", "Bearer " + managerToken))
                 .andExpect(status().isForbidden());
 
@@ -455,8 +424,6 @@ class BusinessWorkflowIntegrationTest extends AbstractIntegrationTest {
                         .content("{\"name\":\"Test\",\"address\":\"Test\",\"phone\":\"0905\",\"taxCode\":\"\",\"invoiceFooter\":\"\",\"paperSize\":\"A5\"}"))
                 .andExpect(status().isForbidden());
     }
-
-    /* -------------------------------- Helpers -------------------------------- */
 
     private User createActiveUser(String username, String roleCode) {
         User u = new User();

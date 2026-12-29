@@ -13,7 +13,6 @@ interface ReturnShellsDialogProps {
   onReturned: (quantity: number) => void
 }
 
-/** Thu hồi vỏ mượn của một đơn qua `orderRecordsService.returnShell`; kiểm tra số lượng nằm ở service. */
 export function ReturnShellsDialog({ target, customerName, viewer, onClose, onReturned }: ReturnShellsDialogProps) {
   const { debt, orderId } = target
   const [quantity, setQuantity] = useState(String(debt.outstandingQuantity))

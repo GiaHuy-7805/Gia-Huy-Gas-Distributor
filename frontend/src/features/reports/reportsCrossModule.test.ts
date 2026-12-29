@@ -37,7 +37,6 @@ const dashboard = () => buildManagementDashboard({ now: new Date(), orders: orde
 const debt = (group: 'ALL' | 'LE' | 'QUAN' = 'ALL') => buildDebtReport(orders(), group)
 const current = (id: string) => orders().find((order) => order.id === id)!
 
-/** Thu nợ sau hoàn thành: giống helper ở test Dashboard; thay bằng `orders/services/debtPayments.ts` của 04A khi gộp. */
 function collectDebt(orderId: string, amount: number): void {
   const store = getOrderStore()
   const index = store.orders.findIndex((order) => order.id === orderId)
@@ -109,21 +108,18 @@ describe('chuỗi nghiệp vụ đi qua đơn thật, đối chiếu Báo cáo v
     const baseDebt = debt('QUAN')
     const baseBorrowed = borrowedShellsOf(orders()).reduce((sum, item) => sum + item.shellCount, 0)
 
-    // 1. Tạo nháp: không doanh thu, không nợ, không đổi tồn.
     const draft = createDraftOrder(getOrderStore(), { customerId: 'c-quan-sau', lines: [{ productId: 'p-gas12-hp', quantity: 2 }] })
     expect(revenue('QUAN').current).toEqual(baseRevenue.current)
     expect(debt('QUAN').totalDebt).toBe(baseDebt.totalDebt)
 
-    // 2. Vỏ mượn + thu 300.000đ: nợ đúng 510.000đ, đúng một lần, ở cả Báo cáo lẫn Dashboard.
     await run(mockOrderService.confirmShell(draft.id, shellInput(draft, 'borrow'), manager))
     await run(mockOrderService.confirmPayment(draft.id, { amount: 300_000 }, manager))
     await expect(run(mockOrderService.confirmPayment(draft.id, { amount: 300_000 }, manager))).rejects.toMatchObject({ code: 'PAYMENT_ALREADY_CONFIRMED' })
     expect(debt('QUAN').totalDebt).toBe(baseDebt.totalDebt + 510_000)
     expect(debt('QUAN').notDue.amount + debt('QUAN').dueToday.amount + debt('QUAN').overdue.amount).toBe(baseDebt.totalDebt + 510_000)
-    expect(revenue('QUAN').current.revenue).toBe(baseRevenue.current.revenue) // vẫn là nháp
+    expect(revenue('QUAN').current.revenue).toBe(baseRevenue.current.revenue)
     expect(borrowedShellsOf(orders()).reduce((sum, item) => sum + item.shellCount, 0)).toBe(baseBorrowed + 2)
 
-    // 3. Hoàn thành: doanh thu +810.000đ (tiền hàng, không trừ nợ); Báo cáo và Dashboard cùng một số.
     await run(mockOrderService.complete(draft.id, manager))
     expect(revenue('QUAN').current.revenue).toBe(baseRevenue.current.revenue + 810_000)
     expect(revenue('QUAN').current.orderCount).toBe(baseRevenue.current.orderCount + 1)
@@ -132,7 +128,6 @@ describe('chuỗi nghiệp vụ đi qua đơn thật, đối chiếu Báo cáo v
     await expect(run(mockOrderService.complete(draft.id, manager))).rejects.toMatchObject({ code: 'ORDER_NOT_DRAFT' })
     expect(revenue('QUAN').current.revenue).toBe(baseRevenue.current.revenue + 810_000)
 
-    // 4. Thu nợ: nợ giảm đúng số tiền thu, doanh thu không đổi, Báo cáo = Dashboard = tổng debtAmount.
     collectDebt(draft.id, 200_000)
     expect(debt('QUAN').totalDebt).toBe(baseDebt.totalDebt + 310_000)
     expect(debt('ALL').totalDebt).toBe(totalDebtOf(debtRecordsOf(orders())))
@@ -142,7 +137,6 @@ describe('chuỗi nghiệp vụ đi qua đơn thật, đối chiếu Báo cáo v
     expect(debt('QUAN').totalDebt).toBe(baseDebt.totalDebt)
     expect(current(draft.id).debtAmount).toBe(0)
 
-    // 5. 06-A: đơn đã hoàn thành khóa hẳn, không hủy được; doanh thu giữ nguyên, không có đơn hủy mới.
     await expect(run(mockOrderService.cancel(draft.id, { reason: 'Nhập nhầm khách, lập lại đơn khác' }, manager))).rejects.toMatchObject({ code: 'ORDER_NOT_DRAFT' })
     expect(revenue('QUAN').current.revenue).toBe(baseRevenue.current.revenue + 810_000)
     expect(revenue('QUAN').current.cancelledOrders).toBe(baseRevenue.current.cancelledOrders)
@@ -198,7 +192,6 @@ describe('Mock/Live không bị phá', () => {
   })
 })
 
-/** Kiểm tra tĩnh trên mã nguồn (không phải test): ranh giới phạm vi 04B được giữ. */
 describe('ranh giới nguồn dữ liệu của 04B', () => {
   const sources = import.meta.glob('/src/features/{dashboard,reports,inventory}/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
   const production = Object.entries(sources).filter(([path]) => !/\.test\.tsx?$/.test(path))

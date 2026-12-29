@@ -6,10 +6,6 @@ import { ConnectionErrorPage } from '../../errors/pages/ConnectionErrorPage'
 import { decideGuard } from '../authRouting'
 import { useAuth } from '../useAuth'
 
-/**
- * Route guard theo `decideGuard`. Tắt được bằng `VITE_ENFORCE_ROUTE_GUARD=false` để xem trước giao diện.
- * Đây là tiện ích UX, không phải bảo mật: backend luôn kiểm tra token và quyền.
- */
 export function RequireAuth() {
   const { status, user, retryRestore } = useAuth()
   const location = useLocation()

@@ -16,21 +16,17 @@ import type { ReceivableDetail, ReceivableSummary } from '../types'
 
 interface RecordPaymentDialogProps {
   receivable: ReceivableSummary
-  /** Chỉ phục vụ mock (người ghi nhận khoản thu); backend thật lấy từ token. */
   actorId?: string
   onClose: () => void
   onPaid: (updated: ReceivableDetail) => void
 }
 
-/** Khóa chống trùng cho một ý định thu; chỉ gọi qua trình khởi tạo `useState` (một lần mỗi lần mở hộp thoại), không gọi trong lúc render. */
 function newPaymentKey(): string {
   return `thu-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-/** UC-12, UC-16, UC-17: ghi nhận thanh toán gắn với một kỳ/đơn cụ thể; được thu một phần, không thu quá số còn nợ. */
 export function RecordPaymentDialog({ receivable, actorId, onClose, onPaid }: RecordPaymentDialogProps) {
   const notify = useToast()
-  // Một khóa cho mỗi lần mở hộp thoại: bấm đúp hay thử lại sau lỗi mạng gửi cùng khóa nên không bao giờ ghi trùng khoản thu.
   const [idempotencyKey] = useState(newPaymentKey)
   const loadMethods = useCallback(() => debtService.listPaymentMethods(), [])
   const methods = useAsyncResource(loadMethods)

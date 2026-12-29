@@ -16,13 +16,8 @@ import java.io.IOException;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Đọc "Authorization: Bearer ..." và nạp người dùng vào SecurityContext.
- * Không khai báo @Component: filter được tạo trong SecurityConfig để không bị Spring Boot đăng ký lặp lần hai.
- */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    /** Khi bị bắt đổi mật khẩu, chỉ các đường dẫn này được phép gọi. */
     private static final Set<String> ALLOWED_WHEN_PASSWORD_CHANGE_REQUIRED = Set.of(
             "/api/v1/auth/change-password",
             "/api/v1/auth/me",

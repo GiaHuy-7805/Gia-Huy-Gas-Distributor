@@ -14,16 +14,11 @@ import type {
   OrderEvent, OrderListQuery, OrderShellState, OrderSummary, OrderViewer, StaffRef,
 } from '../types'
 
-/** Kho mock dùng chung với màn Tạo đơn (`orderStore.ts`): đơn tạo ở đó hiện ngay ở đây. */
 const getStore = (): OrderDetail[] => getOrderStore().orders
 
 const delay = (ms = 320) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 const hasRole = (viewer: OrderViewer, ...roles: string[]) => viewer.roles.some((role) => roles.includes(role))
-/**
- * Chỉ chủ cửa hàng (ADMIN) và quản lý (MANAGER) xem và thao tác. Người giao hàng không có tài khoản: họ mang đơn đi giao,
- * thu tiền/vỏ rồi báo lại, quản lý nhập xác nhận vào hệ thống.
- */
 const canManage = (viewer: OrderViewer) => hasRole(viewer, 'ADMIN', 'MANAGER')
 
 const forbidden = (message: string) => new ApiError({ status: 403, code: 'FORBIDDEN', message })
@@ -86,12 +81,10 @@ function requireViewer(viewer: OrderViewer): void {
 function findVisible(orderId: string, viewer: OrderViewer): OrderDetail {
   requireViewer(viewer)
   const order = getStore().find((item) => item.id === orderId)
-  // Đơn hủy ẩn khỏi quản lý.
   if (!order || (order.status === 'HUY' && !hasRole(viewer, 'ADMIN'))) throw new ApiError({ status: 404, code: 'ORDER_NOT_FOUND', message: 'Không tìm thấy đơn hàng.' })
   return order
 }
 
-/** Ảnh chụp trạng thái vỏ để so sánh xác nhận lặp (double click / thử lại) mà không ghi trùng sự kiện. */
 function sameShellConfirmation(current: OrderShellState | null, next: OrderShellState): boolean {
   return current !== null && current.status === next.status && (current.note ?? '') === (next.note ?? '') &&
     JSON.stringify(current.buybacks) === JSON.stringify(next.buybacks)
@@ -102,7 +95,6 @@ function termsOf(order: OrderDetail) {
   return { group: order.customer.group, paymentTermDays: customer?.paymentTermDays, debtPeriodDays: customer?.debtPeriodDays }
 }
 
-/** Ghi đơn đã đổi vào kho, tính lại tổng/nợ/trạng thái thanh toán và các trường tóm tắt cho danh sách. */
 function replace(updated: OrderDetail): OrderDetail {
   const items = getStore()
   const next: OrderDetail = {
@@ -121,13 +113,11 @@ function requireDraft(order: OrderDetail, action: string): void {
   if (order.status !== 'NHAP') throw conflict('ORDER_NOT_DRAFT', `Chỉ đơn nháp mới ${action} được.`)
 }
 
-/** Thêm revision khi tổng tiền đổi; lịch sử không bị ghi đè. */
 function withRevision(order: OrderDetail, total: number, actor: StaffRef, at: string): OrderDetail['revisions'] {
   if (order.revisions.at(-1)?.totalAmount === total) return order.revisions
   return [...order.revisions, { revision: order.revisions.length + 1, at, by: actor, totalAmount: total, lines: order.lines }]
 }
 
-/** Thay đổi tồn khi hoàn thành: xuất bình đầy, nhập vỏ khách trả/bán lại, xuất vỏ rỗng bán thêm. */
 function stockChangesOf(order: Pick<OrderDetail, 'lines' | 'shell'>): OrderStockChange[] {
   const { products } = getOrderStore()
   const changes = new Map<string, OrderStockChange>()
@@ -153,14 +143,12 @@ const event = (order: OrderDetail, type: OrderEvent['type'], actor: StaffRef, at
   id: `${order.id}-e${order.events.length + 1}-${type}`, type, at, actor, description,
 })
 
-/** Ảnh chụp danh sách đơn mock hiện tại; mock hóa đơn dùng để phản ánh đơn vừa hoàn thành/hủy trong phiên. */
 export const getMockOrderSnapshot = (): readonly OrderDetail[] => getStore()
 
 export const mockOrderService = {
   async list(query: OrderListQuery, viewer: OrderViewer) {
     await delay()
     requireViewer(viewer)
-    // Đơn hủy chỉ hiện khi chủ cửa hàng lọc "Đã hủy".
     const showCancelled = hasRole(viewer, 'ADMIN') && query.status === 'HUY'
     const filtered = getStore().filter((order) => (order.status !== 'HUY' || showCancelled) && matches(order, query)).sort((a, b) => compare(a, b, query))
     const start = (query.page - 1) * query.pageSize
@@ -190,26 +178,17 @@ export const mockOrderService = {
     if (input.shipperId && (!target || target.status !== 'DANG_LAM')) throw invalid('Chọn người giao đang làm việc.', { shipperId: 'Người giao không hợp lệ hoặc đã nghỉ.' })
     const now = new Date().toISOString()
     const actor = actorOf(viewer)
-    // Ảnh chụp {id, fullName}: lịch sử đơn vẫn giữ tên kể cả khi người giao sau này ngừng hoạt động.
     const shipper: DeliveryPersonRef | null = target ? { id: target.id, fullName: target.fullName } : null
     const fulfillment = shipper ? 'GIAO_TAN_NOI' : order.fulfillment
     return replace({
       ...order,
       shipper,
-      // Gán người giao = đơn giao tận nơi. Bỏ gán không đổi hình thức: đơn giao tận nơi vẫn chờ gán lại.
       fulfillment,
       deliveryAddress: fulfillment === 'GIAO_TAN_NOI' ? order.customerAddress : null,
       events: [...order.events, event(order, 'PHAN_CONG_GIAO', actor, now, shipper ? `Phân công người giao: ${shipper.fullName}` : 'Bỏ gán người giao')],
     })
   },
 
-  /**
-   * Nút "Vỏ": quản lý xác nhận đã thu / mượn vỏ / thu vỏ mới sau khi người giao về báo lại.
-   * ĐỘC LẬP với xác nhận tiền: làm trước hay sau tiền đều được. Chỉ có một giới hạn an toàn: nếu đã có tiền thu và điều
-   * chỉnh vỏ làm tổng phải thu thấp hơn số đã thu thì thao tác bị từ chối, đơn giữ nguyên.
-   * OPEN QUESTION: tiền thu dư (đã thu nhiều hơn tổng sau điều chỉnh vỏ) xử lý thế nào (hoàn tiền, ghi có, giữ làm số dư)
-   * chưa được chủ dự án chốt, nên hệ thống không tự hoàn, không tự ghi có và không đổi khoản đã thu.
-   */
   async confirmShell(orderId: string, input: ConfirmShellInput, viewer: OrderViewer) {
     await delay(400)
     if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được xác nhận vỏ.')
@@ -223,10 +202,7 @@ export const mockOrderService = {
       orderId: order.id, lines: order.lines, pricing: getOrderStore().config.shellPricing, customerGroup: order.customer.group, now, by: actor,
     })
     if (!result.ok) throw invalid(result.message)
-    // Bấm lặp / thử lại với cùng lựa chọn: giữ nguyên, không ghi trùng điều chỉnh hay sự kiện.
     if (sameShellConfirmation(order.shell, result.state)) return order
-    // Giới hạn an toàn (mục 7): phần điều chỉnh vỏ KHÔNG phải thu mua (đổi/mượn bỏ tiền vỏ) không được làm tổng đơn thấp hơn số đã thu
-    // hoặc thấp hơn 0. Tiền thu mua vỏ là ngoại lệ (mục 9): cửa hàng vẫn thu vỏ và trả khách phần chênh.
     const baseTotal = order.goodsAmount + order.shellChargeAmount + result.baseAdjustmentTotal
     if (baseTotal < 0 || order.paidAmount > baseTotal) {
       throw conflict(
@@ -243,7 +219,6 @@ export const mockOrderService = {
     })
   },
 
-  /** Thu lại vỏ khách đang mượn, làm được cả sau khi đơn đã hoàn thành. */
   async returnShell(orderId: string, quantity: number, viewer: OrderViewer) {
     await delay(400)
     if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được thu hồi vỏ.')
@@ -260,14 +235,11 @@ export const mockOrderService = {
     })
   },
 
-  /** Nút xác nhận tiền: nhập số tiền người giao mang về (0 = chưa đưa). Phần thiếu thành công nợ. Chỉ tiền mặt. Độc lập với xác nhận vỏ. */
   async confirmPayment(orderId: string, input: ConfirmPaymentInput, viewer: OrderViewer) {
     await delay(400)
     if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được xác nhận tiền.')
     const order = findVisible(orderId, viewer)
     requireDraft(order, 'xác nhận tiền')
-    // Không bắt buộc xác nhận vỏ trước: số tiền được kiểm tra theo tổng còn phải thu TẠI THỜI ĐIỂM xác nhận.
-    // Bấm lặp / thử lại bị từ chối ở đây nên không bao giờ sinh khoản thu hay nợ trùng.
     if (order.paymentConfirmedAt) throw conflict('PAYMENT_ALREADY_CONFIRMED', 'Đơn này đã được xác nhận tiền.')
     if (!Number.isInteger(input.amount) || input.amount < 0) throw invalid('Số tiền phải là số nguyên không âm.', { amount: 'Nhập số tiền từ 0 trở lên.' })
     if (input.amount > order.totalAmount) throw invalid('Số tiền vượt quá tổng đơn.', { amount: `Không được vượt ${formatVnd(order.totalAmount)}.` })
@@ -282,11 +254,6 @@ export const mockOrderService = {
     return replace({ ...order, payments, paymentConfirmedAt: now, events: [...order.events, event(order, 'THANH_TOAN', actor, now, description)] })
   },
 
-  /**
-   * Nút "Trả khách": quản lý xác nhận cửa hàng đã trả lại phần tiền chênh khi tiền thu mua vỏ lớn hơn số khách phải trả.
-   * Là khoản riêng: không phải payment âm, không phải công nợ, không phải tiền cọc (không vào tab Cọc vỏ/Hoàn cọc).
-   * Bấm lặp bị từ chối nên không ghi trùng.
-   */
   async confirmStorePayout(orderId: string, viewer: OrderViewer) {
     await delay(300)
     if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được xác nhận trả tiền cho khách.')
@@ -303,7 +270,6 @@ export const mockOrderService = {
     })
   },
 
-  /** Chuyển đơn nháp sang hoàn thành khi tiền và vỏ đã xác nhận đủ; hóa đơn tạm tính thành hóa đơn chính thức. */
   async complete(orderId: string, viewer: OrderViewer) {
     await delay(500)
     if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được hoàn thành đơn.')
@@ -327,7 +293,6 @@ export const mockOrderService = {
     })
   },
 
-  /** Chỉ "Xóa nháp". Đơn đã hoàn thành khóa hẳn. */
   async cancel(orderId: string, input: CancelOrderInput, viewer: OrderViewer) {
     await delay(500)
     if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được xóa đơn nháp.')
@@ -347,7 +312,6 @@ export const mockOrderService = {
     })
   },
 
-  /** Sửa đơn nháp. Giữ số hóa đơn; dòng cùng sản phẩm giữ giá đã chụp; vỏ phải xác nhận lại. */
   async updateDraft(orderId: string, request: CreateDraftOrderRequest, viewer: OrderViewer) {
     await delay(300)
     const order = findVisible(orderId, viewer)
@@ -396,7 +360,6 @@ export const mockOrderService = {
     return replace({ ...next, revisions: withRevision(next, goodsAmount + shellChargeAmount, actor, now) })
   },
 
-  /** Hộp "Xác nhận": kiểm tra hết rồi mới ghi vỏ, tiền, tồn và hóa đơn trong một bước. */
   async confirmOrder(orderId: string, input: ConfirmOrderInput, viewer: OrderViewer) {
     await delay(400)
     if (!canManage(viewer)) throw forbidden('Chỉ chủ cửa hàng hoặc quản lý được xác nhận đơn.')
@@ -432,7 +395,6 @@ export const mockOrderService = {
     const payoutDue = plan.payout > 0 && order.storePayout?.confirmedAmount !== plan.payout
     if (payoutDue && !input.payoutConfirmed) throw conflict('PAYOUT_NOT_CONFIRMED', `Xác nhận đã trả khách ${formatVnd(plan.payout)}.`)
 
-    // Từ đây mới ghi. Ghi tồn trước vì là bước duy nhất còn có thể bị từ chối.
     applyOrderStock(order.code, stockChangesOf({ lines: plan.lines, shell: plan.shell }))
     const supplement = rest.length > 0
       ? createDraftOrder(store, {
@@ -466,7 +428,6 @@ export const mockOrderService = {
   },
 }
 
-/** Giao tận nơi bắt buộc có người giao đang làm việc; tại quầy không cần. */
 export function requireShipper(request: Pick<CreateDraftOrderRequest, 'deliveryMode' | 'shipperId'>): DeliveryPersonRef | null {
   if (request.deliveryMode !== 'DELIVERY') return null
   const person = getOrderStore().deliveryPeople.find((item) => item.id === request.shipperId && item.status === 'DANG_LAM')

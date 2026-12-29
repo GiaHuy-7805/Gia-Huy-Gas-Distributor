@@ -29,7 +29,6 @@ interface PricesTabProps {
   onChanged: () => void
 }
 
-/** Giá thỏa thuận theo sản phẩm. Thêm mức mới kèm ngày áp dụng; không ghi đè, không xóa lịch sử. */
 export function PricesTab({ customer, capabilities, onChanged }: PricesTabProps) {
   const today = todayIsoDate()
   const [addOpen, setAddOpen] = useState(false)
@@ -130,7 +129,6 @@ function AddPriceDialog({ customerId, onClose, onSaved }: { customerId: string; 
       onSaved()
       onClose()
     } catch (error) {
-      // Lỗi theo trường từ server dùng khóa trần (`startDate`); đổi sang khóa của form.
       const serverErrors = Object.fromEntries(Object.entries(getFieldErrors(error)).map(([key, message]) => [`dialog.${key}`, message]))
       setErrors(serverErrors)
       notify({ title: 'Không thêm được mức giá', description: getErrorMessage(error), variant: 'error' })

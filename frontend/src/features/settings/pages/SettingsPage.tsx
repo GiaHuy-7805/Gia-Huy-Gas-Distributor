@@ -15,7 +15,6 @@ import type { SettingsTabId } from '../types'
 type DirtyMap = Record<SettingsTabId, boolean>
 const CLEAN: DirtyMap = { store: false, prices: false, delivery: false, parameters: false, catalogs: false }
 
-/** WF-04 · Trang Cài đặt chuẩn Ant Design Pro Tabs (chỉ ADMIN). */
 export function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = parseTabId(searchParams.get('tab'))

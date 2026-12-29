@@ -11,11 +11,8 @@ export interface RevenueAreaPoint {
 
 interface RevenueAreaChartProps {
   data: readonly RevenueAreaPoint[]
-  /** Nhãn chú giải kỳ trước (vd: `Kỳ trước` hoặc `cùng thứ tuần trước`). */
   previousLabel?: string
-  /** Mô tả cho trình đọc màn hình. */
   ariaLabel?: string
-  /** Lớp chiều cao của khung biểu đồ, mặc định `h-64`. */
   heightClass?: string
 }
 
@@ -82,11 +79,6 @@ function RevenueAreaTooltip({ active, label, payload, previousLabel }: UnifiedTo
   )
 }
 
-/**
- * Biểu đồ miền doanh thu dùng chung cho cả Trang chủ (Dashboard) và Báo cáo doanh thu (Reports),
- * đồng bộ 100%: đường + miền gradient Orange thương hiệu Gia Huy Gas, mốc đỉnh nổi bật,
- * đường nét đứt so sánh kỳ trước và tooltip kính mờ tự tính % tăng/giảm.
- */
 export function RevenueAreaChart({
   data,
   previousLabel = 'Kỳ trước',
@@ -96,7 +88,6 @@ export function RevenueAreaChart({
   const gradId = useId().replace(/:/g, '')
   const showDots = data.length <= 16
 
-  // Tìm điểm đỉnh doanh thu để đánh dấu giống mẫu thiết kế Light/Dark Blue
   const peak = data.reduce<RevenueAreaPoint | null>(
     (best, point) => (point.current > 0 && (!best || point.current > best.current) ? point : best),
     null,

@@ -11,7 +11,6 @@ function roleLabel(code: string): string {
   return ROLE_LABELS[code as Role] ?? code
 }
 
-/** Menu tài khoản chuẩn Ant Design Dropdown + Avatar + Tag vai trò. */
 export function UserMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()

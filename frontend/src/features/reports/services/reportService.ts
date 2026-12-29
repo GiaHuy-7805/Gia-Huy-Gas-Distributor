@@ -12,17 +12,11 @@ import type {
 } from '../types'
 
 export interface ReportService {
-  /** UC-21 · BR-23: doanh thu theo ngày/tuần/tháng kèm so sánh kỳ trước. */
   revenue(filter: ReportFilter): Promise<RevenueReport>
-  /** UC-20 · BR-22: tồn hiện tại và mặt hàng dưới mức tối thiểu. Không phụ thuộc khoảng ngày. */
   inventory(): Promise<InventoryReport>
-  /** Công nợ tại thời điểm hiện tại, theo nhóm khách. Không phụ thuộc khoảng ngày. */
   debt(group: CustomerGroup | 'ALL'): Promise<DebtReport>
-  /** Bảng chốt giao nhận cuối ngày theo từng người giao hàng (tiền mặt & vỏ 12kg/45kg). */
   shipperSettlement(date: string): Promise<ShipperSettlementReport>
-  /** Danh sách khách hàng đến chu kỳ sắp hết gas cần gọi lại chăm sóc. */
   refillReminders(): Promise<RefillReminderReport>
-  /** Báo cáo tổng tiền đơn & năng suất theo từng nhân viên giao hàng để so sánh, đánh giá thưởng cuối năm. */
   shipperPerformance(range: { from: string; to: string }): Promise<ShipperPerformanceReport>
 }
 
@@ -49,7 +43,6 @@ const liveReportService: ReportService = {
     }),
 }
 
-/** Mock được nạp động nên dữ liệu mô phỏng không nằm trong bản chạy thật. */
 const loadMock = () => import('../mocks/mockReportService').then((module) => module.mockReportService)
 
 const lazyMockReportService: ReportService = {

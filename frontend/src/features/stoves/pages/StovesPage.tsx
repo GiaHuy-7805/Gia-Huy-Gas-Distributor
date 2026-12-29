@@ -580,7 +580,6 @@ export function StovesPage() {
         </>
       )}
 
-      {/* Hộp thoại chi tiết linh kiện riêng & dùng chung của từng mẫu bếp */}
       <Dialog open={selectedStove !== null} onOpenChange={(open) => { if (!open) setSelectedStoveId(null) }}>
         <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
           {selectedStove ? (

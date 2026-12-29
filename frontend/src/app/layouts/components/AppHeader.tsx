@@ -26,7 +26,6 @@ interface AppHeaderProps {
   onOpenMenu: () => void
 }
 
-/** Thanh tiêu đề chuẩn Ant Design Pro — không viền lồng, có logo về Trang chủ trên Mobile. */
 export function AppHeader({ isDesktop, onOpenMenu }: AppHeaderProps) {
   const { user } = useAuth()
   const navigate = useNavigate()

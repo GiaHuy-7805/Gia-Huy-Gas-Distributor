@@ -27,11 +27,6 @@ function badgeForPath(path: string, badges?: SidebarBadges): { count: number; co
   return null
 }
 
-/**
- * Thanh điều hướng Ant Design Pro thống nhất tuyệt đối giữa trạng thái thu gọn (64px) và mở rộng (236px):
- * - Cố định tọa độ X của logo & mọi icon (căn chính giữa 64px) và cố định chiều cao mọi hàng nhóm (24px) & mục menu (40px).
- * - Khi lia chuột mở rộng: không lệch 1 pixel theo cả chiều ngang lẫn chiều dọc, chỉ hiện mượt chữ và badge bên phải.
- */
 export function SidebarContent({ mode, collapsed, badges, onNavigate }: SidebarContentProps) {
   const { user } = useAuth()
   const { pathname } = useLocation()
@@ -43,7 +38,6 @@ export function SidebarContent({ mode, collapsed, badges, onNavigate }: SidebarC
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', userSelect: 'none' }}>
-      {/* Logo cố định tọa độ X=17px (17 + 30 + 17 = 64px) để không nhảy khi mở rộng */}
       <Link
         to={ROUTE_PATHS.dashboard}
         onClick={onNavigate}
@@ -83,7 +77,6 @@ export function SidebarContent({ mode, collapsed, badges, onNavigate }: SidebarC
         </div>
       </Link>
 
-      {/* Danh sách nhóm & mục menu cố định chiều cao & tọa độ X — 100% thống nhất giữa thu và mở */}
       <nav
         aria-label="Menu chính"
         style={{

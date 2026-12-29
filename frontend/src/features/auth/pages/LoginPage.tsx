@@ -8,7 +8,6 @@ import { getPostLoginTarget } from '../authRouting'
 import { AuthScreen } from '../components/AuthScreen'
 import { useAuth } from '../useAuth'
 
-/** WF-01 · Đăng nhập chuẩn Ant Design Pro Form. */
 export function LoginPage() {
   const { status, user, login } = useAuth()
   const location = useLocation()

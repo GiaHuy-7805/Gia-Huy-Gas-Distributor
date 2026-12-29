@@ -3,10 +3,6 @@ import { SEED_SAMPLE_DATA } from '../../../shared/config/seedData'
 import { DEMO_BRANDS, DEMO_CATEGORIES, buildRealisticProducts } from '../../../shared/mocks/realisticDemoData'
 import type { CatalogInput, CatalogItem, CatalogListParams, CatalogService, PageResult, WarehouseCode } from '../types'
 
-/**
- * DỮ LIỆU DEMO (VITE_USE_MOCK=true): chỉ minh họa, không phải số liệu thực của Gas Gia Huy.
- * Lưu trong bộ nhớ, mất khi tải lại trang. Loại hàng/thương hiệu ở đây không phải danh sách cố định.
- */
 const LATENCY_MS = 250
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -27,7 +23,6 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-/** So sánh không phân biệt hoa/thường và dấu tiếng Việt. */
 function normalize(value: string): string {
   return value
     .normalize('NFD')
@@ -102,7 +97,6 @@ function notFoundError(): ApiError {
   return new ApiError({ status: 404, code: 'NOT_FOUND', message: 'Mục này không còn tồn tại. Hãy tải lại danh sách.' })
 }
 
-/** Mô phỏng hành vi dự kiến của backend: trùng mã/tên → 409 theo trường; xóa mục đang được dùng → 409. */
 export function createMockCatalogService(
   initial: readonly CatalogItem[],
   noun: string,
@@ -161,7 +155,6 @@ export function createMockCatalogService(
       await sleep(LATENCY_MS)
       const current = items.find((item) => item.id === id)
       if (!current) throw notFoundError()
-      // Mã định danh được khóa khi mục đang được sản phẩm sử dụng.
       if (current.productCount > 0 && normalize(input.code) !== normalize(current.code)) {
         throw new ApiError({
           status: 409,

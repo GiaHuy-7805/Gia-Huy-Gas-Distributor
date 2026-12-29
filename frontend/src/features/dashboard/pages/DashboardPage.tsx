@@ -8,7 +8,6 @@ import { DASHBOARD_TITLE, canViewDashboard } from '../dashboardView'
 import { useDashboard } from '../hooks/useDashboard'
 import { ManagementView } from '../views/ManagementView'
 
-/** WF-03 · Trang chủ chuẩn Ant Design Pro. */
 export function DashboardPage() {
   const { user } = useAuth()
   const allowed = canViewDashboard(user)

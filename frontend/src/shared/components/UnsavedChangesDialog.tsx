@@ -1,7 +1,6 @@
 import type { Blocker } from 'react-router-dom'
 import { ConfirmDialog } from './ConfirmDialog'
 
-/** Hộp thoại khi người dùng rời trang lúc còn thay đổi chưa lưu. Gắn với `useUnsavedChangesGuard`. */
 export function UnsavedChangesDialog({ blocker }: { blocker: Blocker }) {
   return (
     <ConfirmDialog

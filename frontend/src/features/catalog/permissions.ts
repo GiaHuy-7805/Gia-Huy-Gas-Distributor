@@ -17,7 +17,6 @@ export interface CatalogAccess {
   canDelete: boolean
 }
 
-/** Loại hàng chỉ ADMIN được cấu hình; MANAGER được tạo/sửa thương hiệu nhưng không xóa. */
 export function getCatalogAccess(user: AuthUser | null, resource: CatalogResource): CatalogAccess {
   const canView = hasPermission(user, CATALOG_PERMISSIONS.read)
   if (resource === 'categories') {

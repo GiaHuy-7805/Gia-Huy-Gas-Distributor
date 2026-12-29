@@ -47,7 +47,6 @@ public class VietQrPaymentController {
         return ApiResponse.ok(vietQrPaymentService.simulatePayment(orderId, req == null ? null : req.amount(), actor.getId()));
     }
 
-    /** Endpoint Webhook chuẩn SePay/Casso nhận thông báo chuyển khoản tự động từ ngân hàng. */
     @PostMapping("/webhook")
     public ApiResponse<VietQrPaymentService.WebhookResultDto> handleWebhook(
             @RequestHeader(value = "Authorization", required = false) String authHeader,

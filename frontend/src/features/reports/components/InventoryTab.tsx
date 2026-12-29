@@ -22,7 +22,6 @@ function csvRows(report: InventoryReport) {
   ]
 }
 
-/** UC-20 · BR-22. Tồn hiện tại, không theo khoảng ngày. */
 export function InventoryTab() {
   const gradId = useId().replace(/:/g, '')
   const load = useCallback(() => reportService.inventory(), [])
@@ -31,7 +30,6 @@ export function InventoryTab() {
   if (!data) return status === 'error' ? <Card><ErrorState error={error} onRetry={reload} /></Card> : <Card><LoadingBlock label="Đang tổng hợp tồn kho…" /></Card>
 
   const low = data.rows.filter((row) => row.belowMin)
-  // Hiển thị tối đa 12 mặt hàng ưu tiên hàng dưới mức tối thiểu trước để biểu đồ luôn thoáng và dễ đọc.
   const chartData = data.rows.slice(0, 12).map((row) => ({
     name: row.name.length > 26 ? `${row.name.slice(0, 25)}…` : row.name,
     fullName: row.name,

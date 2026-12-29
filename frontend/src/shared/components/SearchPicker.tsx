@@ -16,17 +16,11 @@ interface SearchPickerProps<T> {
   onSelect: (item: T) => void
   isItemDisabled?: (item: T) => boolean
   emptyMessage: string
-  /** Dòng ghi chú cuối danh sách, ví dụ "Đã ẩn 1 mặt hàng hết tồn". */
   footer?: ReactNode
   helperText?: string
-  /** `id` của dòng lỗi nhập liệu đặt cạnh ô. */
   errorId?: string
 }
 
-/**
- * Ô tìm kiếm có danh sách gợi ý theo mẫu ARIA combobox/listbox:
- * ↑/↓ để di chuyển, Enter để chọn, Esc để đóng. Chọn xong ô giữ tiêu điểm để quét tiếp.
- */
 export function SearchPicker<T>({
   label, placeholder, query, onQueryChange, results, loading = false, error = null, disabled = false,
   getKey, renderItem, onSelect, isItemDisabled, emptyMessage, footer, helperText, errorId,
@@ -126,7 +120,6 @@ export function SearchPicker<T>({
                     role="option"
                     aria-selected={index === activeIndex}
                     aria-disabled={disabledItem || undefined}
-                    // Giữ tiêu điểm ở ô nhập để không đóng danh sách trước khi nhận click.
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => choose(item)}
                     onMouseEnter={() => setActiveIndex(index)}

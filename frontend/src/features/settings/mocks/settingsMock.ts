@@ -17,11 +17,6 @@ import type { ShellPricing } from '../../orders/types'
 import { classifyPriceVersions } from '../utils'
 import type { SettingsService } from '../services/settingsService'
 
-/**
- * DỮ LIỆU DEMO cho bản xem trước (VITE_USE_MOCK=true). Tên, giá, số điện thoại... đều là giả định,
- * KHÔNG phải số liệu thật của Gas Gia Huy. Trạng thái nằm trong bộ nhớ: tải lại trang là về ban đầu,
- * và không có nhật ký nào được ghi.
- */
 const ADMIN_NAME = 'Gia Huy'
 
 interface MockProduct {
@@ -78,10 +73,6 @@ let products: MockProduct[] = SEED_SAMPLE_DATA
       }))
     })()
 
-/**
- * Thông tin cửa hàng, giá vỏ (8 ô), hạn mức nợ chung và ngày nhắc nợ đọc/ghi từ `getOrderStore()`
- * để Cài đặt, Hóa đơn, Đơn hàng, Công nợ và Thông báo dùng chung một nguồn.
- */
 let parameters: Omit<SystemParameters, 'shellPricing' | 'defaultDebtLimit' | 'debtReminderDays'> = {
   defaultDebtCycleDays: 30,
   minStockByCategory: [
@@ -95,7 +86,6 @@ let parameters: Omit<SystemParameters, 'shellPricing' | 'defaultDebtLimit' | 'de
 let editableCatalogs: EditableCatalogs = {
   paymentMethods: [
     { id: 'pm-1', name: 'Tiền mặt', active: true },
-    // Chuyển khoản để giai đoạn sau: khóa, không dùng cho thu tiền mới; giữ để đọc dữ liệu cũ.
     { id: 'pm-2', name: 'Chuyển khoản', active: false, locked: true },
   ],
   customerGroups: [
@@ -136,7 +126,6 @@ function catalogsPayload(): CatalogsPayload {
   }
 }
 
-/** Bản nhập dở (cho phép `null`) → bản đầy đủ; thiếu ô nào thì báo lỗi theo từng ô như backend sẽ làm. */
 function toShellPricing(draft: SystemParameters['shellPricing']): ShellPricing {
   const missing: Record<string, string> = {}
   const need = (key: string, value: number | null): number => {
@@ -200,7 +189,6 @@ export function createMockSettingsService(): SettingsService {
       if (product.versions.some((item) => item.effectiveFrom === input.effectiveFrom)) {
         throw validationError({ effectiveFrom: 'Đã có mức giá áp dụng từ ngày này. Chọn ngày khác.' }, 'Trùng ngày áp dụng.')
       }
-      // Thêm phiên bản mới, tuyệt đối không ghi đè phiên bản cũ (BR-25).
       const created: PriceVersion = {
         id: `v${nextVersionId++}`,
         price: input.price,
@@ -238,12 +226,10 @@ export function createMockSettingsService(): SettingsService {
     },
     async saveCatalogs(next) {
       await simulateLatency()
-      // Dòng mới (id `new-*`) được cấp id thật như backend sẽ làm.
       editableCatalogs = {
         paymentMethods: next.paymentMethods.map((method) => ({
           id: method.id.startsWith('new-') ? `pm-${nextPaymentId++}` : method.id,
           name: method.name.trim(),
-          // Hình thức bị khóa (Chuyển khoản) không bao giờ được bật lại ở luồng thu tiền mới.
           active: method.locked ? false : method.active,
           ...(method.locked ? { locked: true } : {}),
         })),

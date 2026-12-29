@@ -10,10 +10,6 @@ import type {
   AuditService,
 } from '../types'
 
-/**
- * DỮ LIỆU DEMO (VITE_USE_MOCK=true): minh họa BR-24, không phải nhật ký thật của Gas Gia Huy.
- * Thời điểm tính lùi từ lúc tải trang; lưu trong bộ nhớ.
- */
 const LATENCY_MS = 250
 
 export const MOCK_ACTORS: AuditActor[] = [
@@ -56,7 +52,6 @@ function normalize(value: string): string {
 }
 
 const vnDayFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' })
-/** Ngày theo giờ Việt Nam dạng `YYYY-MM-DD` để so với bộ lọc ngày. */
 export function vietnamDayKey(iso: string): string {
   return vnDayFormat.format(new Date(iso))
 }
@@ -117,7 +112,6 @@ function buildEntries(): AuditLogEntry[] {
     const template = list[(n * 5 + 3) % list.length]
     if (!template) continue
     const who = actor(template.actors[n % template.actors.length] ?? 'u-admin')
-    // Rải đều ~35 ngày, mỗi bản ghi lệch vài giờ để có nhiều ngày khác nhau.
     const minutesAgo = 25 + n * 570 + ((n * 37) % 180)
     entries.push({
       id: `audit-${String(COUNT - n).padStart(5, '0')}`,
@@ -165,7 +159,6 @@ function applyFilters(params: Omit<AuditListParams, 'page' | 'pageSize'>): Audit
 
 const cloneEntry = (entry: AuditLogEntry): AuditLogEntry => structuredClone(entry)
 
-/** Mock chỉ có thao tác đọc; luôn trả bản sao để người gọi không thể làm đổi nhật ký gốc. */
 export function createMockAuditService(): AuditService {
   return {
     async list(params, signal): Promise<PageResult<AuditLogEntry>> {

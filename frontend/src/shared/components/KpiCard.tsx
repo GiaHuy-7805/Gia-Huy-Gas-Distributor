@@ -10,7 +10,6 @@ interface KpiCardProps {
   tone?: 'danger' | 'warning'
 }
 
-/** Thẻ chỉ số dùng chung (Báo cáo, Công nợ...). `tone` chỉ nhấn mạnh; ý nghĩa luôn có chữ đi kèm. */
 export function KpiCard({ icon: Icon, label, value, children, tone }: KpiCardProps) {
   const toneClass = tone === 'danger' ? 'bg-destructive/10 text-destructive' : tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-primary/10 text-primary'
   return (

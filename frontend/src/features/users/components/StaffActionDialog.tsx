@@ -94,10 +94,6 @@ function ImpactList({ title, children }: { title: string; children: ReactNode })
   )
 }
 
-/**
- * Hộp thoại xác nhận cho các thao tác nguy hiểm của BR-26: đổi vai trò, khóa/mở khóa,
- * cho nghỉ việc, mở lại. Mỗi thao tác nêu rõ tác động và hiện lý do backend từ chối (nếu có).
- */
 export function StaffActionDialog({ action, onClose, onDone, onConflict }: StaffActionDialogProps) {
   const { staff } = action
   const [role, setRole] = useState<Role | null>(action.kind === 'roles' ? (staff.roles[0] ?? null) : null)

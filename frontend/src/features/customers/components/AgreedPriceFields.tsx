@@ -9,7 +9,6 @@ import type { AgreedPriceFormRow } from '../validation'
 
 interface AgreedPriceFieldsProps {
   row: AgreedPriceFormRow
-  /** Tiền tố khóa lỗi và id, ví dụ `prices.0` hoặc `dialog`. */
   prefix: string
   errors: FieldErrors
   products: readonly ProductRef[]
@@ -20,7 +19,6 @@ interface AgreedPriceFieldsProps {
 const MODES: readonly AgreedPriceMode[] = ['GIA_CO_DINH', 'GIAM_THEO_DON_VI']
 const idOf = (prefix: string, field: string) => `cf-${prefix.replace(/\./g, '-')}-${field}`
 
-/** Các trường của một mức giá thỏa thuận: sản phẩm, giá/chiết khấu, hiệu lực, ghi chú. */
 export function AgreedPriceFields({ row, prefix, errors, products, disabled, onChange }: AgreedPriceFieldsProps) {
   const product = products.find((item) => item.id === row.productId)
   const referencePrice =

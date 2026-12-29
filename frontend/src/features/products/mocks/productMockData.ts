@@ -1,12 +1,6 @@
 import { getVietnamDateKey, shiftDateKey } from '../../../shared/utils/format'
 import type { CatalogBrand, CatalogCategory, PriceEntry, StockSummary } from '../types'
 
-/**
- * DỮ LIỆU DEMO — không phải danh mục thực của Gas Gia Huy.
- * Tên sản phẩm, thương hiệu, giá, tồn và mức tồn tối thiểu đều là giả định để minh họa BR-01, BR-02,
- * BR-22, BR-25. Mức tồn tối thiểu mặc định theo loại (BR-27) do ADMIN cấu hình trong thực tế.
- */
-
 export const SEED_CATEGORIES: readonly CatalogCategory[] = [
   { id: 'cat-gas-lon', code: 'GAS_LON', name: 'Gas lớn' },
   { id: 'cat-gas-nho', code: 'GAS_NHO', name: 'Gas nhỏ' },
@@ -70,7 +64,6 @@ export function buildSeedProducts(): ProductRecord[] {
       stock: { full: 24, empty: 9 } },
     { ...base, id: 'p-gas12-pm', code: 'GAS12-PM', name: 'Gas Phú Mỹ 12kg', categoryId: 'cat-gas-lon', brandId: 'br-phu-my', unit: 'bình', hasContainer: true,
       description: '', priceHistory: [price(at(-90), 460_000)],
-      // Dưới mức tối thiểu mặc định của Gas lớn (10) để minh họa BR-22.
       stock: { full: 8, empty: 3 } },
     { ...base, id: 'p-gas12-hh', code: 'GAS12-HH', name: 'Gas Hồng Hà 12kg', categoryId: 'cat-gas-lon', brandId: 'br-hong-ha', unit: 'bình', hasContainer: true, minStock: 6,
       description: '', priceHistory: [price(at(-120), 440_000)], stock: { full: 0, empty: 5 } },
@@ -90,10 +83,8 @@ export function buildSeedProducts(): ProductRecord[] {
       description: 'Nước đóng chai bán thường, không có vỏ thu hồi (giả định A1 trong Khảo sát).', priceHistory: [price(at(-60), 12_000)], stock: { full: 120, empty: null } },
     { ...base, id: 'p-nuoc-24', code: 'NUOC-24x500', name: 'Nước tinh khiết thùng 24 chai 500ml', categoryId: 'cat-nuoc', brandId: 'br-la-vie', unit: 'thùng', hasContainer: false,
       description: '', priceHistory: [price(at(-60), 85_000)], stock: { full: 60, empty: null } },
-    // Ngừng kinh doanh và CHƯA có giao dịch: ADMIN xóa được.
     { ...base, id: 'p-nuoc-1l', code: 'NUOC-1L', name: 'Nước tinh khiết chai 1L', categoryId: 'cat-nuoc', brandId: 'br-la-vie', unit: 'chai', hasContainer: false, status: 'NGUNG_KINH_DOANH', hasTransactions: false,
       description: 'Nhập thử, chưa phát sinh giao dịch.', priceHistory: [price(at(-5), 6_000)], stock: { full: 0, empty: null } },
-    // MANAGER tạo, chưa có giá: chờ ADMIN đặt giá.
     { ...base, id: 'p-gas45-pm', code: 'GAS45-PM', name: 'Gas Phú Mỹ 45kg', categoryId: 'cat-gas-lon', brandId: 'br-phu-my', unit: 'bình', hasContainer: true, hasTransactions: false,
       description: 'Mới tạo, chờ ADMIN đặt giá mặc định.', priceHistory: [], stock: { full: 0, empty: 0 } },
   ]

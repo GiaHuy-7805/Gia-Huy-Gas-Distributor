@@ -25,7 +25,6 @@ const toPositiveInt = (value: string | null, fallback: number) => {
   return Number.isInteger(parsed) && parsed >= 1 ? parsed : fallback
 }
 
-/** Đọc bộ lọc từ URL. Giá trị lạ hoặc hỏng rơi về mặc định để link cũ/gõ tay không làm vỡ trang. */
 export function parseProductQuery(params: URLSearchParams): ProductListQuery {
   const container = params.get('container')
   const status = params.get('status')
@@ -44,7 +43,6 @@ export function parseProductQuery(params: URLSearchParams): ProductListQuery {
   }
 }
 
-/** Ghi bộ lọc ra URL, bỏ các giá trị mặc định để link ngắn gọn. */
 export function toProductSearchParams(query: ProductListQuery): URLSearchParams {
   const params = new URLSearchParams()
   const d = DEFAULT_PRODUCT_QUERY
@@ -80,7 +78,6 @@ function compareBy(key: ProductSortKey, a: ProductSummary, b: ProductSummary): n
   }
 }
 
-/** Lọc, sắp xếp rồi phân trang. Giá/tồn tối thiểu chưa có luôn xếp cuối dù tăng hay giảm dần. */
 export function queryProducts(items: readonly ProductSummary[], query: ProductListQuery): ProductListResult {
   const needle = normalizeForSearch(query.q)
   const filtered = items.filter((item) => {

@@ -7,7 +7,6 @@ import { buildBuckets, buildManagementDashboard, buildRevenueSeries, makeTrend, 
 
 beforeEach(() => resetOrderStore())
 
-/** Một đơn hoàn thành giả định chỉ để thử phép tính kỳ: mượn khung đơn thật, đặt ngày hoàn thành và doanh thu cụ thể. */
 function entry(day: string, time: string, revenue: number): CompletedOrder {
   const order = getOrderStore().orders.find((item) => item.status === 'HOAN_THANH')!
   const completedAt = `${day}T${time}+07:00`
@@ -62,7 +61,6 @@ describe('Dashboard từ kho đơn chuẩn', () => {
     const doneToday = orders.filter((order) => order.status === 'HOAN_THANH' && order.events.some((event) => event.type === 'HOAN_THANH' && toVietnamDateKey(event.at) === today))
     const expected = doneToday.reduce((sum, order) => sum + order.goodsAmount, 0)
     expect(doneToday.length).toBeGreaterThan(0)
-    // Có đơn nháp tạo hôm nay và đơn hủy: chúng không được cộng vào.
     expect(orders.some((order) => order.status === 'NHAP' && toVietnamDateKey(order.createdAt) === today)).toBe(true)
     expect(build().todayRevenue.amount).toBe(expected)
   })

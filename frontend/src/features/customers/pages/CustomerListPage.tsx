@@ -57,7 +57,6 @@ function parseTab(value: string | null): DrawerTab | null {
   return value === 'shells' ? 'containers' : null
 }
 
-/** UC-05 · Trang Khách hàng gộp Công nợ và Vỏ bình chuẩn Ant Design Pro. */
 export function CustomerListPage() {
   const actor = useActor()
   const capabilities = getCustomerCapabilities(actor)

@@ -17,7 +17,6 @@ export interface SubPageHeaderProps {
   className?: string
 }
 
-/** Thanh đầu trang con chuẩn Ant Design Pro (nút Back + Breadcrumb + Tiêu đề + Actions, hỗ trợ Esc). */
 export function SubPageHeader({
   parentLabel,
   parentTo,

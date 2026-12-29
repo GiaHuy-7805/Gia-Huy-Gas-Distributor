@@ -15,7 +15,6 @@ interface RevenueChartProps {
   revenue: Partial<Record<DashboardPeriod, RevenueSeries>> | null
 }
 
-/** Biểu đồ doanh thu trên Trang chủ — header tự xuống dòng gọn trên mobile không bị cắt chữ. */
 export function RevenueChart({ revenue }: RevenueChartProps) {
   const [selected, setSelected] = useState<DashboardPeriod>('day')
   const available = PERIODS.filter((period) => revenue?.[period.id])

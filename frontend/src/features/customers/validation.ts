@@ -21,14 +21,12 @@ export interface ShellFormValues {
 }
 
 export interface AgreedPriceFormRow {
-  /** Khóa React ổn định, không gửi lên server. */
   key: string
   productId: string
   mode: AgreedPriceMode
   value: number | null
   note: string
   startDate: string
-  /** Chuỗi rỗng = chưa đặt ngày hết hiệu lực. */
   endDate: string
 }
 
@@ -49,9 +47,7 @@ export interface CustomerFormValues {
 
 export interface ValidationContext {
   mode: 'create' | 'edit'
-  /** Ngày hôm nay `yyyy-MM-dd` (giờ Việt Nam). */
   today: string
-  /** Giá mặc định theo sản phẩm, để kiểm tra mức giảm nhỏ hơn giá. */
   defaultPrices: Readonly<Record<string, number>>
 }
 
@@ -143,7 +139,6 @@ function validateShell(shell: ShellFormValues, errors: FieldErrors): ShellDeclar
   }
 }
 
-/** Kiểm tra một dòng giá thỏa thuận. `prefix` là phần đầu khóa lỗi, ví dụ `prices.0`. */
 export function validateAgreedPriceRow(
   row: AgreedPriceFormRow,
   prefix: string,
@@ -188,7 +183,6 @@ export function validateAgreedPriceRow(
   }
 }
 
-/** Hai dòng cùng sản phẩm có khoảng hiệu lực giao nhau là trùng giá. */
 function flagOverlappingRows(inputs: (AgreedPriceInput | null)[], errors: FieldErrors): void {
   for (let i = 0; i < inputs.length; i += 1) {
     for (let j = i + 1; j < inputs.length; j += 1) {
@@ -247,7 +241,6 @@ export function validateCustomerForm(values: CustomerFormValues, ctx: Validation
   }
 }
 
-/** Dòng giá mặc định cho form: bắt đầu từ hôm nay, chưa chọn sản phẩm. */
 export function emptyAgreedPriceRow(key: string, today: string): AgreedPriceFormRow {
   return { key, productId: '', mode: 'GIA_CO_DINH', value: null, note: '', startDate: today, endDate: '' }
 }

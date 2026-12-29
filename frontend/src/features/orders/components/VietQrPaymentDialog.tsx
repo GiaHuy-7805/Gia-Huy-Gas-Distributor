@@ -31,12 +31,6 @@ interface VietQrPaymentDialogProps {
   onAutoConfirmed: (message: string) => void
 }
 
-/**
- * Hộp thoại Thanh toán VietQR động:
- * - Mã QR gắn sẵn đúng số tiền cần thanh toán & nội dung `GH <Mã đơn>`.
- * - Tự động lắng nghe (poll mỗi 3 giây) giao dịch từ Webhook ngân hàng → tự xác nhận đơn không cần bấm tay.
- * - Có nút giả lập chuyển khoản (Demo) gọi thẳng vào API Webhook thật của Backend.
- */
 export function VietQrPaymentDialog({
   orderId,
   orderCode,
@@ -119,7 +113,6 @@ export function VietQrPaymentDialog({
     }
   }, [open, orderId])
 
-  // Tự động kiểm tra tiền về mỗi 3 giây khi đang mở QR & chưa thanh toán xong
   useEffect(() => {
     if (!open || result?.status === 'CONFIRMED') return
     const timer = window.setInterval(() => {
@@ -134,7 +127,6 @@ export function VietQrPaymentDialog({
       setCopiedKey(key)
       window.setTimeout(() => setCopiedKey(null), 1600)
     } catch {
-      // Clipboard bị chặn
     }
   }
 
@@ -252,7 +244,6 @@ export function VietQrPaymentDialog({
               </div>
             </div>
 
-            {/* Khu vực mô phỏng Webhook ngân hàng cho trình diễn Demo (ẩn khi chạy Production với VITE_HIDE_VIETQR_DEMO=true) */}
             {!hideDemoControls ? (
               <div className="rounded-xl border border-dashed border-primary/35 bg-primary/[0.04] p-3">
                 <p className="mb-2 text-[11px] font-semibold text-muted-foreground">

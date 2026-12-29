@@ -18,7 +18,6 @@ interface OrderFiltersProps {
   activeCount: number
 }
 
-/** Thanh lọc đơn hàng chuẩn Ant Design Pro (Input, DatePicker.RangePicker, Select, Segmented). */
 export function OrderFilters({ query, options, showShipperFilter, onChange, onClear, showCancelled, activeCount }: OrderFiltersProps) {
   const [searchText, setSearchText] = useState(query.q)
   const extraActiveCount = (query.status ? 1 : 0) + (query.shellStatus ? 1 : 0) + (query.shipperId ? 1 : 0)

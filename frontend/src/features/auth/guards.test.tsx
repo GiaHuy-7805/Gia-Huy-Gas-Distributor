@@ -7,7 +7,6 @@ import { RequireAccess } from './components/RequireAccess'
 import { RequireAuth } from './components/RequireAuth'
 import { ROUTE_PATHS } from '../../shared/config/paths'
 
-/** Cây route rút gọn giống router thật: RequireAuth → RequireAccess → trang. */
 const routes = (
   <>
     <Route path="/login" element={<p>TRANG-DANG-NHAP</p>} />

@@ -19,7 +19,6 @@ function restockHint(item: InventoryItem): string | null {
   return missing > 0 ? `Cần nhập thêm ít nhất ${formatQuantity(missing)} ${item.unit}` : null
 }
 
-/** Tồn kho theo từng loại hàng dùng Ant Design Pro Card + Table cố định độ rộng cột thẳng hàng tuyệt đối. */
 export function InventoryTable({ items, canWrite, onAdjust }: InventoryTableProps) {
   const navigate = useNavigate()
   const groups = groupByCategory(items)

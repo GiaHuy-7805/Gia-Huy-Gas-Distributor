@@ -7,7 +7,6 @@ import jakarta.persistence.Table;
 
 import java.util.UUID;
 
-/** Quyền thao tác. Dữ liệu do migration tạo sẵn, ứng dụng chỉ đọc. */
 @Entity
 @Table(name = "permissions")
 public class Permission {

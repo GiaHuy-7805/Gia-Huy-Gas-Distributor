@@ -19,7 +19,6 @@ function groupPermissions(permissions: readonly string[]): [string, string[]][] 
   return [...groups.entries()]
 }
 
-/** Hồ sơ tài khoản chuẩn Ant Design Pro Descriptions + Card. */
 export function ProfilePage() {
   const { user, reloadProfile, logout } = useAuth()
   const navigate = useNavigate()

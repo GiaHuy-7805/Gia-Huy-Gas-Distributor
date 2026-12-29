@@ -1,9 +1,7 @@
 import type { Product } from '../types'
 
-/** Trọng lượng mặc định của 1 bao gạo chuẩn khi thêm vào đơn (25 kg), vẫn cho phép sớt lẻ bất kỳ số kg. */
 export const DEFAULT_RICE_BAG_KG = 25
 
-/** Các mức chọn nhanh khi bán gạo nguyên bao hoặc sớt lẻ. */
 export const RICE_QUICK_WEIGHTS: readonly { kg: number; label: string }[] = [
   { kg: 5, label: '5 kg' },
   { kg: 10, label: '10 kg' },
@@ -16,10 +14,6 @@ export function isRetailRiceProduct(product: Pick<Product, 'category' | 'unit'>)
   return product.category === 'GAO' && product.unit.trim().toLowerCase() === 'kg'
 }
 
-/**
- * Quy đổi trực quan số kg gạo sang số bao chuẩn 25 kg + phần sớt lẻ.
- * Ví dụ: 25 -> "1 bao chuẩn 25 kg", 10 -> "Sớt lẻ từ bao 25 kg", 35 -> "1 bao 25 kg + 10 kg lẻ".
- */
 export function formatRiceBagEquivalent(kg: number): string {
   if (!Number.isFinite(kg) || kg <= 0) return ''
   const wholeBags = Math.floor(kg / DEFAULT_RICE_BAG_KG)

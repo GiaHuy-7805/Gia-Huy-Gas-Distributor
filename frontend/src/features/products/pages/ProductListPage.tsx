@@ -17,7 +17,6 @@ type ListState =
   | { status: 'error'; message: string }
   | { status: 'ready'; result: ProductListResult }
 
-/** WF-06 · Danh sách sản phẩm chuẩn Ant Design Pro. */
 export function ProductListPage() {
   const capabilities = useProductCapabilities()
   const catalog = useProductCatalog()

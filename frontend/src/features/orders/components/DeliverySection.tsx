@@ -21,7 +21,6 @@ const OPTIONS: ReadonlyArray<{ mode: DeliveryMode; icon: typeof Store }> = [
   { mode: 'DELIVERY', icon: Truck },
 ]
 
-/** Hình thức nhận hàng, người giao (khi giao tận nơi) và ghi chú. */
 export function DeliverySection({ customer, mode, note, shipperId, shippers, shipperError, onShipper, onMode, onNote }: DeliverySectionProps) {
   const groupName = useId()
   const noteId = useId()

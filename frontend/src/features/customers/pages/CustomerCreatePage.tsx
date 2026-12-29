@@ -11,7 +11,6 @@ import { CustomerForm, type CustomerFormSubmission } from '../components/Custome
 import { getCustomerCapabilities } from '../permissions'
 import { customerService } from '../services/customerService'
 
-/** UC-05 · Thêm khách hàng. Ghi nhận vỏ khách khai báo nhưng không tự nhập kho vỏ. */
 export function CustomerCreatePage() {
   const capabilities = getCustomerCapabilities(useActor())
   const navigate = useNavigate()

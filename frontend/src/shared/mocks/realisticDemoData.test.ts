@@ -17,9 +17,7 @@ describe('realisticDemoData — dữ liệu vận hành thực tế', () => {
     expect(customers.filter((c) => c.group === 'LE')).toHaveLength(60)
     expect(customers.filter((c) => c.group === 'QUAN')).toHaveLength(30)
     expect(customers.filter((c) => c.group === 'VANG_LAI')).toHaveLength(10)
-    // Khách vãng lai không được mua nợ
     expect(customers.filter((c) => c.group === 'VANG_LAI').every((c) => !c.allowCredit && c.debtMode === 'TUNG_DON')).toBe(true)
-    // Khách quán có giá thỏa thuận
     expect(customers.filter((c) => c.group === 'QUAN').every((c) => c.negotiatedPrices.length >= 4)).toBe(true)
   })
 

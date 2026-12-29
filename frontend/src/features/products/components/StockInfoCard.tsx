@@ -5,7 +5,6 @@ import { Alert, Card, CardContent, CardHeader, CardTitle } from '../../../shared
 import { formatQuantity } from '../../../shared/utils/format'
 import type { ProductDetail } from '../types'
 
-/** Tồn kho CHỈ ĐỌC. Nhập kho và điều chỉnh làm ở module Kho; tồn không sửa trực tiếp. */
 export function StockInfoCard({ product }: { product: ProductDetail }) {
   const low = product.effectiveMinStock !== null && product.stock.full < product.effectiveMinStock
   return (

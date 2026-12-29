@@ -62,7 +62,6 @@ describe('xác nhận vỏ: chia mua + đổi + mượn = số bình đặt', ()
   })
   it('ví dụ đơn 460.000đ, thu một vỏ 12kg khác hãng giá 100.000đ → còn 360.000đ', () => {
     const r = buildShellConfirmation({ allocations: [], buybacks: [{ size: 'NHO', condition: 'KHAC_HANG', quantity: 1 }] }, ctx([line('NHO', 1)]))
-    // đơn chỉ có 1 bình 12kg nên phải có allocations; dùng mua hết
     expect(r.ok).toBe(false)
     const ok = buildShellConfirmation({ allocations: [alloc('NHO', 1, 0, 0)], buybacks: [{ size: 'NHO', condition: 'KHAC_HANG', quantity: 1 }] }, ctx([line('NHO', 1)]))
     if (!ok.ok) throw new Error(ok.message)

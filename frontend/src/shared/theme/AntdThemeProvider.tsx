@@ -7,12 +7,6 @@ import { useTheme } from './useTheme'
 
 dayjs.locale('vi')
 
-/**
- * Cấu hình theme Ant Design Pro v6 toàn cục:
- * - Tiếng Việt chuẩn (`viVN` + `dayjs/locale/vi`).
- * - Đồng bộ tự động Light / Dark theo ThemeProvider (`defaultAlgorithm` / `darkAlgorithm`).
- * - Màu chủ đạo xanh Ant Design Pro (`#1677ff`), font `Be Vietnam Pro`, khoảng cách & bo góc đồng nhất.
- */
 export function AntdThemeProvider({ children }: { children: ReactNode }) {
   const { theme } = useTheme()
   const isDark = theme === 'dark'

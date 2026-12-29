@@ -17,7 +17,6 @@ interface ChangePasswordValues {
   confirmPassword: string
 }
 
-/** Đổi mật khẩu chuẩn Ant Design Pro Form. */
 export function ChangePasswordPage() {
   const { user, changePassword, logout } = useAuth()
   const location = useLocation()

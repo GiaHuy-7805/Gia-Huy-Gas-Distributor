@@ -3,7 +3,6 @@ export interface ProductImagePreset {
   url: string
 }
 
-/** Bộ 12 ảnh sản phẩm chụp studio có sẵn trong `public/images/products/`. */
 export const PRESET_PRODUCT_IMAGES: readonly ProductImagePreset[] = [
   { label: 'Gas 12kg', url: '/images/products/gas-12kg.jpg' },
   { label: 'Gas 45kg', url: '/images/products/gas-45kg.jpg' },
@@ -19,7 +18,6 @@ export const PRESET_PRODUCT_IMAGES: readonly ProductImagePreset[] = [
   { label: 'Bộ linh kiện', url: '/images/products/part-kit.jpg' },
 ]
 
-/** Suy luận ảnh mặc định thông minh khi sản phẩm chưa được gán ảnh riêng. */
 export function resolveProductImage(product: {
   imageUrl?: string | null
   code?: string
@@ -53,10 +51,6 @@ export function resolveProductImage(product: {
   return null
 }
 
-/**
- * Nén ảnh người dùng tải lên từ máy (tối đa 640px, JPEG 82%) thành Data URL gọn nhẹ (~30-60KB)
- * để lưu thẳng vào PostgreSQL mà không cần dịch vụ lưu trữ ngoài.
- */
 export function compressImageFile(file: File, maxDimension = 640): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {

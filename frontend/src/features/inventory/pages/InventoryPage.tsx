@@ -20,7 +20,6 @@ import { inventoryService } from '../services/inventoryService'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type InventoryItem } from '../types'
 import { EMPTY_INVENTORY_FILTERS, filterInventory, needsRestock, summarizeInventory, type InventoryFilters } from '../utils/inventory'
 
-/** UC-08, UC-20 · Trang Kho hàng chuẩn Ant Design Pro. */
 export function InventoryPage() {
   const { notification } = AntdApp.useApp()
   const { user } = useAuth()

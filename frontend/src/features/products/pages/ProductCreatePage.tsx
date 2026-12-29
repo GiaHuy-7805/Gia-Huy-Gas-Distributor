@@ -14,14 +14,12 @@ import { emptyProductForm, formToCreateInput, isFormDirty, validateProductForm }
 import { productService } from '../services/productService'
 import type { ProductFieldErrors, ProductFormValues } from '../types'
 
-/** Mức tồn tối thiểu rỗng + loại không có vỏ: giữ nguyên mặc định. Bật co_vo mặc định theo loại Gas. */
 const focusFirstInvalid = () => {
   window.requestAnimationFrame(() => {
     document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus()
   })
 }
 
-/** WF-07 · Thêm sản phẩm. Route: /products/new. */
 export function ProductCreatePage() {
   const navigate = useNavigate()
   const capabilities = useProductCapabilities()
@@ -41,7 +39,6 @@ export function ProductCreatePage() {
   const handleChange = (patch: Partial<ProductFormValues>) => {
     setValues((current) => {
       const next = { ...current, ...patch }
-      // BR-02: mặc định chỉ Gas có vỏ. Gợi ý theo loại khi người dùng chưa tự chỉnh cờ.
       if (patch.categoryId && catalog.state.status === 'success' && !('hasContainer' in patch)) {
         const category = catalog.state.data.categories.find((item) => item.id === patch.categoryId)
         if (category && !current.hasContainer) next.hasContainer = /gas/i.test(category.name)
@@ -83,7 +80,6 @@ export function ProductCreatePage() {
   return (
     <div className="space-y-4">
       <SubPageHeader parentLabel="Sản phẩm" parentTo={ROUTE_PATHS.products} title="Thêm sản phẩm" disableEscape={dirty} />
-
 
       {!capabilities.canEdit ? (
         <Alert variant="destructive" title="Bạn không có quyền thêm sản phẩm">

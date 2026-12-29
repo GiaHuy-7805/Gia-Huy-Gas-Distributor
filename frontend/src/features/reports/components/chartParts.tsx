@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { formatQuantity, formatVnd } from '../../../shared/utils/format'
 
-/** Bảng màu biểu đồ đồng bộ chủ đề Light Blue / Dark Blue + Orange thương hiệu Gia Huy Gas. */
 export const CHART_COLORS = {
   primary: 'hsl(var(--primary))',
   revenue: 'hsl(var(--accent))',
@@ -21,7 +20,6 @@ export const CHART_AXIS_TICK = {
   fill: 'hsl(var(--muted-foreground))',
 } as const
 
-/** `1.250.000` → `1,3tr`; `450.000` → `450k`. Chỉ dùng cho nhãn trục, số chính xác ở tooltip và bảng. */
 export function compactVnd(value: number): string {
   if (Math.abs(value) >= 1_000_000_000) return `${(value / 1_000_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}tỷ`
   if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}tr`
@@ -42,7 +40,6 @@ interface ChartTooltipProps {
   kind: 'vnd' | 'quantity' | 'orders' | 'cylinders'
 }
 
-/** Tooltip hiện đại dạng kính mờ: nhãn đậm, chấm màu tròn, số thẳng hàng tabular-nums. */
 export function ChartTooltip({ active, label, payload, kind }: ChartTooltipProps) {
   if (!active || !payload || payload.length === 0) return null
   const format = (val: number) => {
@@ -79,7 +76,6 @@ export function ChartTooltip({ active, label, payload, kind }: ChartTooltipProps
   )
 }
 
-/** Thanh chú giải tối giản thay cho Legend mặc định của Recharts. */
 export function ChartLegendBar({
   items,
 }: {
@@ -109,7 +105,6 @@ export function ChartLegendBar({
   )
 }
 
-/** Khung biểu đồ: có mô tả cho trình đọc màn hình; bảng số liệu tương đương luôn có bên dưới. */
 export function ChartFrame({
   label,
   heightClass = 'h-80',

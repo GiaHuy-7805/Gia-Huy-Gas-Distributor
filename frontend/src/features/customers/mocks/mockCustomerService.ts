@@ -25,13 +25,6 @@ import type {
   ShellDeclaration,
 } from '../types'
 
-/**
- * Mock adapter: KHÔNG có kho khách hàng riêng. Danh tính khách (mã, tên, nhóm, điện thoại, hạn mức, kỳ thu nợ) là danh sách khách
- * của kho đơn chuẩn `getOrderStore()`, cùng danh sách với màn Tạo đơn. Đơn, tổng nợ, nợ quá hạn, vỏ đang mượn và lịch sử thanh toán
- * được DẪN XUẤT từ đơn hàng và từ read-model công nợ mỗi lần đọc, nên luôn khớp trang Công nợ và Danh sách đơn.
- * Chỉ phần hồ sơ mà đơn không có (người liên hệ, ghi chú, trạng thái giao dịch, khai báo vỏ, giá thỏa thuận) nằm ở `ProfileExtras`.
- * Dữ liệu nằm trong bộ nhớ: tải lại trang là về dữ liệu mẫu ban đầu. Mọi bản ghi mang `isDemo = true`.
- */
 const LATENCY_MS = 250
 
 interface ProfileExtras {
@@ -44,7 +37,6 @@ interface ProfileExtras {
   agreedPrices: AgreedPrice[]
 }
 
-/** Gắn với đúng đối tượng kho đơn: đặt lại kho (`resetOrderStore`) thì phần hồ sơ riêng cũng được đặt lại. */
 const extrasByStore = new WeakMap<OrderStore, Map<string, ProfileExtras>>()
 let nextPriceNumber = 100
 
@@ -81,7 +73,6 @@ function findCanonical(customerId: string): Customer {
 
 const dayKey = (iso: string): string => toVietnamDateKey(iso) ?? iso.slice(0, 10)
 
-/** Giá thỏa thuận hiển thị lấy từ `negotiatedPrices` của khách trong kho chuẩn (cùng nguồn giá mà Tạo đơn đang áp). */
 function seedAgreedPrices(customer: Customer, store: OrderStore): AgreedPrice[] {
   return customer.negotiatedPrices
     .flatMap((price) => {
@@ -115,8 +106,6 @@ function extrasOf(customer: Customer): ProfileExtras {
   return extras
 }
 
-/* ------------------------------------------------------------------ Dẫn xuất từ đơn hàng */
-
 interface Metrics {
   totalDebt: number
   overdueDebt: number
@@ -136,7 +125,6 @@ function metricsByCustomer(): Map<string, Metrics> {
     metrics.set(id, created)
     return created
   }
-  // Cùng read-model với trang Công nợ: số nợ ở đây không thể lệch số nợ ở đó.
   for (const item of buildReceivables({ orders, customers }, todayIsoDate())) {
     const target = of(item.customerId)
     target.totalDebt += item.remaining
@@ -248,7 +236,6 @@ function toDetail(customer: Customer): CustomerDetail {
     debts,
     payments,
     shellDebts: own.flatMap((order) => toShellDebt(order) ?? []).sort((a, b) => a.since.localeCompare(b.since)),
-    // Cọc vỏ cũ chỉ xem/xử lý ở trang Vỏ bình; đơn mới không tạo cọc.
     deposits: [],
     agreedPrices: clone(extras.agreedPrices),
   }
@@ -312,7 +299,6 @@ function buildAgreedPrice(input: AgreedPriceInput): AgreedPrice {
   }
 }
 
-/** Đồng bộ danh sách giá thỏa thuận về `customer.negotiatedPrices` trong kho đơn chuẩn để Tạo đơn áp dụng ngay. */
 function syncNegotiatedPrices(customer: Customer, agreedPrices: readonly AgreedPrice[]): void {
   customer.negotiatedPrices = agreedPrices.map((item) => ({
     productId: item.productId,
@@ -323,7 +309,6 @@ function syncNegotiatedPrices(customer: Customer, agreedPrices: readonly AgreedP
   }))
 }
 
-/** BR-25: giá mới kèm ngày bắt đầu; giá cũ còn mở được đóng lại tới hôm trước, không bị ghi đè hay xóa. */
 function applyAgreedPrice(customer: Customer, extras: ProfileExtras, input: AgreedPriceInput): void {
   if (customer.group !== 'QUAN') {
     throw businessError('AGREED_PRICE_NOT_ALLOWED', 'Chỉ khách QUAN có giá thỏa thuận; khách LE/vãng lai dùng giá mặc định.')
@@ -348,7 +333,6 @@ function applyAgreedPrice(customer: Customer, extras: ProfileExtras, input: Agre
   extras.updatedAt = new Date().toISOString()
 }
 
-/** Mã khách kế tiếp: khách lẻ KH00xx, khách quán KH01xx, vãng lai KH02xx. */
 function nextCode(group: Customer['group'], customers: readonly Customer[]): string {
   const [low, high] = group === 'LE' ? [0, 99] : group === 'QUAN' ? [100, 199] : [200, 999]
   const used = customers.flatMap((item) => {
@@ -385,7 +369,6 @@ export const mockCustomerService: CustomerService = {
       }
       const store = getOrderStore()
       store.sequence += 1
-      // Khách mới vào đúng danh sách khách của kho chuẩn, nên Tạo đơn chọn được ngay.
       const allowCredit = input.group === 'VANG_LAI' ? false : input.credit.allowCredit
       const created: Customer = {
         id: `c-new-${store.sequence}`,
@@ -411,7 +394,6 @@ export const mockCustomerService: CustomerService = {
       const extras = extrasOf(created)
       const now = new Date().toISOString()
       Object.assign(extras, { contactPerson: input.contactPerson, note: input.note, createdAt: now, updatedAt: now, shellDeclaration: input.shell })
-      // Chỉ GHI NHẬN thông tin vỏ khách khai báo. Không tự nhập kho vỏ hay tạo nợ vỏ/cọc.
       for (const price of input.agreedPrices) applyAgreedPrice(created, extras, price)
       return toDetail(created)
     })
@@ -424,7 +406,6 @@ export const mockCustomerService: CustomerService = {
         throw businessError('GROUP_CHANGE_NOT_SUPPORTED', 'Chưa hỗ trợ đổi nhóm khách; quy tắc nghiệp vụ cần được xác nhận.')
       }
       checkCreditRules(input)
-      // Sửa thẳng vào khách của kho chuẩn; đơn cũ giữ nguyên ảnh chụp tên/điện thoại lúc lập đơn.
       Object.assign(customer, {
         name: input.name,
         phone: input.phone,

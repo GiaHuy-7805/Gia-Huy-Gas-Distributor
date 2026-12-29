@@ -25,14 +25,12 @@ interface CustomerDrawerProps {
   tab: DrawerTab
   onTabChange: (tab: DrawerTab) => void
   onClose: () => void
-  /** Gọi sau khi thu nợ hoặc thu hồi vỏ để bảng phía sau cập nhật. */
   onChanged: () => void
   actor: AuthUser | null
   capabilities: CustomerCapabilities
   returnFocus: () => void
 }
 
-/** Ngăn bên phải của trang Khách hàng: Công nợ, Vỏ, Lịch sử đơn. */
 export function CustomerDrawer({ customerId, tab, onTabChange, onClose, onChanged, actor, capabilities, returnFocus }: CustomerDrawerProps) {
   const notify = useToast()
   const [paying, setPaying] = useState<ReceivableSummary | null>(null)

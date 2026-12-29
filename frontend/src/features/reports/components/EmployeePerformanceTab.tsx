@@ -122,10 +122,6 @@ const METRIC_LABELS: Record<MetricKey, string> = {
   totalCylinders: 'Tổng bình gas',
 }
 
-/**
- * Báo cáo tổng tiền đơn và năng suất chạy đơn theo từng nhân viên giao hàng.
- * Phục vụ so sánh đóng góp giữa các nhân viên và làm căn cứ đánh giá thưởng cuối năm.
- */
 export function EmployeePerformanceTab() {
   const gradId = useId().replace(/:/g, '')
   const today = todayIsoDate()

@@ -6,23 +6,17 @@ interface ConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  /** Mô tả hành động và tác động; phải nói rõ điều gì sẽ xảy ra. */
   description: ReactNode
-  /** Nội dung bổ sung như bảng so sánh giá trị cũ → mới hoặc chi tiết tác động. */
   children?: ReactNode
   confirmLabel: string
   cancelLabel?: string
-  /** `true` cho hành động nguy hiểm (nút đỏ). */
   destructive?: boolean
   loading?: boolean
-  /** Khóa nút xác nhận khi dữ liệu chưa hợp lệ. */
   confirmDisabled?: boolean
-  /** Lỗi trả về từ lần xác nhận trước, hiển thị ngay trong hộp thoại. */
   errorMessage?: string | null
   onConfirm: () => void
 }
 
-/** Hộp thoại xác nhận dùng chung cho thao tác nguy hiểm và xác nhận thay đổi có tác động. */
 export function ConfirmDialog({
   open,
   onOpenChange,

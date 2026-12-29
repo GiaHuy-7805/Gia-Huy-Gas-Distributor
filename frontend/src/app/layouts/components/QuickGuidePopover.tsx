@@ -31,7 +31,6 @@ const GUIDE_STEPS = [
   },
 ] as const
 
-/** Hướng dẫn nhanh 4 bước vận hành dùng Ant Design Popover + Steps. */
 export function QuickGuidePopover() {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()

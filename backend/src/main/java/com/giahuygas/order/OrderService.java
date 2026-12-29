@@ -426,10 +426,6 @@ public class OrderService {
         return get(orderId, true);
     }
 
-    /**
-     * Xác nhận đơn 1 bước (Workflow v2):
-     * Kiểm tồn (duyệt giảm + tạo đơn bổ sung nếu thiếu) → xác nhận vỏ → trừ kho → chốt tiền / trả khách / công nợ → COMPLETED + hóa đơn OFFICIAL.
-     */
     @Transactional
     public ConfirmOrderResponse confirmOrder(UUID orderId, ConfirmOrderRequest req, UUID actorId) {
         requireDraftOrder(orderId);
@@ -438,7 +434,6 @@ public class OrderService {
         LocalDate today = LocalDate.now(VN_ZONE);
         SettingService.ShellPricingDto pricing = settingService.getShellPricing();
 
-        // 1. Kiểm tra tồn kho & tính phần giữ lại / phần thiếu trong bộ nhớ (chưa ghi DB)
         List<OrderItemDto> keptItems = new ArrayList<>();
         List<OrderItemDto> missingItems = new ArrayList<>();
         List<OrderItemDto> deletedItems = new ArrayList<>();
@@ -479,7 +474,6 @@ public class OrderService {
             throw new BusinessException(HttpStatus.CONFLICT, "INSUFFICIENT_STOCK", "Kho đã hết toàn bộ hàng của đơn này");
         }
 
-        // 2. Validate vỏ & tính tiền thu mua vỏ (fail-fast trước khi ghi DB)
         Map<UUID, ShellLineResolutionInput> resByLine = new LinkedHashMap<>();
         if (req.shellResolutions() != null) {
             for (ShellLineResolutionInput r : req.shellResolutions()) {
@@ -535,7 +529,6 @@ public class OrderService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Ngày hẹn thanh toán không được ở quá khứ");
         }
 
-        // 3. Tất cả kiểm tra hợp lệ — bắt đầu ghi DB nguyên tử
         if (hasShortage) {
             for (OrderItemDto item : keptItems) {
                 if (item.quantityAdjustmentReason() != null) {
@@ -662,10 +655,8 @@ public class OrderService {
                     creditLimit, ob, oa, oa > creditLimit, countBefore + 1, (countBefore + 1) > customer.concurrentDebtThreshold());
         }
 
-        // Chuyển hóa đơn sang OFFICIAL
         jdbc.update("UPDATE invoices SET status = 'OFFICIAL', issued_at = now() WHERE order_id = ?", orderId);
 
-        // Tạo đơn nháp bổ sung nếu có thiếu hàng
         OrderDetailDto supplement = null;
         if (hasShortage && !missingItems.isEmpty()) {
             supplement = createSupplementDraft(before, customer, missingItems, actorId);
@@ -738,8 +729,6 @@ public class OrderService {
         }
         auditService.record(actorId, "SHELL_RETURN", "customer", customerId.toString(), null, req);
     }
-
-    /* -------------------------------- Helpers -------------------------------- */
 
     private OrderDetailDto createSupplementDraft(OrderDetailDto parent, CustomerMeta customer,
                                                  List<OrderItemDto> missingItems, UUID actorId) {

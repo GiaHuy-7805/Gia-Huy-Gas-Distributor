@@ -40,7 +40,6 @@ function parseFilter(params: URLSearchParams): ReportFilter {
   }
 }
 
-/** Trang Báo cáo chuẩn Ant Design Pro Tabs. */
 export function ReportsPage() {
   const capabilities = getReportCapabilities(useActor())
   const [params, setParams] = useSearchParams()

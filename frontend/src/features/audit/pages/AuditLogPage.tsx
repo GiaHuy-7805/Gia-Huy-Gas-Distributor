@@ -39,7 +39,6 @@ function csvFilename(): string {
   return `nhat-ky-thao-tac-${stamp.slice(4, 8)}${stamp.slice(2, 4)}${stamp.slice(0, 2)}-${stamp.slice(8, 12)}.csv`
 }
 
-/** Nhật ký thao tác. Chỉ đọc; chỉ ADMIN (quyền AUDIT_READ). */
 export function AuditLogPage() {
   const notify = useNotify()
   const { user, canPreview, previewRole, setPreviewRole } = usePreviewUser()

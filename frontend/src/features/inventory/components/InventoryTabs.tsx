@@ -7,7 +7,6 @@ interface InventoryTabsProps {
   canWrite: boolean
 }
 
-/** Điều hướng giữa 3 màn của module Kho bằng Ant Design Tabs. */
 export function InventoryTabs({ canWrite }: InventoryTabsProps) {
   const navigate = useNavigate()
   const { pathname } = useLocation()

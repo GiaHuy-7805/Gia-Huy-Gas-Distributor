@@ -349,10 +349,6 @@ public class ReportService {
                 false);
     }
 
-    /**
-     * Bảng chốt giao nhận cuối ngày theo từng người giao hàng:
-     * Tổng đơn giao, tiền mặt cần nộp lại két (đã trừ chi thu mua vỏ), công nợ phát sinh, và đối soát vỏ 12kg/45kg.
-     */
     @Transactional(readOnly = true)
     public ShipperSettlementReportDto shipperSettlement(LocalDate targetDate) {
         LocalDate day = targetDate == null ? LocalDate.now(VN_ZONE) : targetDate;
@@ -449,9 +445,6 @@ public class ReportService {
                 rows, Instant.now(), false);
     }
 
-    /**
-     * Phân tích chu kỳ dùng gas của từng khách (LE / QUAN) dựa trên lịch sử đơn hoàn thành để gợi ý gọi lại chăm sóc.
-     */
     @Transactional(readOnly = true)
     public RefillReminderReportDto refillReminders() {
         LocalDate today = LocalDate.now(VN_ZONE);
@@ -526,10 +519,6 @@ public class ReportService {
         return new RefillReminderReportDto(items.size(), overdueCount, dueSoonCount, items, Instant.now(), false);
     }
 
-    /**
-     * Báo cáo tổng hợp tổng tiền đơn và năng suất chạy đơn theo từng nhân viên giao hàng trong kỳ
-     * (tháng / quý / cả năm) để so sánh đóng góp và xét thưởng cuối năm.
-     */
     @Transactional(readOnly = true)
     public ShipperPerformanceReportDto shipperPerformance(LocalDate from, LocalDate to) {
         LocalDate today = LocalDate.now(VN_ZONE);
@@ -628,8 +617,6 @@ public class ReportService {
                 top != null ? top.totalOrderAmount() : 0L,
                 employees, Instant.now(), false);
     }
-
-    /* -------------------------------- Helpers -------------------------------- */
 
     private DashboardRevenueSeriesDto buildDaySeries(LocalDate today) {
         List<DashboardBucketDto> buckets = new ArrayList<>();
@@ -786,8 +773,6 @@ public class ReportService {
         Long value = jdbc.queryForObject(sql, Long.class, args);
         return value == null ? 0L : value;
     }
-
-    /* -------------------------------- DTOs -------------------------------- */
 
     public record DashboardMetaDto(boolean simulated, Instant asOf) {
     }

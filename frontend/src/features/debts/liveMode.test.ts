@@ -6,7 +6,6 @@ afterEach(() => {
   vi.resetModules()
 })
 
-/** Ở chế độ Live (VITE_USE_MOCK=false): gọi đúng REST API /api/v1/*, không đọc hay sửa kho đơn mock. */
 describe('tách mock / live cho Khách hàng, Công nợ, Thông báo', () => {
   it('chế độ Live: gọi đúng endpoint /api/v1/* và không đụng kho đơn mock', async () => {
     vi.resetModules()

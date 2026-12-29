@@ -1,7 +1,3 @@
-/**
- * Ngày theo lịch Việt Nam, biểu diễn bằng chuỗi `YYYY-MM-DD` (đúng định dạng `<input type="date">`).
- * Không dùng `new Date().toISOString()` để lấy "hôm nay": nó cho ngày theo UTC nên lệch trước 07:00 sáng.
- */
 const VIETNAM_TIME_ZONE = 'Asia/Ho_Chi_Minh'
 
 const dateParts = new Intl.DateTimeFormat('en-CA', {
@@ -20,13 +16,11 @@ function readParts(date: Date): Record<string, string> {
   return parts
 }
 
-/** Hôm nay theo giờ Việt Nam, dạng `YYYY-MM-DD`. */
 export function vietnamToday(now: Date = new Date()): string {
   const p = readParts(now)
   return `${p.year}-${p.month}-${p.day}`
 }
 
-/** Số phút đã qua kể từ 00:00 hôm nay theo giờ Việt Nam. */
 export function vietnamMinutesSinceMidnight(now: Date = new Date()): number {
   const p = readParts(now)
   return Number(p.hour) * 60 + Number(p.minute)
@@ -40,17 +34,14 @@ function toUtcMillis(value: string): number | null {
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
   const millis = Date.UTC(year, month - 1, day)
   const check = new Date(millis)
-  // Loại ngày không tồn tại như 2026-02-31 (Date.UTC tự cuộn sang tháng sau).
   if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null
   return millis
 }
 
-/** `true` nếu là ngày thật dạng `YYYY-MM-DD`. */
 export function isDateString(value: string | null | undefined): value is string {
   return typeof value === 'string' && toUtcMillis(value) !== null
 }
 
-/** Cộng/trừ số ngày trên chuỗi ngày, không phụ thuộc múi giờ của máy. */
 export function addDays(value: string, days: number): string {
   const millis = toUtcMillis(value)
   if (millis === null) return value
@@ -60,7 +51,6 @@ export function addDays(value: string, days: number): string {
   return `${next.getUTCFullYear()}-${mm}-${dd}`
 }
 
-/** `YYYY-MM-DD` → `dd/MM/yyyy`. */
 export function formatDateString(value: string): string {
   const match = DATE_PATTERN.exec(value)
   return match ? `${match[3]}/${match[2]}/${match[1]}` : value
@@ -68,7 +58,6 @@ export function formatDateString(value: string): string {
 
 const weekdayFormatter = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'UTC' })
 
-/** `2026-12-09` → `Thứ Tư`. */
 export function formatWeekday(value: string): string {
   const millis = toUtcMillis(value)
   return millis === null ? '' : weekdayFormatter.format(millis)

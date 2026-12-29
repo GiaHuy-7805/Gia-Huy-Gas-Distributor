@@ -23,7 +23,6 @@ import { createRequestKeyHolder } from '../utils/requestKey'
 interface AdjustStockDialogProps {
   item: InventoryItem | null
   onClose: () => void
-  /** Gọi sau khi backend đã ghi phát sinh điều chỉnh thành công. */
   onAdjusted: (summary: string) => void
 }
 
@@ -49,10 +48,6 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   )
 }
 
-/**
- * Điều chỉnh kho là hành động nhạy cảm: bắt buộc lý do, xem trước tác động, rồi xác nhận ở bước riêng.
- * Không có ô "đặt tồn thành X": người dùng chỉ nhập lượng tăng/giảm, hệ thống ghi thành một dòng phát sinh.
- */
 export function AdjustStockDialog({ item, onClose, onAdjusted }: AdjustStockDialogProps) {
   return (
     <Dialog open={item !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -73,7 +68,6 @@ function AdjustForm({ item, onClose, onAdjusted }: { item: InventoryItem; onClos
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({})
-  // Cùng nội dung điều chỉnh thì cùng khóa: bấm đúp hoặc thử lại sau lỗi mạng không ghi hai phát sinh.
   const requestKeys = useRef(createRequestKeyHolder()).current
 
   const { errors, delta, preview } = validateAdjustment(item, bucket, direction, quantity, reason)

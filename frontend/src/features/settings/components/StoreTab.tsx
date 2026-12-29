@@ -280,7 +280,6 @@ function StoreForm({ initial, onDirtyChange }: { initial: StoreAndQrBundle; onDi
   )
 }
 
-/** Xem trước bố cục hóa đơn và mã VietQR động theo thông tin đang nhập. */
 function ReceiptPreview({ profile, vietQr }: { profile: StoreProfile; vietQr: VietQrSettings }) {
   const paper = PAPER_SIZE_OPTIONS.find((option) => option.value === profile.paperSize)
   const narrow = paper !== undefined && paper.widthMm <= 80

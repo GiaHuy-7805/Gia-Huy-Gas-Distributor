@@ -7,12 +7,10 @@ export { KpiCard as Kpi } from '../../../shared/components/KpiCard'
 
 interface ExportCsvButtonProps {
   fileName: string
-  /** Gọi lúc bấm để lấy đúng dữ liệu đang hiển thị. */
   buildRows: () => (readonly CsvCell[])[]
   disabled?: boolean
 }
 
-/** Xuất CSV từ dữ liệu đang hiển thị (phía trình duyệt). Không phải .xlsx và không do backend tạo. */
 export function ExportCsvButton({ fileName, buildRows, disabled }: ExportCsvButtonProps) {
   const notify = useToast()
   return (
