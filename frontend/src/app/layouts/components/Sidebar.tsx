@@ -1,4 +1,3 @@
-import { Flame } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../../features/auth/useAuth'
 import { env } from '../../../shared/config/env'
@@ -76,8 +75,13 @@ export function SidebarContent({ mode, expanded, badges, onNavigate }: SidebarCo
           className="flex items-center gap-2.5 overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Gia Huy Gas - Trang chủ"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-[hsl(18_94%_48%)] text-accent-foreground shadow-[0_4px_14px_-2px_hsl(var(--accent)/0.55)]">
-            <Flame className="h-5 w-5 fill-current" aria-hidden="true" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/90 p-1 shadow-[0_4px_14px_-2px_hsl(var(--primary)/0.22)] ring-1 ring-border/70 dark:bg-white/[0.08] dark:ring-white/15">
+            <img
+              src="/images/logo-giahuy.png"
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full object-contain"
+            />
           </span>
           <span
             className={cn(

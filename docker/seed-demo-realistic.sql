@@ -36,6 +36,30 @@ INSERT INTO delivery_persons (code, full_name, phone, is_active, note) VALUES
     ('GH-06', 'Đặng Hữu Lộc',    '0914 662 309', FALSE, 'Đã nghỉ việc')
 ON CONFLICT (code) DO NOTHING;
 
+-- 2b. Hồ sơ lương cơ bản cho các nhân viên giao hàng (để mở trang Bảng lương có sẵn số liệu ngay)
+INSERT INTO staff_salary_profiles (delivery_person_id, base_salary, standard_work_days, fuel_allowance)
+SELECT id, 7800000, 26, 500000 FROM delivery_persons
+ON CONFLICT (delivery_person_id) DO NOTHING;
+
+-- 2c. Thiết lập đủ 8 mức giá vỏ 12kg & 45kg (nếu DB mới tạo chưa cấu hình giá vỏ)
+WITH default_shells(weight_kg, ptype, amt) AS (
+    VALUES
+    (12::numeric, 'SELL_TO_CUSTOMER',        250000::bigint),
+    (12::numeric, 'BUYBACK_SAME_BRAND_NEW',  200000::bigint),
+    (12::numeric, 'BUYBACK_SAME_BRAND_USED', 150000::bigint),
+    (12::numeric, 'BUYBACK_OTHER_BRAND',     100000::bigint),
+    (45::numeric, 'SELL_TO_CUSTOMER',       1500000::bigint),
+    (45::numeric, 'BUYBACK_SAME_BRAND_NEW', 1200000::bigint),
+    (45::numeric, 'BUYBACK_SAME_BRAND_USED',1000000::bigint),
+    (45::numeric, 'BUYBACK_OTHER_BRAND',     800000::bigint)
+)
+UPDATE shell_price_settings s
+SET amount = d.amt, updated_at = now()
+FROM default_shells d
+WHERE s.cylinder_weight_kg = d.weight_kg
+  AND s.price_type = d.ptype
+  AND s.amount IS NULL;
+
 -- 3. 15 Thương hiệu thật (Gas, Gạo, Nước)
 INSERT INTO brands (code, name, description, is_active) VALUES
     ('PETROLIMEX',   'Petrolimex Gas',   'Tổng công ty Gas Petrolimex — chi nhánh Khánh Hòa', TRUE),

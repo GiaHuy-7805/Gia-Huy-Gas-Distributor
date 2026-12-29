@@ -1,4 +1,3 @@
-import { Flame } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 const PILLS = ['Bán hàng & Vỏ bình', 'Tồn kho kép', 'VietQR tự động'] as const
@@ -35,8 +34,12 @@ export function AuthScreen({ title, description, children }: { title: string; de
 
           {/* Logo thương hiệu */}
           <div className="relative z-10 flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-[hsl(18_94%_48%)] text-white shadow-[0_8px_22px_-4px_rgba(249,115,22,0.65)]">
-              <Flame className="h-6 w-6 fill-current" />
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/12 p-1.5 ring-1 ring-white/20 backdrop-blur-sm shadow-[0_8px_22px_-4px_rgba(3,10,24,0.45)]">
+              <img
+                src="/images/logo-giahuy.png"
+                alt=""
+                className="h-full w-full object-contain"
+              />
             </span>
             <div>
               <p className="text-lg font-extrabold leading-tight tracking-tight text-white">Gia Huy Gas</p>
@@ -82,8 +85,13 @@ export function AuthScreen({ title, description, children }: { title: string; de
           <div className="mx-auto w-full max-w-sm space-y-6">
             <header className="space-y-2 text-center lg:text-left">
               <div className="mb-3 flex flex-col items-center gap-2 lg:hidden">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-[hsl(18_94%_48%)] text-white shadow-[0_8px_20px_-4px_rgba(249,115,22,0.55)]">
-                  <Flame className="h-6 w-6 fill-current" aria-hidden="true" />
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 p-1.5 ring-1 ring-white/15 shadow-[0_8px_20px_-4px_rgba(3,10,24,0.45)]">
+                  <img
+                    src="/images/logo-giahuy.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="h-full w-full object-contain"
+                  />
                 </span>
                 <p className="text-[11px] font-bold uppercase tracking-label text-sky-300">Gia Huy Gas · Nha Trang</p>
               </div>
