@@ -1,0 +1,26 @@
+flowchart LR
+    Admin(["Chủ cửa hàng (ADMIN)"])
+    Manager(["Quản lý (MANAGER)"])
+    Webhook(["Ngân hàng MB / Webhook SePay-Casso"])
+
+    subgraph SYS["Hệ thống Quản lý & Vận hành Kinh doanh Gas Gia Huy (Workflow v2)"]
+        G1(["1. Xác thực, Tài khoản, Shipper & Cấu hình\n(UC-01, UC-02, UC-03, UC-20)"])
+        G2(["2. Danh mục, Sản phẩm, Bếp - Linh kiện & Kho kép\n(UC-04, UC-05, UC-06, UC-07)"])
+        G3(["3. Khách hàng, Giá thỏa thuận, Công nợ & Thu hồi vỏ\n(UC-08, UC-13, UC-14)"])
+        G4(["4. Bán hàng, Xác nhận 1 bước, Hóa đơn & VietQR\n(UC-09, UC-10, UC-11, UC-12)"])
+        G5(["5. Chấm công, Lịch nghỉ phép, Bảng lương & Báo cáo\n(UC-15, UC-16, UC-17, UC-18, UC-19)"])
+    end
+
+    Admin --> G1
+    Admin --> G2
+    Admin --> G3
+    Admin --> G4
+    Admin --> G5
+
+    Manager --> G1
+    Manager --> G2
+    Manager --> G3
+    Manager --> G4
+    Manager --> G5
+
+    Webhook --> G4

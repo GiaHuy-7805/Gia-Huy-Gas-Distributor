@@ -13,6 +13,7 @@ html {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -83,9 +84,36 @@ input[type='month']::-webkit-calendar-picker-indicator:hover {
   color: hsl(var(--foreground));
 }
 
-:focus-visible {
+/* Ẩn hoàn toàn khung viền đen mặc định của trình duyệt khi click chuột hoặc chạm cảm ứng */
+*:focus,
+*:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Chỉ giữ vòng focus xanh thương hiệu khi điều hướng bằng bàn phím (Tab) trên phần tử tương tác */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role='button']:focus-visible,
+[role='tab']:focus-visible,
+[role='menuitem']:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
+}
+
+/* Biểu đồ Recharts, SVG và các khung vùng nội dung không bao giờ hiện viền focus khi click */
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-surface *,
+svg:focus,
+svg:focus-visible,
+svg *:focus,
+svg *:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 * {

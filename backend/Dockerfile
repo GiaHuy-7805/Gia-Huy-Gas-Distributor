@@ -21,6 +21,7 @@ USER app
 EXPOSE 8080
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
-  CMD wget -qO- http://127.0.0.1:8080/api/v1/health || exit 1
+  CMD sh -c 'wget -qO- "http://127.0.0.1:${PORT:-8080}/api/v1/health" || exit 1'
 
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/app.jar"]
+# Giới hạn 62% RAM heap để chạy ổn định trên gói miễn phí Render (512MB RAM) không bị OOMKilled
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=62.0", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/app.jar"]

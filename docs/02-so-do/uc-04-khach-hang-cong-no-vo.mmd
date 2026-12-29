@@ -1,0 +1,23 @@
+flowchart LR
+    Admin(["Chủ cửa hàng (ADMIN)"])
+    Manager(["Quản lý (MANAGER)"])
+
+    subgraph CUST["Phân hệ Khách hàng, Công nợ & Thu hồi vỏ bình"]
+        UC08(["UC-08: Quản lý Khách hàng\n& Giá thỏa thuận theo ngày"])
+        UC08a(["Bật/Tắt chế độ công nợ\nTheo kỳ tháng (THEO_KY)"])
+        UC13(["UC-13: Thu nợ khách hàng\n(Tiền mặt / VietQR)"])
+        UC13a(["Tự động nâng ngưỡng đơn nợ\nsau 2 kỳ trả đúng hạn"])
+        UC14(["UC-14: Thu hồi vỏ bình đang mượn\n& Đối soát tồn vỏ rỗng"])
+    end
+
+    Admin --> UC08
+    Admin --> UC08a
+    Admin --> UC13
+    Admin --> UC14
+
+    Manager --> UC08
+    Manager --> UC13
+    Manager --> UC14
+
+    UC08 -. "<<extend>>" .-> UC08a
+    UC13 -. "<<include>>" .-> UC13a

@@ -1,0 +1,17 @@
+flowchart TD
+    Start(["Bắt đầu: Xác nhận dòng hàng Gas có vỏ"]) --> A["Phân bổ số bình đặt theo từng loại (12kg / 45kg)"]
+    A --> B1["Đổi vỏ ngang (COLLECTED)\n→ Bỏ tiền vỏ, tăng tồn vỏ rỗng"]
+    A --> B2["Mua thêm vỏ (BOUGHT)\n→ Giữ tiền vỏ theo bảng giá 8 ô"]
+    A --> B3["Mượn vỏ (BORROWED — Khách quán)\n→ Bỏ tiền vỏ, ghi công nợ vỏ mượn"]
+    B1 --> C{"Khách có bán lại\nvỏ dư không?"}
+    B2 --> C
+    B3 --> C
+    C -- "Có" --> D["Chọn tình trạng vỏ dư (Cùng hãng mới/cũ / Khác hãng)\n→ Tính tiền thu mua & Cộng tồn vỏ rỗng"]
+    C -- "Không" --> E["Tính tổng tiền đơn sau điều chỉnh vỏ"]
+    D --> E
+    E --> F{"Tiền thu mua vỏ dư\n> Tổng tiền hàng?"}
+    F -- "Có" --> G["Đơn về 0đ · Tính khoản chi trả tiền mặt lại khách\n(store_payout_amount — không tạo payment âm)"]
+    F -- "Không" --> H["Tính số tiền khách phải thanh toán cuối cùng"]
+    G --> I["Cập nhật empty_shell_balances &\nborrowed_shell_balances"]
+    H --> I
+    I --> End(["Kết thúc xử lý vỏ"])

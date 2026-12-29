@@ -270,14 +270,37 @@ class PayrollAndVietQrIntegrationTest extends AbstractIntegrationTest {
                         ))))
                 .andExpect(status().isUnauthorized());
 
-        // Gọi webhook thật với API Key hợp lệ -> tự động xác nhận hoàn thành đơn & trừ 10 kg tồn kho
+        // Gọi webhook thật kiểu SePay/MB Bank:
+        // 1) Giao dịch tiền ra (transferType="out") phải bị bỏ qua (IGNORED_OUTGOING), không xác nhận đơn
         String validApiKey = jdbc.queryForObject("SELECT webhook_api_key FROM vietqr_settings WHERE id = 1", String.class);
-        MvcResult webhookRes = mockMvc.perform(post("/api/v1/payments/vietqr/webhook")
-                        .header("X-Api-Key", validApiKey)
+        String strippedOrderCode = orderCode.replace("-", "");
+        MvcResult outgoingRes = mockMvc.perform(post("/api/v1/payments/vietqr/webhook")
+                        .header("Authorization", "Apikey " + validApiKey)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
-                                "orderCode", orderCode,
-                                "content", "TT " + orderCode,
+                                "id", 10001,
+                                "gateway", "MBBank",
+                                "accountNumber", "070820057979",
+                                "content", "GH " + strippedOrderCode,
+                                "transferType", "out",
+                                "transferAmount", 212000,
+                                "referenceCode", "FT26363OUT01"
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertEquals("IGNORED_OUTGOING", objectMapper.readTree(outgoingRes.getResponse().getContentAsString()).get("data").get("status").asText());
+
+        // 2) Giao dịch tiền vào (transferType="in") khi MB Bank tự bỏ dấu "-" trong mã đơn (GH DH261229001)
+        //    vẫn phải khớp đúng đơn hàng, tự động xác nhận hoàn thành & trừ 10 kg tồn kho
+        MvcResult webhookRes = mockMvc.perform(post("/api/v1/payments/vietqr/webhook")
+                        .header("Authorization", "Apikey " + validApiKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "id", 10002,
+                                "gateway", "MBBank",
+                                "accountNumber", "070820057979",
+                                "content", "MBVCB.9999 GH " + strippedOrderCode + " CT tu 0905777888",
+                                "transferType", "in",
                                 "transferAmount", 212000,
                                 "referenceCode", "MB-TEST-99999"
                         ))))

@@ -32,6 +32,13 @@ describe('resolveEnv: Mock/Live', () => {
     expect(env.configErrors).toEqual([])
   })
 
+  it('production Live same-origin (/): hợp lệ, dùng đường dẫn tương đối qua Nginx proxy', () => {
+    const env = resolveEnv({ VITE_USE_MOCK: 'false', VITE_API_BASE_URL: '/' }, true)
+    expect(env.useMock).toBe(false)
+    expect(env.apiBaseUrl).toBe('')
+    expect(env.configErrors).toEqual([])
+  })
+
   it('Live thiếu hoặc sai VITE_API_BASE_URL: lỗi, không quay về Mock', () => {
     for (const url of [undefined, '', '   ', 'api.example.com', 'ftp://x.y', 'not a url']) {
       const env = resolveEnv({ VITE_USE_MOCK: 'false', VITE_API_BASE_URL: url }, false)

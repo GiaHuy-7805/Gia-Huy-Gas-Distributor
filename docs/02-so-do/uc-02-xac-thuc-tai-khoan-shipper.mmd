@@ -1,0 +1,24 @@
+flowchart LR
+    Admin(["Chủ cửa hàng (ADMIN)"])
+    Manager(["Quản lý (MANAGER)"])
+
+    subgraph AUTH["Phân hệ Xác thực, Tài khoản, Danh bạ Shipper & Cấu hình"]
+        UC01(["UC-01: Đăng nhập, Xoay vòng phiên\n& Đổi mật khẩu"])
+        UC01a(["Xoay vòng Refresh Token\n(chống tái sử dụng)"])
+        UC02(["UC-02: Quản lý Tài khoản\n& Phân quyền RBAC"])
+        UC02a(["Khóa / Mở khóa & Thu hồi phiên"])
+        UC03(["UC-03: Quản lý Danh bạ\nNhân viên giao hàng"])
+        UC20(["UC-20: Cấu hình Hệ thống,\nBảng giá vỏ & Audit Log"])
+    end
+
+    Admin --> UC01
+    Admin --> UC02
+    Admin --> UC03
+    Admin --> UC20
+
+    Manager --> UC01
+    Manager -. "chỉ xem" .-> UC02
+    Manager -. "chỉ xem" .-> UC03
+
+    UC01 -. "<<include>>" .-> UC01a
+    UC02 -. "<<extend>>" .-> UC02a

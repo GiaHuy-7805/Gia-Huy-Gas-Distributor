@@ -1,0 +1,31 @@
+flowchart LR
+    Admin(["Chủ cửa hàng (ADMIN)"])
+    Manager(["Quản lý (MANAGER)"])
+    Webhook(["Ngân hàng MB / Webhook SePay-Casso"])
+
+    subgraph SALE["Phân hệ Bán hàng, Xác nhận 1 bước, Hóa đơn & VietQR"]
+        UC09(["UC-09: Lập đơn nháp mới\n(Ưu tiên Gas & Gạo 25kg/sớt lẻ)"])
+        UC10(["UC-10: Chỉnh sửa & Hủy đơn nháp"])
+        UC11(["UC-11: Xác nhận đơn 1 bước\n& Phát hành Hóa đơn bán hàng"])
+        UC11a(["Kiểm tồn & Tách đơn bổ sung"])
+        UC11b(["Chốt vỏ bình: Đổi / Mua / Mượn / Thu mua"])
+        UC11c(["Chốt tiền thu & Lịch hẹn trả nợ"])
+        UC12(["UC-12: Thanh toán VietQR động\n& Webhook tự động xác nhận"])
+    end
+
+    Admin --> UC09
+    Admin --> UC10
+    Admin --> UC11
+    Admin --> UC12
+
+    Manager --> UC09
+    Manager --> UC10
+    Manager --> UC11
+    Manager --> UC12
+
+    Webhook --> UC12
+
+    UC11 -. "<<include>>" .-> UC11a
+    UC11 -. "<<include>>" .-> UC11b
+    UC11 -. "<<include>>" .-> UC11c
+    UC12 -. "<<include>>" .-> UC11

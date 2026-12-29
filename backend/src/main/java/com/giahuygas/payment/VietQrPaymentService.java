@@ -1,9 +1,11 @@
 package com.giahuygas.payment;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.giahuygas.audit.AuditService;
 import com.giahuygas.common.BusinessException;
 import com.giahuygas.common.ResourceNotFoundException;
 import com.giahuygas.order.OrderService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -19,16 +21,26 @@ import java.util.regex.Pattern;
 @Service
 public class VietQrPaymentService {
 
-    private static final Pattern ORDER_CODE_PATTERN = Pattern.compile("(DH-\\d{6}-\\d{3,4})", Pattern.CASE_INSENSITIVE);
+    /**
+     * Hỗ trợ cả định dạng chuẩn `DH-261229-001` lẫn khi MB Bank / Napas 247 tự bỏ dấu gạch ngang
+     * thành `DH261229001` hoặc `DH 261229 001`.
+     */
+    private static final Pattern ORDER_CODE_PATTERN =
+            Pattern.compile("DH[-\\s]?(\\d{6})[-\\s]?(\\d{3,4})", Pattern.CASE_INSENSITIVE);
 
     private final JdbcTemplate jdbc;
     private final OrderService orderService;
     private final AuditService auditService;
+    private final String envWebhookApiKey;
 
-    public VietQrPaymentService(JdbcTemplate jdbc, OrderService orderService, AuditService auditService) {
+    public VietQrPaymentService(JdbcTemplate jdbc,
+                                OrderService orderService,
+                                AuditService auditService,
+                                @Value("${app.vietqr.webhook-api-key:}") String envWebhookApiKey) {
         this.jdbc = jdbc;
         this.orderService = orderService;
         this.auditService = auditService;
+        this.envWebhookApiKey = envWebhookApiKey == null ? "" : envWebhookApiKey.trim();
     }
 
     public VietQrSettingsDto getSettings() {
@@ -123,24 +135,33 @@ public class VietQrPaymentService {
 
     /**
      * Webhook thật tương thích SePay / Casso (MB Bank).
-     * Xác thực API Key, đối chiếu mã đơn & số tiền, tự động xác nhận đơn + bắn thông báo realtime.
+     * Xác thực API Key, lọc đúng tiền vào ("in"), đối chiếu mã đơn (kể cả khi ngân hàng bỏ dấu "-")
+     * và số tiền, tự động xác nhận đơn + bắn thông báo realtime.
      */
     @Transactional
     public WebhookResultDto handleExternalWebhook(String apiKeyHeader, VietQrWebhookPayload payload) {
-        String expectedKey = jdbc.queryForObject("SELECT webhook_api_key FROM vietqr_settings WHERE id = 1", String.class);
+        String dbKey = jdbc.queryForObject("SELECT webhook_api_key FROM vietqr_settings WHERE id = 1", String.class);
+        String expectedKey = !envWebhookApiKey.isBlank() ? envWebhookApiKey : dbKey;
         if (expectedKey != null && !expectedKey.isBlank()) {
-            String normalized = apiKeyHeader == null ? "" : apiKeyHeader.replaceFirst("(?i)^Apikey\\s+", "").trim();
+            String normalized = apiKeyHeader == null ? "" : apiKeyHeader.replaceFirst("(?i)^(Apikey|Bearer)\\s+", "").trim();
             if (!expectedKey.equals(normalized)) {
                 throw new BusinessException(HttpStatus.UNAUTHORIZED, "INVALID_WEBHOOK_KEY", "API Key webhook không hợp lệ");
             }
         }
-        String content = payload.content() != null ? payload.content() : (payload.orderCode() != null ? payload.orderCode() : "");
-        String ref = payload.referenceCode() != null && !payload.referenceCode().isBlank()
-                ? payload.referenceCode().trim()
-                : "MB-" + System.currentTimeMillis();
+        // SePay gửi cả tiền vào ("in") và tiền ra ("out") — tuyệt đối bỏ qua giao dịch tiền ra
+        if (payload.transferType() != null && "out".equalsIgnoreCase(payload.transferType().trim())) {
+            return new WebhookResultDto("IGNORED_OUTGOING", null, payload.transferAmount(), payload.referenceCode(),
+                    "Bỏ qua giao dịch tiền ra (transferType=out).");
+        }
+        String content = firstNonBlank(payload.content(), payload.description(), payload.code(), payload.orderCode());
+        String explicitCode = normalizeOrderCode(firstNonBlank(payload.orderCode(), payload.code()));
+        String ref = firstNonBlank(
+                payload.referenceCode(),
+                payload.id() != null ? "SEPAY-" + payload.id() : null,
+                "MB-" + System.currentTimeMillis());
         long amount = payload.transferAmount();
         UUID systemActor = resolveSystemActorId();
-        return processTransfer(null, payload.orderCode(), content, amount, ref, false, systemActor);
+        return processTransfer(null, explicitCode, content, amount, ref, false, systemActor);
     }
 
     /** Giả lập khách đã chuyển khoản thành công (Demo) — chạy qua đúng luồng tự động xác nhận của hệ thống. */
@@ -165,15 +186,12 @@ public class VietQrPaymentService {
                     "Giao dịch " + referenceCode + " đã được ghi nhận trước đó.");
         }
 
-        // 2. Tìm đơn hàng theo orderId hoặc trích xuất mã DH-xxxxxx-xxx từ nội dung chuyển khoản
+        // 2. Tìm đơn hàng theo orderId hoặc trích xuất mã DH-xxxxxx-xxx (hoặc DHxxxxxxxxx) từ nội dung chuyển khoản
         UUID orderId = directOrderId;
-        String extractedCode = explicitOrderCode;
+        String extractedCode = normalizeOrderCode(explicitOrderCode);
         if (orderId == null) {
             if (extractedCode == null || extractedCode.isBlank()) {
-                Matcher matcher = ORDER_CODE_PATTERN.matcher(content == null ? "" : content);
-                if (matcher.find()) {
-                    extractedCode = matcher.group(1).toUpperCase(Locale.ROOT);
-                }
+                extractedCode = normalizeOrderCode(content);
             }
             if (extractedCode != null && !extractedCode.isBlank()) {
                 List<UUID> found = jdbc.queryForList("SELECT id FROM orders WHERE UPPER(code) = UPPER(?)", UUID.class, extractedCode.trim());
@@ -288,6 +306,23 @@ public class VietQrPaymentService {
         return jdbc.queryForObject("SELECT id FROM users WHERE username = 'admin' LIMIT 1", UUID.class);
     }
 
+    private static String normalizeOrderCode(String text) {
+        if (text == null || text.isBlank()) return null;
+        Matcher matcher = ORDER_CODE_PATTERN.matcher(text);
+        if (matcher.find()) {
+            return "DH-" + matcher.group(1) + "-" + matcher.group(2);
+        }
+        return null;
+    }
+
+    private static String firstNonBlank(String... values) {
+        if (values == null) return "";
+        for (String v : values) {
+            if (v != null && !v.isBlank()) return v.trim();
+        }
+        return "";
+    }
+
     private static String buildVietQrUrl(VietQrSettingsDto cfg, long amount, String addInfo) {
         String encodedInfo = URLEncoder.encode(addInfo, StandardCharsets.UTF_8).replace("+", "%20");
         String encodedName = URLEncoder.encode(cfg.accountName(), StandardCharsets.UTF_8).replace("+", "%20");
@@ -308,7 +343,18 @@ public class VietQrPaymentService {
             long totalAmount, long paidAmount, long amountToPay,
             String bankCode, String bankName, String accountNumber, String accountName,
             String transferContent, String qrImageUrl, boolean autoConfirmEnabled, VietQrTxDto latestTransaction) {}
-    public record VietQrWebhookPayload(String orderCode, String content, long transferAmount, String referenceCode) {}
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record VietQrWebhookPayload(
+            Long id,
+            String gateway,
+            String accountNumber,
+            String code,
+            String orderCode,
+            String content,
+            String description,
+            String transferType,
+            long transferAmount,
+            String referenceCode) {}
     public record SimulateRequest(Long amount) {}
     public record WebhookResultDto(String status, String orderCode, long transferAmount, String referenceCode, String message) {}
 }

@@ -1,0 +1,27 @@
+flowchart LR
+    Admin(["Chủ cửa hàng (ADMIN)"])
+    Manager(["Quản lý (MANAGER)"])
+
+    subgraph HR["Phân hệ Chấm công, Lịch nghỉ phép, Bảng lương & Báo cáo"]
+        UC15(["UC-15: Đăng ký Lịch nghỉ phép\n3 ngày có lương (Khóa trùng lịch)"])
+        UC16(["UC-16: Chấm công hàng ngày\n& Giờ tăng ca (1.5x)"])
+        UC17(["UC-17: Ứng lương, Thiếu quỹ\n& Đề xuất Thưởng/Phạt 2 cấp"])
+        UC17a(["Duyệt đề xuất Thưởng/Phạt"])
+        UC18(["UC-18: Khởi tạo, Duyệt chốt Bảng lương,\nIn Phiếu lương & Xuất CSV"])
+        UC19(["UC-19: Báo cáo Doanh thu BR-17,\nChốt ca Shipper & Nhắc gọi gas"])
+    end
+
+    Admin --> UC15
+    Admin --> UC16
+    Admin --> UC17
+    Admin --> UC17a
+    Admin --> UC18
+    Admin --> UC19
+
+    Manager --> UC15
+    Manager --> UC16
+    Manager --> UC17
+    Manager -. "chỉ xem lương" .-> UC18
+    Manager --> UC19
+
+    UC17 -. "<<extend>>" .-> UC17a

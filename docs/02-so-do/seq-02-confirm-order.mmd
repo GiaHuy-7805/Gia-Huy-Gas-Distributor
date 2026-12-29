@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    actor Manager as Quản lý (MANAGER/ADMIN)
+    participant FE as Frontend (ConfirmOrderDialog)
+    participant API as OrderController
+    participant SVC as OrderService (@Transactional)
+    participant DB as PostgreSQL 16
+
+    Manager->>FE: Nhấn "Xác nhận đơn" (vỏ bình, số tiền thu, hạn nợ)
+    FE->>API: POST /api/v1/orders/{id}/confirm
+    API->>SVC: confirmOrder(orderId, request)
+    SVC->>DB: Khóa & kiểm tra đơn ở trạng thái DRAFT
+    SVC->>DB: Kiểm tra tồn kho khả dụng (inventory_balances)
+
+    alt Thiếu tồn kho & quản lý tick duyệt giảm
+        SVC->>DB: Điều chỉnh SL đơn gốc theo tồn khả dụng
+        SVC->>DB: Tạo Đơn bổ sung nháp (parent_order_id = orderId)
+    end
+
+    SVC->>DB: Lưu phân bổ vỏ (order_shell_resolutions) & cập nhật vỏ rỗng / vỏ mượn
+    SVC->>DB: Trừ tồn kho bình đầy / kg gạo & ghi inventory_movements
+    SVC->>DB: Ghi payments & tạo receivables (nếu còn nợ kèm due_date)
+    SVC->>DB: Cập nhật orders = COMPLETED & invoices = OFFICIAL
+    SVC->>DB: Ghi audit_logs & xóa cảnh báo liên quan
+    SVC-->>API: Trả về OrderDetail + SupplementOrder (nếu có)
+    API-->>FE: 200 OK { order, invoice: HÓA ĐƠN BÁN HÀNG }
+    FE->>FE: Chuyển về trang Đơn hàng & hiện Toast thành công

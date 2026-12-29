@@ -27,10 +27,11 @@ function readStrictBoolean(value: string | undefined): boolean | 'invalid' | und
   return 'invalid'
 }
 
-/** Trả về URL gốc đã bỏ dấu `/` cuối, hoặc `null` nếu không phải http(s) hợp lệ. */
+/** Trả về URL gốc đã bỏ dấu `/` cuối, `''` nếu dùng cùng origin (`/` hoặc `same-origin`), hoặc `null` nếu không hợp lệ. */
 function normalizeApiBaseUrl(value: string | undefined): string | null {
   const trimmed = value?.trim()
   if (!trimmed) return null
+  if (trimmed === '/' || trimmed.toLowerCase() === 'same-origin') return ''
   try {
     const url = new URL(trimmed)
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
@@ -81,8 +82,8 @@ export function resolveEnv(raw: RawEnv, isProduction: boolean): AppEnv {
     apiBaseUrl = normalizeApiBaseUrl(raw.VITE_API_BASE_URL) ?? 'http://localhost:8080'
   } else if (liveMode) {
     const normalized = normalizeApiBaseUrl(raw.VITE_API_BASE_URL)
-    if (normalized) apiBaseUrl = normalized
-    else errors.push('Chế độ Live cần VITE_API_BASE_URL hợp lệ, ví dụ https://api.example.com (http hoặc https).')
+    if (normalized !== null) apiBaseUrl = normalized
+    else errors.push('Chế độ Live cần VITE_API_BASE_URL hợp lệ, ví dụ https://api.example.com hoặc / (same-origin).')
   }
 
   return {

@@ -1,0 +1,12 @@
+flowchart TD
+    Start(["Bắt đầu: Quản lý mở Lịch nghỉ phép (iOS Calendar)"]) --> A["Chọn ngày & Nhân viên → Đăng ký Nghỉ có lương"]
+    A --> B{"Kiểm tra <= 3 ngày\ncó lương trong tháng?"}
+    B -- "Vượt 3 ngày" --> Err1(["Chặn HTTP 409 · Hiện Toast đỏ quy định"])
+    B -- "Hợp lệ" --> C{"Đã có nhân viên khác\nnghỉ có lương ngày này?"}
+    C -- "Trùng ngày\n(Partial Unique Index)" --> Err2(["Chặn HTTP 409 · Khóa trùng lịch"])
+    C -- "Trống lịch" --> D["Lưu staff_attendance (PAID_LEAVE)\n& Đẩy thông báo nghỉ lên Dashboard"]
+    D --> E["Tab Chấm công ngày: Tự làm mờ nhân viên nghỉ phép"]
+    E --> F["Chấm công & nhập giờ tăng ca (1.5x) → Lưu tất cả 1 chạm"]
+    F --> G["Cuối tháng: Tổng hợp ngày công, thưởng Top 1/2/3,\nứng lương (>=7 công, <=75%) & thiếu quỹ"]
+    G --> H["ADMIN kiểm tra đề xuất thưởng/phạt & Duyệt chốt Bảng lương"]
+    H --> End(["In phiếu lương cá nhân / Xuất CSV toàn đại lý"])

@@ -36,7 +36,7 @@ public class CustomerService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<CustomerSummaryDto> list(String q, String group, boolean hasDebt, boolean overdue,
+    public PageResponse<CustomerSummaryDto> list(String q, String group, String status, boolean hasDebt, boolean overdue,
                                                  boolean borrowingShell, int page, int pageSize) {
         int safePage = Math.max(1, page);
         int safeSize = Math.min(Math.max(1, pageSize), 100);
@@ -54,6 +54,14 @@ public class CustomerService {
         if (group != null && !group.isBlank() && !"ALL".equalsIgnoreCase(group)) {
             where.append(" AND c.group_code = ?");
             params.add(group.trim().toUpperCase());
+        }
+        if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
+            String normalizedStatus = status.trim().toUpperCase();
+            if ("HOAT_DONG".equals(normalizedStatus)) {
+                where.append(" AND c.is_active = TRUE");
+            } else if ("NGUNG".equals(normalizedStatus)) {
+                where.append(" AND c.is_active = FALSE");
+            }
         }
         if (hasDebt) {
             where.append(" AND EXISTS (SELECT 1 FROM receivables r WHERE r.customer_id = c.id AND r.amount_due > r.amount_paid)");

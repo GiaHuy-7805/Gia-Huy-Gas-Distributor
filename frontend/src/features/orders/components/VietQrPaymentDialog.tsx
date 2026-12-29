@@ -1,5 +1,5 @@
 import { Check, CheckCircle2, Copy, Loader2, QrCode, RefreshCw, Sparkles } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import {
   Alert,
@@ -52,6 +52,8 @@ export function VietQrPaymentDialog({
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<VietQrWebhookResult | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const notifiedConfirmedRef = useRef(false)
+  const hideDemoControls = import.meta.env.VITE_HIDE_VIETQR_DEMO === 'true'
 
   const fetchQr = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
@@ -60,25 +62,32 @@ export function VietQrPaymentDialog({
       setQr(data)
       setError(null)
       if (data.orderStatus === 'COMPLETED' && data.amountToPay === 0 && data.latestTransaction?.status === 'CONFIRMED') {
+        const message = `Đã nhận ${formatVnd(data.latestTransaction.transferAmount)} qua VietQR — Hệ thống đã tự động xác nhận hoàn thành đơn ${data.orderCode}.`
         setResult({
           status: 'CONFIRMED',
           orderCode: data.orderCode,
           transferAmount: data.latestTransaction.transferAmount,
           referenceCode: data.latestTransaction.referenceCode,
-          message: `Đã nhận ${formatVnd(data.latestTransaction.transferAmount)} qua VietQR — Hệ thống đã tự động xác nhận hoàn thành đơn ${data.orderCode}.`,
+          message,
         })
+        if (!notifiedConfirmedRef.current) {
+          notifiedConfirmedRef.current = true
+          void notifications?.reload()
+          onAutoConfirmed(message)
+        }
       }
     } catch (err) {
       if (!silent) setError(getErrorMessage(err, 'Không tải được mã VietQR.'))
     } finally {
       if (!silent) setLoading(false)
     }
-  }, [orderId])
+  }, [orderId, notifications, onAutoConfirmed])
 
   const handleDialogOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       setResult(null)
       setError(null)
+      notifiedConfirmedRef.current = false
     }
     onOpenChange(nextOpen)
   }
@@ -137,6 +146,7 @@ export function VietQrPaymentDialog({
       setResult(res)
       void notifications?.reload()
       if (res.status === 'CONFIRMED' || res.status === 'ALREADY_PAID') {
+        notifiedConfirmedRef.current = true
         await fetchQr(true)
         onAutoConfirmed(res.message)
       }
@@ -242,35 +252,37 @@ export function VietQrPaymentDialog({
               </div>
             </div>
 
-            {/* Khu vực mô phỏng Webhook ngân hàng cho trình diễn Demo */}
-            <div className="rounded-xl border border-dashed border-primary/35 bg-primary/[0.04] p-3">
-              <p className="mb-2 text-[11px] font-semibold text-muted-foreground">
-                Chế độ Demo liên kết tài khoản MB Bank (gọi thẳng Webhook tự động xác nhận):
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="accent"
-                  className="flex-1"
-                  disabled={simulating || amountToPay <= 0}
-                  onClick={() => void handleSimulate()}
-                >
-                  {simulating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                  Giả lập khách đã chuyển khoản đủ
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={simulating}
-                  onClick={() => void fetchQr(false)}
-                  title="Kiểm tra lại giao dịch"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                </Button>
+            {/* Khu vực mô phỏng Webhook ngân hàng cho trình diễn Demo (ẩn khi chạy Production với VITE_HIDE_VIETQR_DEMO=true) */}
+            {!hideDemoControls ? (
+              <div className="rounded-xl border border-dashed border-primary/35 bg-primary/[0.04] p-3">
+                <p className="mb-2 text-[11px] font-semibold text-muted-foreground">
+                  Chế độ Demo liên kết tài khoản MB Bank (gọi thẳng Webhook tự động xác nhận):
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="accent"
+                    className="flex-1"
+                    disabled={simulating || amountToPay <= 0}
+                    onClick={() => void handleSimulate()}
+                  >
+                    {simulating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                    Giả lập khách đã chuyển khoản đủ
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={simulating}
+                    onClick={() => void fetchQr(false)}
+                    title="Kiểm tra lại giao dịch"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
         )}
 

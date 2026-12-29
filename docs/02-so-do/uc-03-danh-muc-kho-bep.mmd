@@ -1,0 +1,23 @@
+flowchart LR
+    Admin(["Chủ cửa hàng (ADMIN)"])
+    Manager(["Quản lý (MANAGER)"])
+
+    subgraph CAT["Phân hệ Danh mục, Sản phẩm, Bếp - Linh kiện & Kho hàng"]
+        UC04(["UC-04: Quản lý Thương hiệu\n& Loại hàng gắn kho cố định"])
+        UC05(["UC-05: Quản lý Sản phẩm,\nHình ảnh & Lịch sử giá niêm yết"])
+        UC06(["UC-06: Quản lý Danh mục Bếp\n& Ánh xạ Linh kiện tương thích"])
+        UC07(["UC-07: Nhập kho (Bao 25kg gạo)\n& Điều chỉnh tồn kho kép"])
+        UC07a(["Ghi sổ phát sinh kho bất biến\n& Cảnh báo tồn thấp"])
+    end
+
+    Admin --> UC04
+    Admin --> UC05
+    Admin --> UC06
+    Admin --> UC07
+
+    Manager -. "tạo/sửa Thương hiệu" .-> UC04
+    Manager -. "thêm/sửa SP & ảnh" .-> UC05
+    Manager --> UC06
+    Manager --> UC07
+
+    UC07 -. "<<include>>" .-> UC07a

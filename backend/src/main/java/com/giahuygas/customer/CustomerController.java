@@ -37,12 +37,13 @@ public class CustomerController {
     public ApiResponse<PageResponse<CustomerService.CustomerSummaryDto>> list(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String group,
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "false") boolean hasDebt,
             @RequestParam(defaultValue = "false") boolean overdue,
             @RequestParam(defaultValue = "false") boolean borrowingShell,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize) {
-        return ApiResponse.ok(customerService.list(q, group, hasDebt, overdue, borrowingShell, page, pageSize));
+        return ApiResponse.ok(customerService.list(q, group, status, hasDebt, overdue, borrowingShell, page, pageSize));
     }
 
     @GetMapping("/{id}")

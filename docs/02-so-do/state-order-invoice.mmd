@@ -1,0 +1,23 @@
+stateDiagram-v2
+    [*] --> NHAP : Lập đơn mới\n(Sinh HÓA ĐƠN TẠM TÍNH + mã VietQR)
+
+    state NHAP {
+        [*] --> ChoXacNhan : Chưa trừ kho · Chưa ghi nợ\nCó thể Sửa / Xóa / In tạm tính
+    }
+
+    NHAP --> HUY : Xóa đơn nháp\n(Không đổi kho & công nợ)
+    HUY --> [*]
+
+    NHAP --> HOAN_THANH : Xác nhận đơn 1 bước\nhoặc Webhook VietQR tự động
+
+    state HOAN_THANH {
+        [*] --> KiemTraNo : Trừ tồn kho · Khóa sửa/hủy\nPhát hành HÓA ĐƠN BÁN HÀNG chính thức
+        KiemTraNo --> DA_THANH_TOAN : Thu đủ 100%\n(Đóng dấu ĐÃ THANH TOÁN · Ẩn QR\nHeader chỉ hiện 1 nhãn "Hoàn thành")
+        KiemTraNo --> TRA_MOT_PHAN : Thu một phần + Chọn ngày hẹn nợ\n(Hóa đơn hiện QR theo số tiền còn nợ)
+        KiemTraNo --> CHUA_THANH_TOAN : Ghi nợ toàn bộ + Chọn ngày hẹn nợ\n(Hóa đơn hiện QR theo số tiền còn nợ)
+        CHUA_THANH_TOAN --> TRA_MOT_PHAN : Thu nợ một phần
+        CHUA_THANH_TOAN --> DA_THANH_TOAN : Thu nợ đủ 100%
+        TRA_MOT_PHAN --> DA_THANH_TOAN : Thu nợ phần còn lại
+    }
+
+    HOAN_THANH --> [*]

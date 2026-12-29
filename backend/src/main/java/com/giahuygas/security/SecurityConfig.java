@@ -46,6 +46,7 @@ public class SecurityConfig {
                 ? List.of()
                 : properties.allowedOrigins().stream()
                         .map(String::trim)
+                        .map(s -> s.replaceAll("/+$", ""))
                         .filter(s -> !s.isEmpty())
                         .toList();
         configuration.setAllowedOrigins(origins);

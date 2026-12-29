@@ -1,0 +1,25 @@
+flowchart TB
+    subgraph CLIENT["Thiết bị Người dùng (Desktop & Mobile 390px+)"]
+        WEB["Trình duyệt Web\n(Chrome / Safari / Edge)"]
+    end
+
+    subgraph EXT["Dịch vụ Ngoài (External Services)"]
+        VIETQR["VietQR Image API\n(img.vietqr.io — Napas 247)"]
+        SEPAY["Ngân hàng MB /\nCổng Webhook SePay - Casso"]
+    end
+
+    subgraph DOCKER["Docker Host (docker-compose.yml — 1 lệnh khởi chạy)"]
+        subgraph NET["Mạng nội bộ Docker (gas-gia-huy-net)"]
+            FE["Container: gas-gia-huy-frontend\nNginx 1.27 Alpine · Port 3000 -> 80\n• Phục vụ React 19 SPA tĩnh\n• Reverse Proxy /api/** -> backend:8080"]
+            BE["Container: gas-gia-huy-backend\nEclipse Temurin 21 Alpine · Port 8080\n• Spring Boot 3.5 REST API\n• Flyway Migrations (V1–V11)\n• Healthcheck: /actuator/health"]
+            PG[("Container: gas-gia-huy-postgres\nPostgreSQL 16 Alpine · Port 5433 -> 5432\n• 28 bảng thực thể + Partial Indexes\n• Healthcheck: pg_isready")]
+        end
+        VOL[("Persistent Volume\ngas_gia_huy_postgres_data")]
+    end
+
+    WEB -- "HTTPS / HTTP :3000" --> FE
+    WEB -- "Tải ảnh QR động" --> VIETQR
+    FE -- "Reverse Proxy /api/**" --> BE
+    BE -- "JDBC / HikariCP :5432" --> PG
+    PG --- VOL
+    SEPAY -- "POST /api/v1/payments/vietqr/webhook\n(Header: X-Api-Key)" --> FE

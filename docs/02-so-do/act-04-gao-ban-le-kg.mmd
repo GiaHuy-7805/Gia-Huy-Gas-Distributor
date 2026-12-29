@@ -1,0 +1,14 @@
+flowchart TD
+    Start(["Bắt đầu: Nhập / Bán mặt hàng Gạo (đơn vị chuẩn: kg)"]) --> A{"Nghiệp vụ?"}
+    A -- "Nhập kho" --> B["Chọn Gạo · Bấm nút nhanh theo bao 25kg\n(+25kg / +125kg / +250kg) hoặc nhập số kg"]
+    B --> C["Cộng tồn kho nguyên theo kg (inventory_balances)\n& Ghi sổ bất biến (inventory_movements)"]
+    C --> End1(["Hoàn tất nhập kho gạo"])
+
+    A -- "Bán hàng" --> D["Chọn Gạo trong Tạo đơn\n→ Mặc định tự điền 25 kg (1 bao chuẩn)"]
+    D --> E{"Khách mua nguyên bao\nhay sớt lẻ?"}
+    E -- "Nguyên bao" --> F["Giữ 25 kg hoặc chọn 50 kg (2 bao)"]
+    E -- "Sớt lẻ" --> G["Bấm nút nhanh (5 / 10 / 15 kg) hoặc nhập số kg lẻ"]
+    F --> H["Tính thành tiền = Số kg × Đơn giá/1kg\n(ưu tiên giá thỏa thuận nếu có)"]
+    G --> H
+    H --> I["Khi xác nhận đơn: trừ chính xác số kg bán ra\n(Kiểm tra không âm kho BR-04)"]
+    I --> End2(["Hoàn tất bán lẻ gạo"])

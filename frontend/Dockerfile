@@ -9,13 +9,16 @@ RUN npm ci
 COPY . ./
 
 # Bản đóng gói Docker chạy Live 100% qua Nginx reverse proxy (/api/ -> backend:8080)
-ARG VITE_API_BASE_URL=http://localhost:3000
+# Mặc định VITE_API_BASE_URL=/ (same-origin) để hoạt động đồng thời trên localhost, LAN, Cloudflare Tunnel và tên miền thật.
+ARG VITE_API_BASE_URL=/
 ARG VITE_USE_MOCK=false
 ARG VITE_ENFORCE_ROUTE_GUARD=true
+ARG VITE_HIDE_VIETQR_DEMO=false
 
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 ENV VITE_USE_MOCK=${VITE_USE_MOCK}
 ENV VITE_ENFORCE_ROUTE_GUARD=${VITE_ENFORCE_ROUTE_GUARD}
+ENV VITE_HIDE_VIETQR_DEMO=${VITE_HIDE_VIETQR_DEMO}
 
 RUN npm run build
 

@@ -1,0 +1,34 @@
+sequenceDiagram
+    autonumber
+    actor Customer as Khách hàng / Quản lý
+    participant FE as Frontend (VietQrPaymentDialog)
+    participant API as VietQrController / Service
+    participant ORD as OrderService (@Transactional)
+    participant DB as PostgreSQL 16
+    participant Bank as MB Bank / SePay-Casso Webhook
+
+    Customer->>FE: Mở "Thanh toán QR" trên đơn nháp / đơn nợ
+    FE->>API: GET /api/v1/payments/vietqr/order/{orderId}
+    API->>DB: Đọc vietqr_settings & số tiền cần thanh toán
+    API-->>FE: Trả về qrUrl (Napas 247), nội dung "GH DH-..."
+    FE->>Customer: Hiển thị mã VietQR & bật polling trạng thái mỗi 3 giây
+
+    Customer->>Bank: Quét mã QR & chuyển khoản thành công
+    Bank->>API: POST /api/v1/payments/vietqr/webhook (Header: X-Api-Key)
+    API->>DB: Xác thực X-Api-Key & kiểm tra trùng reference_code
+
+    alt Sai X-Api-Key
+        API-->>Bank: 401 Unauthorized
+    else Mã reference_code đã tồn tại (Idempotency)
+        API-->>Bank: 200 OK { status: ALREADY_PROCESSED }
+    else Giao dịch hợp lệ mới
+        API->>API: Tách mã đơn bằng regex DH-\d{6}-\d{3}
+        API->>ORD: Tự động xác nhận đơn (method = VIETQR) hoặc trừ công nợ
+        ORD->>DB: Hoàn thành đơn, trừ kho, xuất Hóa đơn bán hàng (ĐÃ THANH TOÁN)
+        API->>DB: Lưu vietqr_transactions (CONFIRMED) & bắn thông báo PAYMENT_QR
+        API-->>Bank: 200 OK { status: CONFIRMED }
+    end
+
+    FE->>API: Polling kiểm tra trạng thái đơn (3s)
+    API-->>FE: { confirmed: true, paymentStatus: PAID }
+    FE->>Customer: Hiển thị tích xanh "Đã nhận thanh toán VietQR" & cập nhật đơn

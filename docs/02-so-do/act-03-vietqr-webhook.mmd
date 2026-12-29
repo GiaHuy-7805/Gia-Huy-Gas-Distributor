@@ -1,0 +1,14 @@
+flowchart TD
+    Start(["Bắt đầu: Mở hộp thoại Thanh toán QR"]) --> A["Backend sinh URL VietQR động (MB Bank + Số tiền + GH DH-...)"]
+    A --> B["Hiển thị mã QR & Frontend bật polling 3 giây/lần"]
+    B --> C["Khách quét mã & chuyển khoản thành công"]
+    C --> D["SePay/Casso gửi POST /api/v1/payments/vietqr/webhook"]
+    D --> E{"Xác thực Header\nX-Api-Key hợp lệ?"}
+    E -- "Sai" --> E1(["Từ chối HTTP 401"])
+    E -- "Đúng" --> F{"Kiểm tra trùng\nreference_code?"}
+    F -- "Đã xử lý" --> F1(["Trả 200 OK — Không cộng tiền lần 2"])
+    F -- "Mới" --> G["Tách mã đơn (DH-YYMMDD-NNN) & đối chiếu số tiền"]
+    G --> H["Tự động xác nhận hoàn thành đơn (method = VIETQR)\nhoặc ghi nhận thu công nợ"]
+    H --> I["Phát hành HÓA ĐƠN BÁN HÀNG (dấu ĐÃ THANH TOÁN, ẩn QR)\n& Bắn thông báo PAYMENT_QR"]
+    I --> J["Frontend nhận tín hiệu polling → Báo xanh thành công"]
+    J --> End(["Kết thúc"])

@@ -1,0 +1,14 @@
+flowchart TD
+    Start(["Bắt đầu: Truy cập trang Báo cáo"]) --> A["Chọn khoảng thời gian & Phân nhóm báo cáo"]
+    A --> B1["Tab Doanh thu & Lợi nhuận\n(Tách tiền hàng khỏi tiền vỏ BR-17)"]
+    A --> B2["Tab Chốt giao nhận Shipper cuối ngày\n(Tiền mặt nộp két + Vỏ đổi/mượn/mua)"]
+    A --> B3["Tab Hiệu suất nhân viên\n(So sánh sản lượng xét thưởng cuối năm)"]
+    A --> B4["Tab Nhắc gọi lại khách sắp hết gas\n(Tính chu kỳ trung bình giữa các đơn)"]
+    B1 --> C1["Hiển thị KPI & Biểu đồ miền màu cam đồng bộ Dashboard"]
+    B2 --> C2["Đối soát từng đơn theo Shipper & In bảng chốt ca"]
+    B3 --> C3["Xếp hạng Top 1/2/3 liên kết trực tiếp Bảng lương"]
+    B4 --> C4["Bấm '+ Tạo đơn' mở nhanh form Tạo đơn điền sẵn khách"]
+    C1 --> End(["Xuất tệp CSV / Lưu đối soát"])
+    C2 --> End
+    C3 --> End
+    C4 --> End

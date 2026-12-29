@@ -159,6 +159,7 @@ const liveCustomerService: CustomerService = {
       query: {
         q: query.q || undefined,
         group: query.group === 'ALL' ? undefined : query.group,
+        status: query.status === 'ALL' ? undefined : query.status,
         hasDebt: query.hasDebt || undefined,
         overdue: query.overdue || undefined,
         borrowingShell: query.borrowingShell || undefined,

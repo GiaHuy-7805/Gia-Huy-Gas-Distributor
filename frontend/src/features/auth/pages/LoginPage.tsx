@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { ArrowRight, Loader2, User } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { getErrorMessage, getFieldErrors } from '../../../shared/api/errors'
@@ -46,22 +46,30 @@ export function LoginPage() {
   }
 
   return (
-    <AuthScreen title="Đăng nhập">
+    <AuthScreen
+      title="Đăng nhập"
+      description="Nhập tài khoản quản trị để truy cập hệ thống điều hành đại lý."
+    >
       {formError ? <Alert variant="destructive">{formError}</Alert> : null}
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-        <div className="space-y-2">
-          <Label htmlFor="username">Tên đăng nhập</Label>
-          <Input
-            id="username"
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            autoComplete="username"
-            autoCapitalize="none"
-            autoFocus
-            disabled={submitting}
-            aria-invalid={errors.username ? true : undefined}
-            aria-describedby={errors.username ? 'username-error' : undefined}
-          />
+        <div className="space-y-1.5">
+          <Label htmlFor="username" className="text-xs font-semibold text-foreground/90">Tên đăng nhập</Label>
+          <div className="relative">
+            <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              id="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              placeholder="Nhập tên đăng nhập"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoFocus
+              disabled={submitting}
+              aria-invalid={errors.username ? true : undefined}
+              aria-describedby={errors.username ? 'username-error' : undefined}
+              className="h-11 rounded-xl pl-10"
+            />
+          </div>
           {errors.username ? (
             <p id="username-error" role="alert" className="text-xs font-medium text-destructive">{errors.username}</p>
           ) : null}
@@ -71,13 +79,18 @@ export function LoginPage() {
           label="Mật khẩu"
           value={password}
           onChange={setPassword}
+          placeholder="Nhập mật khẩu"
+          withLeadingIcon
           autoComplete="current-password"
           error={errors.password}
           disabled={submitting}
         />
-        <Button type="submit" className="w-full" disabled={submitting}>
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-          Đăng nhập
+        <Button type="submit" className="mt-1 h-11 w-full rounded-xl text-sm font-semibold shadow-sm" disabled={submitting}>
+          {submitting ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : null}
+          <span>Đăng nhập</span>
+          {!submitting ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
         </Button>
       </form>
     </AuthScreen>

@@ -1,0 +1,15 @@
+flowchart TD
+    Start(["Bắt đầu: Khách đặt hàng"]) --> A["Chọn khách hàng / Đặt lại đơn gần nhất"]
+    A --> B["Tìm sản phẩm (Ưu tiên Gas · Gạo mặc định 25kg/sớt lẻ)"]
+    B --> C["Chọn hình thức nhận (Tại quầy / Giao tận nơi + Chọn Shipper)"]
+    C --> D["Lưu Đơn NHÁP & Sinh HÓA ĐƠN TẠM TÍNH"]
+    D --> E["Shipper giao hàng & báo lại kết quả"]
+    E --> F{"Kiểm tra tồn kho\nkhả dụng?"}
+    F -- "Đủ tồn" --> H["Xác nhận Vỏ bình & Số tiền thu / Hẹn nợ"]
+    F -- "Thiếu tồn" --> G{"Quản lý duyệt giảm\nkèm lý do?"}
+    G -- "Không duyệt" --> Stop1(["Giữ nguyên đơn nháp / Chờ nhập hàng"])
+    G -- "Có duyệt" --> G2["Chốt phần có sẵn & Tự động sinh Đơn bổ sung nháp"]
+    G2 --> H
+    H --> I["Giao dịch @Transactional:\nTrừ tồn kho · Ghi sổ kho · Chốt công nợ"]
+    I --> J["Chuyển đơn sang HOÀN THÀNH\nPhát hành HÓA ĐƠN BÁN HÀNG chính thức"]
+    J --> End(["Kết thúc — Chuyển về Danh sách đơn"])
