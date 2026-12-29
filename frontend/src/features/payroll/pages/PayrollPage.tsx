@@ -1,12 +1,26 @@
 import {
+  Calendar as AntCalendar,
+  Badge as AntBadge,
+  Button as AntButton,
+  Card as AntCard,
+  Col,
+  DatePicker,
+  Empty,
+  Progress,
+  Row,
+  Space,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd'
+import { LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
+import dayjs, { type Dayjs } from 'dayjs'
+import {
   AlertCircle,
   Award,
   Banknote,
-  CalendarDays,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Coins,
   Download,
   FilePlus2,
@@ -88,8 +102,6 @@ const SHORTAGE_RESOLUTION_LABELS: Record<ShortageResolution, string> = {
   INSTALLMENT: 'Trừ dần nhiều tháng',
 }
 
-const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const
-
 type FloatingNotice = {
   id: number
   tone: 'success' | 'error'
@@ -123,21 +135,6 @@ function shiftDate(dateKey: string, deltaDays: number): string {
   const [y, m, d] = dateKey.split('-').map(Number)
   const dt = new Date(y, (m || 1) - 1, (d || 1) + deltaDays)
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
-}
-
-function buildCalendarCells(monthKey: string): Array<string | null> {
-  const [y, m] = monthKey.split('-').map(Number)
-  const firstDay = new Date(y, (m || 1) - 1, 1)
-  const daysInMonth = new Date(y, m || 1, 0).getDate()
-  // Monday = 0 ... Sunday = 6
-  const startOffset = (firstDay.getDay() + 6) % 7
-  const cells: Array<string | null> = []
-  for (let i = 0; i < startOffset; i++) cells.push(null)
-  for (let day = 1; day <= daysInMonth; day++) {
-    cells.push(`${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`)
-  }
-  while (cells.length % 7 !== 0) cells.push(null)
-  return cells
 }
 
 function rankBadge(rank: number | null) {
@@ -352,7 +349,6 @@ export function PayrollPage() {
     }
   }
 
-  const calendarCells = useMemo(() => buildCalendarCells(month), [month])
   const leavesByDate = useMemo(() => {
     const map = new Map<string, LeaveSlot[]>()
     for (const slot of data?.leaveCalendar ?? []) {
@@ -431,28 +427,20 @@ export function PayrollPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {/* Bộ chuyển tháng tiếng Việt cân đối, không lệch icon */}
-            <div className="inline-flex h-9 items-center rounded-xl border border-border bg-card px-1 shadow-xs">
-              <button
-                type="button"
-                aria-label="Tháng trước"
-                onClick={() => setMonth((m) => shiftMonth(m, -1))}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="min-w-[8.2rem] px-2 text-center text-xs font-bold tabular-nums text-foreground">
-                {formatMonthVi(month)}
-              </span>
-              <button
-                type="button"
-                aria-label="Tháng sau"
-                onClick={() => setMonth((m) => shiftMonth(m, 1))}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+            <Space.Compact>
+              <AntButton icon={<LeftOutlined />} aria-label="Tháng trước" onClick={() => setMonth((m) => shiftMonth(m, -1))} />
+              <DatePicker
+                picker="month"
+                allowClear={false}
+                format="[Tháng] M / YYYY"
+                value={dayjs(`${month}-01`)}
+                onChange={(val) => {
+                  if (val) setMonth(val.format('YYYY-MM'))
+                }}
+                style={{ width: 144 }}
+              />
+              <AntButton icon={<RightOutlined />} aria-label="Tháng sau" onClick={() => setMonth((m) => shiftMonth(m, 1))} />
+            </Space.Compact>
 
             {isAdmin && data ? (
               <>
@@ -877,9 +865,9 @@ export function PayrollPage() {
                 <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 pb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <CardTitle className="text-base">Chấm công ngày</CardTitle>
-                    <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/30 p-1">
-                      <button
-                        type="button"
+                    <Space.Compact size="middle">
+                      <AntButton
+                        icon={<LeftOutlined />}
                         aria-label="Ngày trước"
                         onClick={() => {
                           const prev = shiftDate(effectiveDay, -1)
@@ -887,24 +875,23 @@ export function PayrollPage() {
                           const m = prev.slice(0, 7)
                           if (m !== month) setMonth(m)
                         }}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-card"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <Input
-                        type="date"
+                      />
+                      <DatePicker
                         aria-label="Chọn ngày chấm công"
-                        value={effectiveDay}
-                        onChange={(e) => {
-                          if (!e.target.value) return
-                          setSelectedDay(e.target.value)
-                          const m = e.target.value.slice(0, 7)
+                        value={dayjs(effectiveDay)}
+                        allowClear={false}
+                        format="DD/MM/YYYY"
+                        onChange={(value: Dayjs | null) => {
+                          if (!value) return
+                          const next = value.format('YYYY-MM-DD')
+                          setSelectedDay(next)
+                          const m = next.slice(0, 7)
                           if (m !== month) setMonth(m)
                         }}
-                        className="h-7 w-[9.5rem] border-0 bg-transparent px-1.5 text-xs font-semibold shadow-none focus-visible:ring-0"
+                        style={{ width: 142 }}
                       />
-                      <button
-                        type="button"
+                      <AntButton
+                        icon={<RightOutlined />}
                         aria-label="Ngày sau"
                         onClick={() => {
                           const next = shiftDate(effectiveDay, 1)
@@ -912,15 +899,19 @@ export function PayrollPage() {
                           const m = next.slice(0, 7)
                           if (m !== month) setMonth(m)
                         }}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-card"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
+                      />
+                    </Space.Compact>
                     {effectiveDay !== today ? (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => { setSelectedDay(today); setMonth(currentMonthKey()) }}>
+                      <AntButton
+                        type="text"
+                        size="small"
+                        onClick={() => {
+                          setSelectedDay(today)
+                          setMonth(currentMonthKey())
+                        }}
+                      >
                         Hôm nay
-                      </Button>
+                      </AntButton>
                     ) : null}
                   </div>
 
@@ -1216,146 +1207,173 @@ export function PayrollPage() {
               </Card>
             </TabsContent>
 
-            {/* ================= TAB 3: LỊCH NGHỈ PHÉP KIỂU IPHONE CALENDAR ================= */}
-            <TabsContent value="leaves" className="space-y-4">
-              <Card className="overflow-hidden">
-                <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 pb-3">
-                  <div>
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <CalendarDays className="h-4 w-4 text-primary" aria-hidden="true" />
-                      Lịch nghỉ phép — {formatMonthVi(data.month)}
-                    </CardTitle>
-                    <p className="text-xs text-muted-foreground">
-                      Nhấn trực tiếp vào bất kỳ ngày nào trên lịch để đăng ký hoặc chỉnh sửa nghỉ phép cho nhân viên.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-medium">
-                      <span className="h-2.5 w-2.5 rounded-full bg-primary" /> Nghỉ có lương
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 font-medium">
-                      <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/60" /> Nghỉ không lương
-                    </span>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="p-2.5 pt-0 sm:p-4 sm:pt-0">
-                  {/* Tiêu đề 7 ngày trong tuần */}
-                  <div className="grid grid-cols-7 gap-1 pb-2 text-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground sm:gap-1.5 sm:text-xs">
-                    {WEEKDAYS.map((day) => (
-                      <div key={day} className="py-1">{day}</div>
-                    ))}
-                  </div>
-
-                  {/* Lưới lịch nguyên tháng kiểu iPhone Calendar: gọn cân đối trên điện thoại, đầy đủ tên trên desktop */}
-                  <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
-                    {calendarCells.map((dateStr, i) => {
-                      if (!dateStr) {
-                        return <div key={`empty-${i}`} className="min-h-[3.5rem] rounded-lg bg-muted/20 sm:min-h-[5.5rem] sm:rounded-xl" />
-                      }
-                      const dayNum = Number(dateStr.slice(8, 10))
-                      const isToday = dateStr === today
-                      const dayLeaves = leavesByDate.get(dateStr) ?? []
-
-                      return (
-                        <button
-                          key={dateStr}
-                          type="button"
-                          onClick={() => {
-                            setCalendarModalDate(dateStr)
-                            setLeaveType('PAID_LEAVE')
-                            setLeaveNote('')
+            {/* ================= TAB 3: LỊCH NGHỈ PHÉP HIỆN ĐẠI CHUẨN ANT DESIGN PRO ================= */}
+            <TabsContent value="leaves">
+              <Row gutter={[16, 16]} align="stretch">
+                <Col xs={24} xl={17}>
+                  <AntCard styles={{ body: { padding: '14px 16px' } }}>
+                    <AntCalendar
+                      value={dayjs(`${month}-01`)}
+                      onSelect={(date: Dayjs, info) => {
+                        if (info.source === 'date') {
+                          const picked = date.format('YYYY-MM-DD')
+                          const pickedMonth = picked.slice(0, 7)
+                          if (pickedMonth !== month) setMonth(pickedMonth)
+                          setCalendarModalDate(picked)
+                          setLeaveType('PAID_LEAVE')
+                          setLeaveNote('')
+                        }
+                      }}
+                      headerRender={() => (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 10,
+                            paddingBottom: 14,
+                            marginBottom: 8,
+                            borderBottom: '1px solid hsl(var(--border))',
                           }}
-                          className={cn(
-                            'group flex min-h-[3.5rem] flex-col items-center justify-start gap-1 rounded-lg border p-1 text-center transition-all duration-fast hover:border-primary/50 hover:bg-primary/[0.04] hover:shadow-xs sm:min-h-[5.75rem] sm:items-stretch sm:rounded-xl sm:p-2 sm:text-left',
-                            isToday
-                              ? 'border-primary/60 bg-primary/[0.06] ring-1 ring-primary/25'
-                              : 'border-border/70 bg-card/85',
-                          )}
                         >
-                          <div className="flex w-full items-center justify-center sm:justify-between">
-                            <span
-                              className={cn(
-                                'flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold tabular-nums',
-                                isToday ? 'bg-primary text-primary-foreground' : 'text-foreground',
-                              )}
+                          <Space size={8} wrap>
+                            <Space.Compact size="small">
+                              <AntButton icon={<LeftOutlined />} aria-label="Tháng trước" onClick={() => setMonth((m) => shiftMonth(m, -1))} />
+                              <AntButton onClick={() => setMonth(currentMonthKey())}>Hôm nay</AntButton>
+                              <AntButton icon={<RightOutlined />} aria-label="Tháng sau" onClick={() => setMonth((m) => shiftMonth(m, 1))} />
+                            </Space.Compact>
+                            <Typography.Title level={5} style={{ margin: 0 }}>
+                              Lịch nghỉ phép — {formatMonthVi(data.month)}
+                            </Typography.Title>
+                          </Space>
+
+                          <Space size={12} wrap>
+                            <AntBadge status="processing" text="Nghỉ có lương" />
+                            <AntBadge status="default" text="Nghỉ không lương" />
+                            <AntButton
+                              type="primary"
+                              size="small"
+                              icon={<PlusOutlined />}
+                              onClick={() => {
+                                setCalendarModalDate(effectiveDay)
+                                setLeaveType('PAID_LEAVE')
+                                setLeaveNote('')
+                              }}
                             >
-                              {dayNum}
-                            </span>
-                            <Plus className="hidden h-3.5 w-3.5 text-muted-foreground/0 transition-colors group-hover:text-primary sm:block" aria-hidden="true" />
-                          </div>
-
-                          {/* Chấm màu chỉ báo kiểu iOS Calendar trên mobile */}
-                          {dayLeaves.length > 0 ? (
-                            <div className="flex flex-wrap items-center justify-center gap-1 sm:hidden">
-                              {dayLeaves.map((slot) => (
-                                <span
-                                  key={slot.id}
-                                  className={cn(
-                                    'h-1.5 w-1.5 rounded-full',
-                                    slot.status === 'PAID_LEAVE' ? 'bg-primary' : 'bg-muted-foreground/70',
-                                  )}
-                                />
-                              ))}
-                            </div>
-                          ) : null}
-
-                          {/* Nhãn tên đầy đủ trên tablet/desktop */}
-                          <div className="hidden space-y-1 sm:block">
+                              Đăng ký nghỉ
+                            </AntButton>
+                          </Space>
+                        </div>
+                      )}
+                      cellRender={(current, info) => {
+                        if (info.type !== 'date') return info.originNode
+                        const dateStr = current.format('YYYY-MM-DD')
+                        const dayLeaves = leavesByDate.get(dateStr) ?? []
+                        if (dayLeaves.length === 0) return null
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 2 }}>
                             {dayLeaves.map((slot) => (
-                              <div
+                              <Tooltip
                                 key={slot.id}
-                                title={`${slot.fullName} — ${slot.status === 'PAID_LEAVE' ? 'Nghỉ có lương' : 'Nghỉ không lương'}${slot.note ? `: ${slot.note}` : ''}`}
-                                className={cn(
-                                  'truncate rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight',
-                                  slot.status === 'PAID_LEAVE'
-                                    ? 'bg-primary/15 text-primary'
-                                    : 'bg-secondary text-muted-foreground',
-                                )}
+                                title={`${slot.fullName} · ${slot.status === 'PAID_LEAVE' ? 'Nghỉ có lương' : 'Nghỉ không lương'}${slot.note ? ` (${slot.note})` : ''}`}
                               >
-                                {slot.fullName}
-                              </div>
+                                <Tag
+                                  color={slot.status === 'PAID_LEAVE' ? 'blue' : 'default'}
+                                  style={{
+                                    marginInlineEnd: 0,
+                                    padding: '0 6px',
+                                    fontSize: 11,
+                                    lineHeight: '18px',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    maxWidth: '100%',
+                                  }}
+                                >
+                                  {slot.fullName}
+                                </Tag>
+                              </Tooltip>
                             ))}
                           </div>
-                        </button>
-                      )
-                    })}
-                  </div>
+                        )
+                      }}
+                    />
+                  </AntCard>
+                </Col>
 
-                  {/* Danh sách ngày nghỉ trong tháng hiển thị gọn ngay dưới lịch trên di động */}
-                  <div className="mt-3 space-y-2 border-t border-border/70 pt-3 sm:hidden">
-                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      Lịch nghỉ tháng này ({data.leaveCalendar.length})
-                    </p>
-                    {data.leaveCalendar.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">Chưa có nhân viên đăng ký nghỉ phép. Chạm vào ngày trên lịch để đăng ký.</p>
-                    ) : (
-                      data.leaveCalendar.map((slot) => (
-                        <button
-                          key={slot.id}
-                          type="button"
-                          onClick={() => {
-                            setCalendarModalDate(slot.workDate)
-                            setLeaveType(slot.status === 'UNPAID_LEAVE' ? 'UNPAID_LEAVE' : 'PAID_LEAVE')
-                            setLeaveNote(slot.note ?? '')
-                          }}
-                          className="flex w-full items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-left"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-bold text-foreground">{slot.fullName}</p>
-                            <p className="text-[11px] text-muted-foreground">
-                              {formatDate(slot.workDate)}{slot.note ? ` · ${slot.note}` : ''}
-                            </p>
-                          </div>
-                          <Badge variant={slot.status === 'PAID_LEAVE' ? 'info' : 'secondary'}>
-                            {slot.status === 'PAID_LEAVE' ? 'Có lương' : 'Không lương'}
-                          </Badge>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+                <Col xs={24} xl={7}>
+                  <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                    <AntCard
+                      size="small"
+                      title={`Quỹ phép có lương (${data.settings.maxPaidLeaveDays} ngày/tháng)`}
+                    >
+                      <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+                        {data.rows.map((row) => {
+                          const maxDays = Math.max(1, data.settings.maxPaidLeaveDays)
+                          const pct = Math.min(100, Math.round((row.paidLeaveDays / maxDays) * 100))
+                          return (
+                            <div key={row.deliveryPersonId}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 2 }}>
+                                <Typography.Text strong ellipsis style={{ maxWidth: 165 }}>{row.fullName}</Typography.Text>
+                                <Typography.Text type={row.paidLeaveDays >= maxDays ? 'warning' : 'secondary'}>
+                                  {row.paidLeaveDays}/{maxDays} ngày
+                                </Typography.Text>
+                              </div>
+                              <Progress
+                                percent={pct}
+                                showInfo={false}
+                                size="small"
+                                status={row.paidLeaveDays >= maxDays ? 'exception' : 'active'}
+                              />
+                            </div>
+                          )
+                        })}
+                      </Space>
+                    </AntCard>
+
+                    <AntCard
+                      size="small"
+                      title={`Đã đăng ký tháng này (${data.leaveCalendar.length})`}
+                    >
+                      {data.leaveCalendar.length === 0 ? (
+                        <Empty
+                          image={Empty.PRESENTED_IMAGE_SIMPLE}
+                          description="Nhấn vào bất kỳ ngày nào trên lịch để đăng ký nghỉ"
+                          style={{ marginBlock: 12 }}
+                        />
+                      ) : (
+                        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+                          {data.leaveCalendar.map((slot) => (
+                            <button
+                              key={slot.id}
+                              type="button"
+                              onClick={() => {
+                                setCalendarModalDate(slot.workDate)
+                                setLeaveType(slot.status === 'UNPAID_LEAVE' ? 'UNPAID_LEAVE' : 'PAID_LEAVE')
+                                setLeaveNote(slot.note ?? '')
+                              }}
+                              className="flex w-full items-center justify-between gap-2 rounded-lg border border-border px-2.5 py-2 text-left transition-colors hover:bg-muted/50"
+                            >
+                              <div style={{ minWidth: 0 }}>
+                                <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 13 }}>
+                                  {slot.fullName}
+                                </Typography.Text>
+                                <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
+                                  {formatDate(slot.workDate)}{slot.note ? ` · ${slot.note}` : ''}
+                                </Typography.Text>
+                              </div>
+                              <Tag color={slot.status === 'PAID_LEAVE' ? 'blue' : 'default'} style={{ marginInlineEnd: 0 }}>
+                                {slot.status === 'PAID_LEAVE' ? 'Có lương' : 'Không lương'}
+                              </Tag>
+                            </button>
+                          ))}
+                        </Space>
+                      )}
+                    </AntCard>
+                  </Space>
+                </Col>
+              </Row>
             </TabsContent>
 
             {/* ================= TAB 4: ỨNG LƯƠNG ================= */}
@@ -1737,7 +1755,17 @@ export function PayrollPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="adv-date">Ngày ứng</Label>
-                <Input id="adv-date" type="date" value={advDate} onChange={(e) => setAdvDate(e.target.value)} />
+                <DatePicker
+                  id="adv-date"
+                  value={dayjs(advDate)}
+                  allowClear={false}
+                  format="DD/MM/YYYY"
+                  getPopupContainer={(trigger) => trigger.parentElement ?? document.body}
+                  onChange={(value: Dayjs | null) => {
+                    if (value) setAdvDate(value.format('YYYY-MM-DD'))
+                  }}
+                  style={{ width: '100%' }}
+                />
               </div>
             </div>
             <div className="space-y-1.5">
@@ -1797,7 +1825,17 @@ export function PayrollPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="sh-date">Ngày phát sinh</Label>
-                <Input id="sh-date" type="date" value={shDate} onChange={(e) => setShDate(e.target.value)} />
+                <DatePicker
+                  id="sh-date"
+                  value={dayjs(shDate)}
+                  allowClear={false}
+                  format="DD/MM/YYYY"
+                  getPopupContainer={(trigger) => trigger.parentElement ?? document.body}
+                  onChange={(value: Dayjs | null) => {
+                    if (value) setShDate(value.format('YYYY-MM-DD'))
+                  }}
+                  style={{ width: '100%' }}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Phân loại</Label>
