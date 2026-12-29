@@ -361,40 +361,78 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
               styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column', padding: 0 } }}
             >
               <div style={{ flex: 1 }}>
-                <Table<RecentOrderItem>
-                  rowKey="orderId"
-                  size="middle"
-                  loading={!data}
-                  columns={recentColumns}
-                  dataSource={data?.recentOrders.slice(0, 7) ?? []}
-                  pagination={false}
-                  scroll={{ x: 460 }}
-                  onRow={(row) => ({
-                    onClick: () => navigate(orderDetailPath(row.orderId)),
-                    style: { cursor: 'pointer' },
-                  })}
-                  locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào hôm nay" /> }}
-                />
+                <div className="divide-y divide-border/75 sm:hidden">
+                  {!data ? (
+                    <div className="p-4"><Skeleton active paragraph={{ rows: 4 }} /></div>
+                  ) : data.recentOrders.length === 0 ? (
+                    <div className="py-6">
+                      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào hôm nay" />
+                    </div>
+                  ) : (
+                    data.recentOrders.slice(0, 7).map((row) => {
+                      const meta = ORDER_STATUS_TAG[row.status] ?? { label: row.status, color: 'default' }
+                      return (
+                        <div
+                          key={row.orderId}
+                          onClick={() => navigate(orderDetailPath(row.orderId))}
+                          className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 active:bg-muted/40"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13, color: token.colorPrimary }}>
+                                {row.code}
+                              </span>
+                              <Tag color={meta.color} style={{ marginInlineEnd: 0, fontSize: 11 }}>{meta.label}</Tag>
+                            </div>
+                            <Typography.Text ellipsis style={{ display: 'block', fontSize: 13 }}>
+                              {row.customerName}
+                            </Typography.Text>
+                          </div>
+                          <div className="shrink-0 text-right tabular-nums">
+                            <Typography.Text strong style={{ display: 'block', fontSize: 13 }}>
+                              {formatVnd(row.totalAmount)}
+                            </Typography.Text>
+                            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                              {formatDate(row.createdAt)}
+                            </Typography.Text>
+                          </div>
+                        </div>
+                      )
+                    })
+                  )}
+                </div>
+
+                <div className="hidden sm:block">
+                  <Table<RecentOrderItem>
+                    rowKey="orderId"
+                    size="middle"
+                    loading={!data}
+                    columns={recentColumns}
+                    dataSource={data?.recentOrders.slice(0, 7) ?? []}
+                    pagination={false}
+                    scroll={{ x: 460 }}
+                    onRow={(row) => ({
+                      onClick: () => navigate(orderDetailPath(row.orderId)),
+                      style: { cursor: 'pointer' },
+                    })}
+                    locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào hôm nay" /> }}
+                  />
+                </div>
               </div>
-              {data && data.recentOrders.length > 0 ? (
+              {data && data.recentOrders.length > 0 && orderLink ? (
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
+                    justifyContent: 'flex-end',
                     padding: '10px 16px',
                     borderTop: `1px solid ${token.colorBorderSecondary}`,
                     fontSize: 12,
                   }}
                 >
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    Nhấn trực tiếp vào đơn hàng để xem chi tiết hoặc xác nhận nhanh
-                  </Typography.Text>
-                  {orderLink ? (
-                    <Link to={orderLink.to} style={{ fontWeight: 600 }}>
-                      Mở danh sách đơn →
-                    </Link>
-                  ) : null}
+                  <Link to={orderLink.to} style={{ fontWeight: 600 }}>
+                    Mở danh sách đơn →
+                  </Link>
                 </div>
               ) : null}
             </Card>

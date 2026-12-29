@@ -8,7 +8,7 @@ import {
   PrinterOutlined,
   ShopOutlined,
 } from '@ant-design/icons'
-import { Button, Dropdown, Space, Table, Tag, Typography, type MenuProps } from 'antd'
+import { Button, Dropdown, Pagination, Space, Spin, Table, Tag, Typography, type MenuProps } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { Link, useNavigate } from 'react-router-dom'
 import { orderDetailPath } from '../../../shared/config/paths'
@@ -208,41 +208,144 @@ export function OrdersTable({
   ]
 
   return (
-    <Table<OrderSummary>
-      rowKey="id"
-      loading={refreshing}
-      columns={columns}
-      dataSource={[...orders]}
-      scroll={{ x: 760 }}
-      pagination={{
-        current: query.page,
-        pageSize: query.pageSize,
-        total,
-        showSizeChanger: true,
-        pageSizeOptions: pageSizeOptions.map(String),
-        showTotal: (t, range) => `${range[0]}–${range[1]} / ${t} đơn hàng`,
-        onChange: onPageChange,
-      }}
-      onChange={(_pagination, _filters, sorter) => {
-        if (!Array.isArray(sorter) && sorter.columnKey) {
-          const field = String(sorter.columnKey) as OrderSortField
-          if (field === 'code' || field === 'customer' || field === 'totalAmount') {
-            onSort(field)
-          }
-        }
-      }}
-      onRow={(order) => ({
-        onClick: (event) => {
-          const target = event.target as HTMLElement
-          if (!target.closest('a,button,.ant-dropdown-trigger')) {
-            navigate(orderDetailPath(order.id))
-          }
-        },
-        style: {
-          cursor: 'pointer',
-          opacity: order.status === 'HUY' ? 0.65 : 1,
-        },
-      })}
-    />
+    <>
+      <div className="md:hidden">
+        <Spin spinning={refreshing}>
+          <div className="divide-y divide-border/75">
+            {orders.map((order) => {
+              const meta = STATUS_TAG[order.status] ?? { label: order.status, color: 'default' }
+              return (
+                <div
+                  key={order.id}
+                  onClick={(event) => {
+                    const target = event.target as HTMLElement
+                    if (!target.closest('a,button,.ant-dropdown-trigger')) {
+                      navigate(orderDetailPath(order.id))
+                    }
+                  }}
+                  style={{ opacity: order.status === 'HUY' ? 0.65 : 1 }}
+                  className="cursor-pointer space-y-2 p-3 active:bg-muted/40"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Link
+                        to={orderDetailPath(order.id)}
+                        style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13 }}
+                      >
+                        {order.code}
+                      </Link>
+                      <Tag color={meta.color} style={{ marginInlineEnd: 0 }}>{meta.label}</Tag>
+                    </div>
+                    <span onClick={(e) => e.stopPropagation()}>
+                      <Dropdown menu={{ items: menuItemsFor(order) }} trigger={['click']} placement="bottomRight">
+                        <Button type="text" size="small" icon={<MoreOutlined />} aria-label={`Thao tác đơn ${order.code}`} />
+                      </Dropdown>
+                    </span>
+                  </div>
+
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 14 }}>
+                        {order.customer.name}
+                      </Typography.Text>
+                      <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+                        {order.customer.phone}
+                      </Typography.Text>
+                    </div>
+                    <div className="shrink-0 text-right tabular-nums">
+                      <Typography.Text strong style={{ display: 'block', fontSize: 14 }}>
+                        {formatVnd(order.totalAmount)}
+                      </Typography.Text>
+                      {showPayments && order.debtAmount > 0 ? (
+                        <Typography.Text type="danger" strong style={{ fontSize: 12 }}>
+                          Nợ {formatVnd(order.debtAmount)}
+                        </Typography.Text>
+                      ) : showPayments && order.status === 'HOAN_THANH' ? (
+                        <Typography.Text type="success" style={{ fontSize: 12 }}>Đã thu đủ</Typography.Text>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {order.shipper ? (
+                        <><CarOutlined /> {order.shipper.fullName}</>
+                      ) : order.fulfillment === 'GIAO_TAN_NOI' ? (
+                        <Typography.Text type="danger">Chưa gán người giao</Typography.Text>
+                      ) : (
+                        <><ShopOutlined /> Tại cửa hàng</>
+                      )}
+                    </Typography.Text>
+                    <Space size={6} onClick={(e) => e.stopPropagation()}>
+                      {order.status === 'NHAP' ? (
+                        <Button size="small" type="primary" icon={<CheckCircleOutlined />} onClick={() => onAction('confirm', order)}>
+                          Xác nhận
+                        </Button>
+                      ) : null}
+                      {order.status !== 'HUY' ? (
+                        <Button size="small" icon={<PrinterOutlined />} onClick={() => onAction('print', order)}>
+                          In
+                        </Button>
+                      ) : null}
+                    </Space>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          {total > query.pageSize ? (
+            <div className="flex justify-center border-t border-border/75 py-3">
+              <Pagination
+                size="small"
+                current={query.page}
+                pageSize={query.pageSize}
+                total={total}
+                showSizeChanger={false}
+                onChange={onPageChange}
+              />
+            </div>
+          ) : null}
+        </Spin>
+      </div>
+
+      <div className="hidden md:block">
+        <Table<OrderSummary>
+          rowKey="id"
+          loading={refreshing}
+          columns={columns}
+          dataSource={[...orders]}
+          scroll={{ x: 760 }}
+          pagination={{
+            current: query.page,
+            pageSize: query.pageSize,
+            total,
+            showSizeChanger: true,
+            pageSizeOptions: pageSizeOptions.map(String),
+            showTotal: (t, range) => `${range[0]}–${range[1]} / ${t} đơn hàng`,
+            onChange: onPageChange,
+          }}
+          onChange={(_pagination, _filters, sorter) => {
+            if (!Array.isArray(sorter) && sorter.columnKey) {
+              const field = String(sorter.columnKey) as OrderSortField
+              if (field === 'code' || field === 'customer' || field === 'totalAmount') {
+                onSort(field)
+              }
+            }
+          }}
+          onRow={(order) => ({
+            onClick: (event) => {
+              const target = event.target as HTMLElement
+              if (!target.closest('a,button,.ant-dropdown-trigger')) {
+                navigate(orderDetailPath(order.id))
+              }
+            },
+            style: {
+              cursor: 'pointer',
+              opacity: order.status === 'HUY' ? 0.65 : 1,
+            },
+          })}
+        />
+      </div>
+    </>
   )
 }

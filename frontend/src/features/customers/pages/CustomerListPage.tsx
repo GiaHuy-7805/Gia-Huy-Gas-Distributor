@@ -8,7 +8,7 @@ import {
   SearchOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { Button, Card, Checkbox, Col, Dropdown, Empty, Input, Result, Row, Select, Space, Table, Tag, Typography, type MenuProps } from 'antd'
+import { Button, Card, Checkbox, Col, Dropdown, Empty, Input, Pagination, Result, Row, Select, Space, Spin, Table, Tag, Typography, type MenuProps } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -322,40 +322,131 @@ export function CustomerListPage() {
             extra={<Button icon={<ReloadOutlined />} onClick={reload}>Thử lại</Button>}
           />
         ) : (
-          <Table<CustomerSummary>
-            rowKey="id"
-            loading={loadStatus === 'loading'}
-            columns={columns}
-            dataSource={data?.items ? [...data.items] : []}
-            scroll={{ x: 760 }}
-            pagination={{
-              current: data?.page ?? page,
-              pageSize: data?.pageSize ?? pageSize,
-              total: data?.total ?? 0,
-              showSizeChanger: true,
-              pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
-              showTotal: (t, range) => `${range[0]}–${range[1]} / ${t} khách hàng`,
-              onChange: (nextPage, nextSize) =>
-                updateParams({
-                  page: nextPage === 1 ? null : String(nextPage),
-                  pageSize: nextSize === PAGE_SIZE ? null : String(nextSize),
-                }),
-            }}
-            onRow={(customer) => ({
-              onClick: () => openCustomer(customer.id, defaultTab),
-              style: { cursor: 'pointer' },
-            })}
-            locale={{
-              emptyText: (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={hasFilter ? 'Không có khách hàng nào khớp bộ lọc' : 'Chưa có khách hàng nào'}
-                >
-                  {hasFilter ? <Button onClick={clearFilters}>Xóa bộ lọc</Button> : null}
-                </Empty>
-              ),
-            }}
-          />
+          <>
+            <div className="md:hidden">
+              <Spin spinning={loadStatus === 'loading'}>
+                {!data?.items || data.items.length === 0 ? (
+                  <div className="py-8">
+                    <Empty
+                      image={Empty.PRESENTED_IMAGE_SIMPLE}
+                      description={hasFilter ? 'Không có khách hàng nào khớp bộ lọc' : 'Chưa có khách hàng nào'}
+                    >
+                      {hasFilter ? <Button onClick={clearFilters}>Xóa bộ lọc</Button> : null}
+                    </Empty>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border/75">
+                    {data.items.map((customer) => {
+                      const groupMeta = GROUP_TAG[customer.group] ?? { label: customer.group, color: 'default' }
+                      const due = dueDates.data?.get(customer.id)
+                      return (
+                        <div
+                          key={customer.id}
+                          onClick={() => openCustomer(customer.id, defaultTab)}
+                          className="cursor-pointer space-y-2 p-3 active:bg-muted/40"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Typography.Text strong style={{ fontSize: 14 }}>
+                                  {customer.name}
+                                </Typography.Text>
+                                <Tag color={groupMeta.color} style={{ marginInlineEnd: 0 }}>{groupMeta.label}</Tag>
+                                {customer.status === 'NGUNG' ? <Tag color="default" style={{ marginInlineEnd: 0 }}>Ngừng GD</Tag> : null}
+                              </div>
+                              <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+                                {formatPhone(customer.phone)}
+                              </Typography.Text>
+                            </div>
+                            <span onClick={(e) => e.stopPropagation()}>
+                              <Dropdown menu={{ items: menuItemsFor(customer) }} trigger={['click']} placement="bottomRight">
+                                <Button type="text" size="small" icon={<MoreOutlined />} aria-label={`Thao tác ${customer.name}`} />
+                              </Dropdown>
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/45 px-2.5 py-1.5 text-xs tabular-nums">
+                            <div>
+                              <span className="block text-[11px] text-muted-foreground">Nợ hiện tại</span>
+                              <Typography.Text strong={customer.totalDebt > 0} type={customer.totalDebt > 0 ? 'danger' : 'secondary'}>
+                                {formatVnd(customer.totalDebt)}
+                              </Typography.Text>
+                            </div>
+                            <div>
+                              <span className="block text-[11px] text-muted-foreground">Vỏ mượn</span>
+                              {customer.shellBorrowedCount > 0 ? (
+                                <Typography.Text strong type="warning">{formatQuantity(customer.shellBorrowedCount)} vỏ</Typography.Text>
+                              ) : (
+                                <Typography.Text type="secondary">{customer.group === 'VANG_LAI' ? '—' : '0'}</Typography.Text>
+                              )}
+                            </div>
+                            <div className="text-right">
+                              <span className="block text-[11px] text-muted-foreground">Hạn gần nhất</span>
+                              {due ? <DueDate value={due} /> : <Typography.Text type="secondary">—</Typography.Text>}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+                {(data?.total ?? 0) > (data?.pageSize ?? pageSize) ? (
+                  <div className="flex justify-center border-t border-border/75 py-3">
+                    <Pagination
+                      size="small"
+                      current={data?.page ?? page}
+                      pageSize={data?.pageSize ?? pageSize}
+                      total={data?.total ?? 0}
+                      showSizeChanger={false}
+                      onChange={(nextPage, nextSize) =>
+                        updateParams({
+                          page: nextPage === 1 ? null : String(nextPage),
+                          pageSize: nextSize === PAGE_SIZE ? null : String(nextSize),
+                        })
+                      }
+                    />
+                  </div>
+                ) : null}
+              </Spin>
+            </div>
+
+            <div className="hidden md:block">
+              <Table<CustomerSummary>
+                rowKey="id"
+                loading={loadStatus === 'loading'}
+                columns={columns}
+                dataSource={data?.items ? [...data.items] : []}
+                scroll={{ x: 760 }}
+                pagination={{
+                  current: data?.page ?? page,
+                  pageSize: data?.pageSize ?? pageSize,
+                  total: data?.total ?? 0,
+                  showSizeChanger: true,
+                  pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
+                  showTotal: (t, range) => `${range[0]}–${range[1]} / ${t} khách hàng`,
+                  onChange: (nextPage, nextSize) =>
+                    updateParams({
+                      page: nextPage === 1 ? null : String(nextPage),
+                      pageSize: nextSize === PAGE_SIZE ? null : String(nextSize),
+                    }),
+                }}
+                onRow={(customer) => ({
+                  onClick: () => openCustomer(customer.id, defaultTab),
+                  style: { cursor: 'pointer' },
+                })}
+                locale={{
+                  emptyText: (
+                    <Empty
+                      image={Empty.PRESENTED_IMAGE_SIMPLE}
+                      description={hasFilter ? 'Không có khách hàng nào khớp bộ lọc' : 'Chưa có khách hàng nào'}
+                    >
+                      {hasFilter ? <Button onClick={clearFilters}>Xóa bộ lọc</Button> : null}
+                    </Empty>
+                  ),
+                }}
+              />
+            </div>
+          </>
         )}
       </Card>
 

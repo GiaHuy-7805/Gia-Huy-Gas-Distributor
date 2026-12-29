@@ -158,14 +158,95 @@ export function InventoryTable({ items, canWrite, onAdjust }: InventoryTableProp
           }
           styles={{ body: { padding: 0 } }}
         >
-          <Table<InventoryItem>
-            rowKey="productId"
-            size="middle"
-            columns={columns}
-            dataSource={[...group.items]}
-            pagination={false}
-            scroll={{ x: canWrite ? 1160 : 960 }}
-          />
+          <div className="divide-y divide-border/75 md:hidden">
+            {group.items.map((item) => {
+              const st = stockStatus(item)
+              return (
+                <div key={item.productId} className="space-y-2.5 p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Typography.Text strong style={{ display: 'block', lineHeight: 1.35 }}>
+                        {item.name}
+                      </Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {item.brand}
+                      </Typography.Text>
+                    </div>
+                    <div className="shrink-0">
+                      {st === 'OUT' ? (
+                        <Tag color="error" style={{ marginInlineEnd: 0 }}>Hết hàng</Tag>
+                      ) : st === 'LOW' ? (
+                        <Tag color="warning" style={{ marginInlineEnd: 0 }}>Dưới tối thiểu</Tag>
+                      ) : (
+                        <Tag color="success" style={{ marginInlineEnd: 0 }}>Đủ tồn</Tag>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/45 px-2.5 py-2 text-xs tabular-nums">
+                    <div>
+                      <span className="block text-[11px] text-muted-foreground">{item.hasShell ? 'Bình đầy' : 'Tồn kho'}</span>
+                      <Typography.Text strong type={st === 'OUT' ? 'danger' : st === 'LOW' ? 'warning' : undefined}>
+                        {formatQuantity(item.fullQuantity)} {item.hasShell ? 'bình' : item.unit}
+                      </Typography.Text>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-muted-foreground">Vỏ rỗng</span>
+                      <Typography.Text strong={item.emptyShells !== null} type={item.emptyShells === null ? 'secondary' : undefined}>
+                        {item.emptyShells === null ? '—' : `${formatQuantity(item.emptyShells)} vỏ`}
+                      </Typography.Text>
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[11px] text-muted-foreground">Tối thiểu</span>
+                      <Typography.Text type="secondary">{formatQuantity(item.minStock)}</Typography.Text>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {canWrite ? (
+                      <Button
+                        size="small"
+                        type={st === 'OK' ? 'default' : 'primary'}
+                        icon={<PlusSquareOutlined />}
+                        style={{ flex: 1 }}
+                        onClick={() => navigate(`${ROUTE_PATHS.inventoryReceive}?product=${encodeURIComponent(item.productId)}`)}
+                      >
+                        Nhập kho
+                      </Button>
+                    ) : null}
+                    {canWrite ? (
+                      <Button
+                        size="small"
+                        icon={<ControlOutlined />}
+                        style={{ flex: 1 }}
+                        onClick={() => onAdjust(item)}
+                      >
+                        Điều chỉnh
+                      </Button>
+                    ) : null}
+                    <Button
+                      size="small"
+                      icon={<HistoryOutlined />}
+                      onClick={() => navigate(`${ROUTE_PATHS.inventoryHistory}?product=${encodeURIComponent(item.productId)}`)}
+                    >
+                      Lịch sử
+                    </Button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="hidden md:block">
+            <Table<InventoryItem>
+              rowKey="productId"
+              size="middle"
+              columns={columns}
+              dataSource={[...group.items]}
+              pagination={false}
+              scroll={{ x: canWrite ? 1160 : 960 }}
+            />
+          </div>
         </Card>
       ))}
     </Space>
