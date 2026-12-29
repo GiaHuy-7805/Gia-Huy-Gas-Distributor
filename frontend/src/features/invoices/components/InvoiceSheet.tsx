@@ -1,10 +1,12 @@
 import { createPortal } from 'react-dom'
 import { formatDateTime, formatQuantity, formatVnd } from '../../../shared/utils/format'
 import { SHELL_SIZE_LABELS } from '../../orders/lib/shellPricing'
-import { buildDynamicVietQrUrl, DEFAULT_VIETQR_ACCOUNT } from '../../orders/services/vietQrService'
+import { buildDynamicVietQrUrl, getCachedVietQrSettings, type VietQrSettings } from '../../orders/services/vietQrService'
 import type { OrderLine } from '../../orders/types'
 import type { InvoiceDocument, PaperSize } from '../types'
 import '../invoice-print.css'
+
+type InvoiceVietQrAccount = Pick<VietQrSettings, 'bankCode' | 'accountNumber' | 'accountName' | 'template'>
 
 const shellLabel = (line: OrderLine) => (line.shell ? SHELL_SIZE_LABELS[line.shell.size] : null)
 
@@ -16,7 +18,15 @@ const formatPaymentMethodLabel = (method: string): string => {
 }
 
 /** Tờ hóa đơn bán hàng. Chỉ hiển thị số liệu backend trả về, không tự tính tiền. */
-export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; paper: PaperSize }) {
+export function InvoiceSheet({
+  invoice,
+  paper,
+  vietQrAccount,
+}: {
+  invoice: InvoiceDocument
+  paper: PaperSize
+  vietQrAccount?: InvoiceVietQrAccount
+}) {
   const provisional = invoice.kind === 'TAM_TINH'
   const orderCancelledAt = invoice.kind === 'CHINH_THUC' ? invoice.orderCancelledAt : null
   const cancelled = orderCancelledAt !== null
@@ -117,8 +127,9 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
       </div>
 
       {!cancelled && (provisional ? invoice.totalAmount : invoice.debtAmount) > 0 ? (() => {
+        const activeQr = vietQrAccount ?? getCachedVietQrSettings()
         const qrAmount = provisional ? invoice.totalAmount : invoice.debtAmount
-        const qrUrl = buildDynamicVietQrUrl(qrAmount, invoice.order.code)
+        const qrUrl = buildDynamicVietQrUrl(qrAmount, invoice.order.code, activeQr)
         return (
           <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px dashed #cbd5e1', textAlign: 'center' }}>
             <p style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>
@@ -130,7 +141,7 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
               style={{ width: paper === 'K80' ? 148 : 164, height: paper === 'K80' ? 148 : 164, margin: '0 auto', display: 'block', objectFit: 'contain' }}
             />
             <p style={{ margin: '4px 0 0', fontSize: 10 }}>
-              {DEFAULT_VIETQR_ACCOUNT.bankCode} · <strong>{DEFAULT_VIETQR_ACCOUNT.accountNumber}</strong> · {DEFAULT_VIETQR_ACCOUNT.accountName}
+              {activeQr.bankCode} · <strong>{activeQr.accountNumber}</strong> · {activeQr.accountName}
             </p>
             <p style={{ margin: '2px 0 0', fontSize: 10 }}>
               Nội dung CK: <strong>GH {invoice.order.code}</strong>
@@ -152,13 +163,21 @@ export function InvoiceSheet({ invoice, paper }: { invoice: InvoiceDocument; pap
  * Bản dành riêng cho in: gắn thẳng vào <body> để khi in có thể ẩn cả ứng dụng (`#root`) mà không phụ thuộc layout.
  * `@page` đặt khổ giấy theo cấu hình; K80 chỉ cố định chiều rộng, chiều dài tùy trình điều khiển máy in.
  */
-export function InvoicePrintPortal({ invoice, paper }: { invoice: InvoiceDocument; paper: PaperSize }) {
+export function InvoicePrintPortal({
+  invoice,
+  paper,
+  vietQrAccount,
+}: {
+  invoice: InvoiceDocument
+  paper: PaperSize
+  vietQrAccount?: InvoiceVietQrAccount
+}) {
   const pageSize = paper === 'K80' ? '80mm 297mm' : paper
   const margin = paper === 'K80' ? '3mm' : '10mm'
   return createPortal(
     <div className="invoice-print-portal" aria-hidden="true">
       <style>{`@page { size: ${pageSize}; margin: ${margin}; }`}</style>
-      <InvoiceSheet invoice={invoice} paper={paper} />
+      <InvoiceSheet invoice={invoice} paper={paper} vietQrAccount={vietQrAccount} />
     </div>,
     document.body,
   )

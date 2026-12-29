@@ -7,6 +7,7 @@ import { InvoicePrintPortal, InvoiceSheet } from '../../invoices/components/Invo
 import { invoiceService } from '../../invoices/services/invoiceService'
 import { printSettingsService } from '../../invoices/services/printSettingsService'
 import { DEFAULT_PAPER_SIZE, type InvoiceDocument, type PaperSize } from '../../invoices/types'
+import { getCachedVietQrSettings, vietQrService, type VietQrSettings } from '../services/vietQrService'
 import type { OrderViewer } from '../types'
 
 interface InvoiceDialogProps {
@@ -24,6 +25,7 @@ interface InvoiceDialogProps {
 export function InvoiceDialog({ orderId, viewer, open, autoPrint, mode = 'provisional', onOpenChange }: InvoiceDialogProps) {
   const [invoice, setInvoice] = useState<InvoiceDocument | null>(null)
   const [paper, setPaper] = useState<PaperSize>(DEFAULT_PAPER_SIZE)
+  const [vietQrAccount, setVietQrAccount] = useState<VietQrSettings>(() => getCachedVietQrSettings())
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -34,11 +36,16 @@ export function InvoiceDialog({ orderId, viewer, open, autoPrint, mode = 'provis
     const loader = mode === 'official'
       ? invoiceService.get(orderId, viewer)
       : invoiceService.getProvisionalForOrder(orderId, viewer)
-    Promise.all([loader, printSettingsService.get().catch(() => null)])
-      .then(([loaded, settings]) => {
+    Promise.all([
+      loader,
+      printSettingsService.get().catch(() => null),
+      vietQrService.getSettings().catch(() => null),
+    ])
+      .then(([loaded, settings, qrSettings]) => {
         if (cancelled) return
         setInvoice(loaded)
         if (settings) setPaper(settings.paperSize)
+        if (qrSettings) setVietQrAccount(qrSettings)
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
@@ -75,10 +82,10 @@ export function InvoiceDialog({ orderId, viewer, open, autoPrint, mode = 'provis
         {!invoice && !error ? <p role="status" className="text-sm text-muted-foreground">Đang tải hóa đơn…</p> : null}
         {invoice ? (
           <div className="overflow-x-auto rounded-xl bg-muted/60 p-3" data-testid={isOfficial ? 'official-invoice' : 'provisional-invoice'}>
-            <InvoiceSheet invoice={invoice} paper={paper} />
+            <InvoiceSheet invoice={invoice} paper={paper} vietQrAccount={vietQrAccount} />
           </div>
         ) : null}
-        {invoice ? <InvoicePrintPortal invoice={invoice} paper={paper} /> : null}
+        {invoice ? <InvoicePrintPortal invoice={invoice} paper={paper} vietQrAccount={vietQrAccount} /> : null}
         <DialogFooter className="no-print">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Đóng</Button>
           <Button type="button" disabled={!invoice} onClick={() => window.print()}>
