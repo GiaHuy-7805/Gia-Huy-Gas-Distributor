@@ -286,9 +286,9 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
         </Col>
       </Row>
 
-      {/* 3. VIỆC CẦN XỬ LÝ NGAY: Cảnh báo quan trọng (nhập kho, thu nợ) + Đơn hàng gần đây */}
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={10}>
+      {/* 3. VIỆC CẦN XỬ LÝ NGAY: Cảnh báo quan trọng (nhập kho, thu nợ) + Đơn hàng gần đây — đồng bộ chiều cao 2 thẻ khớp tuyệt đối */}
+      <Row gutter={[16, 16]} align="stretch">
+        <Col xs={24} lg={10} style={{ display: 'flex' }}>
           <Card
             title={
               <Space size={8}>
@@ -297,8 +297,10 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
               </Space>
             }
             extra={alertViewAll ? <Link to={alertViewAll.to}>{alertViewAll.label} →</Link> : null}
+            style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
+            styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column', paddingBlock: 14 } }}
           >
-            <div style={{ overflowX: 'auto', marginBottom: 12 }}>
+            <div style={{ overflowX: 'auto', marginBottom: 10 }}>
               <Segmented<AlertFilter>
                 block
                 size="small"
@@ -316,67 +318,95 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
             {!data ? (
               <Skeleton active paragraph={{ rows: 4 }} />
             ) : visibleAlerts.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có cảnh báo nào cần xử lý" />
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có cảnh báo nào cần xử lý" />
+              </div>
             ) : (
-              <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-                {visibleAlerts.slice(0, 6).map((alert) => (
-                  <Link
-                    key={alert.id}
-                    to={alert.to}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      padding: '10px 12px',
-                      borderRadius: 8,
-                      border: `1px solid ${token.colorBorderSecondary}`,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 13 }}>
-                        {alert.title}
-                      </Typography.Text>
-                      <Typography.Text type="secondary" ellipsis style={{ display: 'block', fontSize: 12 }}>
-                        {alert.detail}
-                      </Typography.Text>
-                    </div>
-                    <Tag
-                      color={alert.severity}
-                      icon={alert.kind === 'leaves' ? <CalendarOutlined /> : <WarningOutlined />}
-                      style={{ marginInlineEnd: 0, flexShrink: 0 }}
+              <div style={{ flex: 1, maxHeight: 332, overflowY: 'auto', paddingRight: 2 }}>
+                <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+                  {visibleAlerts.slice(0, 10).map((alert) => (
+                    <Link
+                      key={alert.id}
+                      to={alert.to}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        padding: '8px 11px',
+                        borderRadius: 8,
+                        border: `1px solid ${token.colorBorderSecondary}`,
+                        textDecoration: 'none',
+                      }}
                     >
-                      {alert.meta}
-                    </Tag>
-                  </Link>
-                ))}
-              </Space>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 13 }}>
+                          {alert.title}
+                        </Typography.Text>
+                        <Typography.Text type="secondary" ellipsis style={{ display: 'block', fontSize: 12 }}>
+                          {alert.detail}
+                        </Typography.Text>
+                      </div>
+                      <Tag
+                        color={alert.severity}
+                        icon={alert.kind === 'leaves' ? <CalendarOutlined /> : <WarningOutlined />}
+                        style={{ marginInlineEnd: 0, flexShrink: 0 }}
+                      >
+                        {alert.meta}
+                      </Tag>
+                    </Link>
+                  ))}
+                </Space>
+              </div>
             )}
           </Card>
         </Col>
 
         {show('ORDER_READ') ? (
-          <Col xs={24} lg={14}>
+          <Col xs={24} lg={14} style={{ display: 'flex' }}>
             <Card
               title="Đơn hàng gần đây"
               extra={orderLink ? <Link to={orderLink.to}>{orderLink.label} →</Link> : null}
-              styles={{ body: { padding: 0 } }}
+              style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
+              styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column', padding: 0 } }}
             >
-              <Table<RecentOrderItem>
-                rowKey="orderId"
-                size="middle"
-                loading={!data}
-                columns={recentColumns}
-                dataSource={data?.recentOrders.slice(0, 6) ?? []}
-                pagination={false}
-                scroll={{ x: 460 }}
-                onRow={(row) => ({
-                  onClick: () => navigate(orderDetailPath(row.orderId)),
-                  style: { cursor: 'pointer' },
-                })}
-                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào hôm nay" /> }}
-              />
+              <div style={{ flex: 1 }}>
+                <Table<RecentOrderItem>
+                  rowKey="orderId"
+                  size="middle"
+                  loading={!data}
+                  columns={recentColumns}
+                  dataSource={data?.recentOrders.slice(0, 7) ?? []}
+                  pagination={false}
+                  scroll={{ x: 460 }}
+                  onRow={(row) => ({
+                    onClick: () => navigate(orderDetailPath(row.orderId)),
+                    style: { cursor: 'pointer' },
+                  })}
+                  locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào hôm nay" /> }}
+                />
+              </div>
+              {data && data.recentOrders.length > 0 ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 16px',
+                    borderTop: `1px solid ${token.colorBorderSecondary}`,
+                    fontSize: 12,
+                  }}
+                >
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    Nhấn trực tiếp vào đơn hàng để xem chi tiết hoặc xác nhận nhanh
+                  </Typography.Text>
+                  {orderLink ? (
+                    <Link to={orderLink.to} style={{ fontWeight: 600 }}>
+                      Mở danh sách đơn →
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
             </Card>
           </Col>
         ) : null}
