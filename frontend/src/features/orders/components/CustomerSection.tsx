@@ -106,24 +106,33 @@ function SelectedCustomer({
   const isMonthly = !isWalkIn && customer.debtMode === 'THEO_KY'
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <UserRound className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-base font-bold">{customer.name}</h4>
-            <StatusBadge status={customer.group} showDescription />
-            {customer.isNew ? <Badge variant="info">Khách mới</Badge> : null}
+    <div className="space-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <UserRound className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="m-0 text-base font-bold leading-snug">{customer.name}</h4>
+              <StatusBadge status={customer.group} showDescription />
+              {customer.isNew ? <Badge variant="info">Khách mới</Badge> : null}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground sm:text-sm">
+              <span className="font-mono text-xs font-semibold text-primary/80">{customer.code}</span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
+                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                {customer.phone}
+              </span>
+            </div>
+            {customer.address ? (
+              <p className="mb-0 mt-0.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                {customer.address}
+              </p>
+            ) : null}
           </div>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-            <span className="font-mono text-xs font-semibold text-primary/80">{customer.code}</span>
-            <span className="inline-flex items-center gap-1 tabular-nums"><Phone className="h-3.5 w-3.5" aria-hidden="true" />{customer.phone}</span>
-            {customer.address ? <span>{customer.address}</span> : null}
-          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           {onRepeatLastOrder && !customer.isNew ? (
             <Button type="button" variant="secondary" size="sm" disabled={repeatingLastOrder} onClick={onRepeatLastOrder}>
               {repeatingLastOrder ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <History className="h-3.5 w-3.5" aria-hidden="true" />}

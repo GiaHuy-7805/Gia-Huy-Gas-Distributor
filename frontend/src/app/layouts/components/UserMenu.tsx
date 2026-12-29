@@ -84,12 +84,16 @@ export function UserMenu() {
         <Avatar size={28} style={{ backgroundColor: '#1677ff', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
           {getInitials(user.fullName, user.username.slice(0, 1))}
         </Avatar>
-        <Typography.Text strong className="hidden lg:inline-block" style={{ fontSize: 13, maxWidth: 140 }} ellipsis>
-          {user.fullName}
-        </Typography.Text>
-        <Tag color={primaryRole === 'ADMIN' ? 'blue' : 'cyan'} className="hidden sm:inline-block" style={{ marginInlineEnd: 0 }}>
-          {primaryRole}
-        </Tag>
+        <span className="hidden lg:inline-flex lg:items-center">
+          <Typography.Text strong style={{ fontSize: 13, maxWidth: 140 }} ellipsis>
+            {user.fullName}
+          </Typography.Text>
+        </span>
+        <span className="hidden sm:inline-flex">
+          <Tag color={primaryRole === 'ADMIN' ? 'blue' : 'cyan'} style={{ marginInlineEnd: 0 }}>
+            {primaryRole}
+          </Tag>
+        </span>
       </Button>
     </Dropdown>
   )
