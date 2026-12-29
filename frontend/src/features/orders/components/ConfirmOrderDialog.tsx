@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { Alert, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../shared/ui'
 import { addDaysIso } from '../../../shared/utils/date'
-import { formatDate, formatVnd, getVietnamDateKey } from '../../../shared/utils/format'
+import { formatVnd, getVietnamDateKey } from '../../../shared/utils/format'
 import { DEFAULT_MIN_STOCK } from '../../inventory/stockItems'
 import { findShortages, planConfirmation, productOfLine, splitByShortage } from '../lib/confirmPlan'
 import { endOfMonthKey, getDebtWarnings, resolveDebtTerms } from '../lib/debtTerms'
@@ -33,7 +33,6 @@ interface Buyback {
 }
 
 const count = (text: string) => Math.max(0, Number.parseInt(text.replace(/\D/g, ''), 10) || 0)
-const PREPAY_SUGGESTIONS = [0, 500_000, 1_000_000, 2_000_000]
 const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm'
 
 export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Props) {
@@ -215,16 +214,6 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
                 <Input id={`${ids}-amount`} className="h-9 w-40 text-right tabular-nums" inputMode="numeric" value={amount ?? String(total)} aria-invalid={tooMuch || undefined} onChange={(event) => setAmount(event.target.value.replace(/\D/g, ''))} />
               </div>
             )}
-            {!paymentLocked && !isVangLai && total > 0 ? (
-              <div role="group" aria-label="Gợi ý tiền khách trả trước" className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted-foreground">Gợi ý thu:</span>
-                {[...PREPAY_SUGGESTIONS.filter((value) => value < total), total].map((value) => (
-                  <Button key={value} type="button" size="sm" variant={paying === value ? 'default' : 'outline'} aria-pressed={paying === value} onClick={() => setAmount(value === total ? null : String(value))}>
-                    {value === total ? `Trả đủ ${formatVnd(value)}` : value === 0 ? '0đ (Ghi nợ)' : formatVnd(value)}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
             {tooMuch ? <p role="alert" className="text-destructive">Không được vượt {formatVnd(total)}.</p> : null}
             {debt > 0 ? (
               <div className="space-y-2.5 rounded-lg border border-border/80 bg-card p-3">
@@ -268,11 +257,6 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
                         </Button>
                       ))}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {debtTerms?.mode === 'MONTHLY_CYCLE'
-                        ? `Khách đang theo kỳ tháng (gợi ý cuối tháng ${formatDate(debtTerms.suggestedDueDate)}), bạn vẫn có thể chọn ngày hẹn riêng để hệ thống nhắc nợ.`
-                        : 'Ngày hẹn sẽ tự động lưu vào Công nợ & Chuông nhắc nợ trước hạn.'}
-                    </p>
                   </div>
                 )}
                 {!isVangLai && data?.customer && !data.customer.allowCredit ? <p className="text-warning">Khách này đang tắt quyền mua nợ.</p> : null}

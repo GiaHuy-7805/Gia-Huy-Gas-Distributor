@@ -119,7 +119,6 @@ export function StaffFormDialog({ staff, onClose, onSaved, onConflict }: StaffFo
               label="Tên đăng nhập"
               required={!isEdit}
               error={errors.username}
-              hint={isEdit ? 'Không đổi được tên đăng nhập sau khi tạo.' : 'Chữ thường không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.'}
             >
               {(props) => (
                 <Input {...props} value={username} maxLength={LIMITS.username} readOnly={isEdit} disabled={isEdit}
@@ -151,7 +150,6 @@ export function StaffFormDialog({ staff, onClose, onSaved, onConflict }: StaffFo
                 label="Mật khẩu ban đầu"
                 required
                 error={errors.initialPassword}
-                hint={`Từ ${LIMITS.passwordMin} đến ${LIMITS.passwordMax} ký tự, có cả chữ và số. Nhân viên sẽ phải đổi mật khẩu ở lần đăng nhập đầu.`}
               >
                 {(props) => (
                   <div className="flex gap-2">

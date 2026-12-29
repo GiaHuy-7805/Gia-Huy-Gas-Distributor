@@ -170,7 +170,7 @@ function StoreForm({ initial, onDirtyChange }: { initial: StoreAndQrBundle; onDi
               <FormField id="store-phone" label="Số điện thoại" required error={errors.phone}>
                 {(control) => <Input {...control} type="tel" inputMode="tel" value={draft.phone} onChange={(event) => editProfile({ phone: event.target.value })} />}
               </FormField>
-              <FormField id="store-tax" label="Mã số thuế" helper="Không bắt buộc. Để trống nếu cửa hàng chưa có." error={errors.taxCode}>
+              <FormField id="store-tax" label="Mã số thuế" error={errors.taxCode}>
                 {(control) => <Input {...control} inputMode="numeric" value={draft.taxCode} maxLength={14} onChange={(event) => editProfile({ taxCode: event.target.value })} />}
               </FormField>
             </div>
@@ -187,7 +187,7 @@ function StoreForm({ initial, onDirtyChange }: { initial: StoreAndQrBundle; onDi
               >
                 {(control) => <Textarea {...control} rows={3} value={draft.invoiceFooter} onChange={(event) => editProfile({ invoiceFooter: event.target.value })} />}
               </FormField>
-              <FormField id="store-paper" label="Khổ in" helper="Áp dụng cho hóa đơn in từ lúc lưu trở đi.">
+              <FormField id="store-paper" label="Khổ in">
                 {(control) => (
                   <Select value={draft.paperSize} onValueChange={(value) => editProfile({ paperSize: value as PaperSize })}>
                     <SelectTrigger {...control}><SelectValue /></SelectTrigger>
@@ -203,9 +203,6 @@ function StoreForm({ initial, onDirtyChange }: { initial: StoreAndQrBundle; onDi
           </SettingsSection>
 
           <SettingsSection title="Tài khoản nhận chuyển khoản VietQR">
-            <p className="mb-4 -mt-1 text-xs text-muted-foreground">
-              Thay đổi tài khoản tại đây sẽ cập nhật đồng bộ mã QR trên toàn bộ hóa đơn in và hộp thoại Thanh toán QR.
-            </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField id="vietqr-bank" label="Ngân hàng (chuẩn NAPAS)" required error={errors.bankCode} className="sm:col-span-2">
                 {(control) => (
@@ -231,7 +228,7 @@ function StoreForm({ initial, onDirtyChange }: { initial: StoreAndQrBundle; onDi
                   />
                 )}
               </FormField>
-              <FormField id="vietqr-owner" label="Tên chủ tài khoản" required helper="Nên viết in hoa không dấu." error={errors.accountName}>
+              <FormField id="vietqr-owner" label="Tên chủ tài khoản" required error={errors.accountName}>
                 {(control) => (
                   <Input
                     {...control}
@@ -254,19 +251,13 @@ function StoreForm({ initial, onDirtyChange }: { initial: StoreAndQrBundle; onDi
                   </Select>
                 )}
               </FormField>
-              <label className="flex items-start gap-2.5 rounded-xl border border-border/75 bg-muted/30 p-3 text-sm sm:col-span-2">
+              <label className="flex items-center gap-2.5 rounded-xl border border-border/75 bg-muted/30 p-3 text-sm sm:col-span-2">
                 <Checkbox
                   id="vietqr-auto-confirm"
                   checked={qrDraft.autoConfirmEnabled}
                   onCheckedChange={(checked) => editQr({ autoConfirmEnabled: Boolean(checked) })}
-                  className="mt-0.5"
                 />
-                <span>
-                  <span className="block font-semibold text-foreground">Tự động xác nhận hoàn thành đơn khi nhận Webhook tiền vào</span>
-                  <span className="block text-xs text-muted-foreground">
-                    Khi khách quét QR chuyển đủ tiền và SePay gửi thông báo về hệ thống, đơn hàng sẽ tự chuyển Hoàn thành và trừ kho ngay.
-                  </span>
-                </span>
+                <span className="font-semibold text-foreground">Tự động xác nhận hoàn thành đơn khi nhận Webhook tiền vào</span>
               </label>
             </div>
           </SettingsSection>

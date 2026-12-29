@@ -10,7 +10,6 @@ import { getHeaderItems, NOTIFICATION_ACCESS } from '../../navigation'
 import { MODULE_ROUTES, canAccessRoute } from '../../routes'
 import { GlobalSearch } from './GlobalSearch'
 import { NotificationPopover } from './NotificationPopover'
-import { QuickGuidePopover } from './QuickGuidePopover'
 import { UserMenu } from './UserMenu'
 
 const { Header } = Layout
@@ -73,7 +72,6 @@ export function AppHeader({ isDesktop, onOpenMenu }: AppHeaderProps) {
       </div>
 
       <Space size={2} style={{ marginInlineStart: 'auto', flexShrink: 0 }}>
-        {isDesktop ? <QuickGuidePopover /> : null}
         <ThemeToggle />
         {showNotifications ? <NotificationPopover /> : null}
         {headerItems.map((item) => (

@@ -7,10 +7,9 @@ import {
   SearchOutlined,
   WarningOutlined,
 } from '@ant-design/icons'
-import { Alert, App as AntdApp, Button, Card, Col, Empty, Input, Result, Row, Segmented, Skeleton, Space, Statistic, Switch, Typography } from 'antd'
+import { App as AntdApp, Button, Card, Col, Empty, Input, Result, Row, Segmented, Skeleton, Space, Statistic, Switch, Typography } from 'antd'
 import { useMemo, useState } from 'react'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
-import { formatQuantity } from '../../../shared/utils/format'
 import { useAuth } from '../../auth/useAuth'
 import { AdjustStockDialog } from '../components/AdjustStockDialog'
 import { InventoryTable } from '../components/InventoryTable'
@@ -18,7 +17,7 @@ import { InventoryTabs } from '../components/InventoryTabs'
 import { canWriteInventory } from '../permissions'
 import { inventoryService } from '../services/inventoryService'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type InventoryItem } from '../types'
-import { EMPTY_INVENTORY_FILTERS, filterInventory, needsRestock, summarizeInventory, type InventoryFilters } from '../utils/inventory'
+import { EMPTY_INVENTORY_FILTERS, filterInventory, summarizeInventory, type InventoryFilters } from '../utils/inventory'
 
 export function InventoryPage() {
   const { notification } = AntdApp.useApp()
@@ -33,7 +32,6 @@ export function InventoryPage() {
   const items = useMemo(() => (state.status === 'success' ? state.data.items : []), [state])
   const visible = useMemo(() => filterInventory(items, filters), [items, filters])
   const summary = useMemo(() => summarizeInventory(items), [items])
-  const restockList = useMemo(() => items.filter(needsRestock), [items])
   const filterActive = filters.search.trim() !== '' || filters.category !== null || filters.restockOnly
 
   return (
@@ -85,24 +83,6 @@ export function InventoryPage() {
               </Card>
             </Col>
           </Row>
-
-          {restockList.length > 0 ? (
-            <Alert
-              type="warning"
-              showIcon
-              title={`Gợi ý nhập hàng (${restockList.length} mặt hàng dưới mức tối thiểu)`}
-              description={
-                <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-                  {restockList.slice(0, 6).map((item) => (
-                    <li key={item.productId}>
-                      <strong>{item.name}</strong> ({item.brand}): còn {formatQuantity(item.fullQuantity)} {item.hasShell ? 'bình đầy' : item.unit} / tối thiểu {formatQuantity(item.minStock)}
-                    </li>
-                  ))}
-                  {restockList.length > 6 ? <li>… và {restockList.length - 6} mặt hàng khác.</li> : null}
-                </ul>
-              }
-            />
-          ) : null}
 
           <Card size="small">
             <Space orientation="vertical" size={12} style={{ width: '100%' }}>

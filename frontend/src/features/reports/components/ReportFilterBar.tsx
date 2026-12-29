@@ -41,7 +41,7 @@ export function ReportFilterBar({ filter, onChange, showGranularity }: ReportFil
           <FormField id="report-to" label="Đến ngày">
             {(a11y) => <Input {...a11y} type="date" value={to} min={from || undefined} onChange={(event) => commit(from, event.target.value)} />}
           </FormField>
-          <FormField id="report-group" label="Nhóm khách" hint="Áp dụng cho Doanh thu và Công nợ.">
+          <FormField id="report-group" label="Nhóm khách">
             {(a11y) => (
               <Select value={filter.group} onValueChange={(value) => onChange({ ...filter, group: value === 'LE' ? 'LE' : value === 'QUAN' ? 'QUAN' : 'ALL' })}>
                 <SelectTrigger {...a11y}><SelectValue /></SelectTrigger>

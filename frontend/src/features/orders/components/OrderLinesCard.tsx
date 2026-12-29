@@ -55,7 +55,7 @@ export function OrderLinesCard({ order }: { order: OrderDetail }) {
         <dl className="ml-auto w-full max-w-sm space-y-2 px-5 pb-5">
           <TotalRow label="Tiền hàng" value={formatVnd(order.subtotalAmount)} />
           {order.discountAmount > 0 ? <TotalRow label="Giảm giá" value={`−${formatVnd(order.discountAmount)}`} /> : null}
-          {order.shellChargeAmount > 0 ? <TotalRow label="Tiền vỏ" hint="Chỉ thu khi khách thật sự mua thêm bình kèm vỏ" value={formatVnd(order.shellChargeAmount)} /> : null}
+          {order.shellChargeAmount > 0 ? <TotalRow label="Tiền vỏ" value={formatVnd(order.shellChargeAmount)} /> : null}
           {order.shellAdjustments.map((item) => (
             <TotalRow
               key={item.id}

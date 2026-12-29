@@ -228,7 +228,7 @@ function DeliveryPersonDialog({ person, onClose, onSaved }: DeliveryPersonDialog
           <FormField id="delivery-name" label="Họ tên" required error={errors.fullName}>
             {(control) => <Input {...control} value={fullName} maxLength={80} autoComplete="off" onChange={(event) => setFullName(event.target.value)} />}
           </FormField>
-          <FormField id="delivery-phone" label="Số điện thoại" helper="Không bắt buộc." error={errors.phone}>
+          <FormField id="delivery-phone" label="Số điện thoại" error={errors.phone}>
             {(control) => <Input {...control} value={phone} inputMode="tel" autoComplete="off" onChange={(event) => setPhone(event.target.value)} />}
           </FormField>
           {submitError ? <InlineNotice variant="error">{submitError}</InlineNotice> : null}

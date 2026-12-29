@@ -229,13 +229,8 @@ export function StaffActionDialog({ action, onClose, onDone, onConflict }: Staff
                 <li>Chuyển trạng thái về <strong className="text-foreground">Đang làm</strong>, xóa ngày nghỉ ({formatDate(staff.leftDate)}).</li>
                 <li>Có thể chọn lại làm người bán hoặc người giao theo vai trò {roleName(staff.roles[0])}.</li>
               </ImpactList>
-              <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
-                <div className="space-y-1">
-                  <Label htmlFor="reinstate-unlock">Mở khóa tài khoản luôn</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Tắt nếu muốn mở khóa sau. Khi cho nghỉ việc, tài khoản đã bị khóa tự động.
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                <Label htmlFor="reinstate-unlock">Mở khóa tài khoản luôn</Label>
                 <Switch id="reinstate-unlock" checked={unlockAccount} onCheckedChange={setUnlockAccount} />
               </div>
             </>
@@ -246,7 +241,6 @@ export function StaffActionDialog({ action, onClose, onDone, onConflict }: Staff
               label="Lý do"
               required={reasonRequired}
               error={fieldErrors.reason}
-              hint={reasonRequired ? undefined : 'Không bắt buộc.'}
             >
               {(props) => (
                 <textarea

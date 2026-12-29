@@ -54,7 +54,7 @@ export function ProductForm({
         <CardTitle>Thông tin chung</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Mã sản phẩm" required error={errors.code} hint={lockCode ? <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Đã có giao dịch nên không đổi được mã.</span> : 'Chữ, số, dấu chấm, gạch dưới hoặc gạch ngang. Mã phải duy nhất.'}>
+        <FormField label="Mã sản phẩm" required error={errors.code} hint={lockCode ? <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Đã có giao dịch nên không đổi được mã.</span> : undefined}>
           {(field) => <Input {...field} value={values.code} maxLength={30} disabled={lockCode} autoComplete="off" onChange={(e) => onChange({ code: e.target.value.toUpperCase() })} />}
         </FormField>
 
@@ -82,7 +82,7 @@ export function ProductForm({
           )}
         </FormField>
 
-        <FormField label="Thương hiệu" required error={errors.brandId} hint="Thương hiệu dùng cho nhập hàng và theo dõi tồn kho, không phân biệt khi nhận vỏ.">
+        <FormField label="Thương hiệu" required error={errors.brandId}>
           {(field) => (
             <Select value={values.brandId} onValueChange={(value) => onChange({ brandId: value })}>
               <SelectTrigger {...field} className={errors.brandId ? 'border-destructive' : undefined}><SelectValue placeholder="Chọn thương hiệu" /></SelectTrigger>
@@ -95,7 +95,6 @@ export function ProductForm({
           label="Đơn vị tính"
           required
           error={errors.unit}
-          hint={isRiceCategory ? 'Gạo tính theo kg (mặc định tạo đơn 25 kg/bao, cho phép sớt lẻ bất kỳ số kg).' : undefined}
         >
           {(field) => (
             <>
@@ -118,7 +117,6 @@ export function ProductForm({
           ) : (
             <div className="flex h-10 items-center gap-2">
               <StatusBadge status={values.status} showDescription />
-              <span className="text-xs text-muted-foreground">Đổi bằng nút ở đầu trang (có xác nhận).</span>
             </div>
           )}
         </div>
@@ -169,11 +167,6 @@ export function ProductForm({
         <FormField
           label={values.hasContainer ? 'Mức tồn tối thiểu (bình đầy)' : 'Mức tồn tối thiểu'}
           error={errors.minStock}
-          hint={
-            capabilities.canEditMinStock
-              ? `Để trống để dùng mặc định theo loại${defaultMin !== undefined ? ` (${defaultMin})` : ''}.`
-              : <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Chỉ ADMIN cấu hình mức tồn tối thiểu.{defaultMin !== undefined ? ` Mặc định theo loại: ${defaultMin}.` : ''}</span>
-          }
         >
           {(field) => (
             <Input {...field} className="max-w-48" inputMode="numeric" value={values.minStock} placeholder={defaultMin !== undefined ? String(defaultMin) : ''} disabled={!capabilities.canEditMinStock} onChange={(e) => onChange({ minStock: e.target.value.replace(/[^\d-]/g, '') })} />
@@ -194,11 +187,6 @@ export function ProductForm({
             <FormField
               label={isRiceCategory ? 'Giá mặc định (đ / 1 kg)' : 'Giá mặc định'}
               error={errors.initialPrice}
-              hint={
-                isRiceCategory
-                  ? 'Nhập đơn giá cho 1 kg gạo — khi bán hệ thống tự nhân theo số kg thực tế.'
-                  : 'Để trống nếu chưa muốn đặt giá; có thể đặt sau ở trang chi tiết.'
-              }
             >
               {(field) => <MoneyInput id={field.id} value={Number(values.initialPrice || 0)} invalid={Boolean(errors.initialPrice)} describedBy={field['aria-describedby']} onChange={(n) => onChange({ initialPrice: n === 0 ? '' : String(n) })} />}
             </FormField>

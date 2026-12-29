@@ -10,7 +10,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   StatusBadge,
@@ -63,25 +62,14 @@ export function RefillReminderTab() {
   return (
     <div className="space-y-4" aria-busy={status === 'loading'}>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Kpi icon={Flame} label="Khách cần chăm sóc" value={formatQuantity(data.totalCount)}>
-          Tính tự động theo lịch sử mua gas của từng khách
-        </Kpi>
-        <Kpi icon={TriangleAlert} label="Đã quá chu kỳ dự kiến" value={formatQuantity(data.overdueCount)} tone={data.overdueCount > 0 ? 'danger' : undefined}>
-          Ưu tiên gọi hỏi thăm trước kẻo khách đổi đại lý
-        </Kpi>
-        <Kpi icon={Clock} label="Sắp hết gas (≤ 5 ngày)" value={formatQuantity(data.dueSoonCount)} tone={data.dueSoonCount > 0 ? 'warning' : undefined}>
-          Chuẩn bị tuyến giao & gợi ý đổi bình sớm
-        </Kpi>
+        <Kpi icon={Flame} label="Khách cần chăm sóc" value={formatQuantity(data.totalCount)} />
+        <Kpi icon={TriangleAlert} label="Đã quá chu kỳ dự kiến" value={formatQuantity(data.overdueCount)} tone={data.overdueCount > 0 ? 'danger' : undefined} />
+        <Kpi icon={Clock} label="Sắp hết gas (≤ 5 ngày)" value={formatQuantity(data.dueSoonCount)} tone={data.dueSoonCount > 0 ? 'warning' : undefined} />
       </div>
 
       <Card className="overflow-hidden">
-        <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
-          <div className="space-y-1">
-            <CardTitle>Danh sách khách sắp hết gas</CardTitle>
-            <CardDescription>
-              Quán ăn mặc định chu kỳ 7 ngày (hoặc trung bình lịch sử); hộ gia đình mặc định 25 ngày. Bấm <strong>Tạo đơn</strong> để mở form sẵn thông tin khách.
-            </CardDescription>
-          </div>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+          <CardTitle>Danh sách khách sắp hết gas</CardTitle>
           <ExportCsvButton fileName="khach-sap-het-gas.csv" buildRows={() => csvRows(data)} />
         </CardHeader>
 

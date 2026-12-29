@@ -6,7 +6,6 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { FormField } from '../../../shared/components/FormField'
 import { NumberInput } from '../../../shared/components/NumberInput'
 import { useLoadState } from '../../../shared/hooks/useLoadState'
-import { MAX_DEBT_CYCLE_DAYS } from '../constants'
 import { useDraftForm } from '../hooks/useDraftForm'
 import { useSaveAction } from '../hooks/useSaveAction'
 import { settingsService } from '../services/settingsService'
@@ -109,10 +108,10 @@ function ParametersForm({ initial, onDirtyChange }: { initial: SystemParameters;
             <FormField id="param-debt-limit" label="Hạn mức nợ mặc định" required error={errors.defaultDebtLimit} className="sm:col-span-2">
               {(control) => <NumberInput {...control} value={draft.defaultDebtLimit} suffix="đ" onChange={(value) => edit({ defaultDebtLimit: value }, 'defaultDebtLimit')} />}
             </FormField>
-            <FormField id="param-debt-cycle" label="Kỳ thu nợ mặc định" required helper={`Tối đa ${MAX_DEBT_CYCLE_DAYS} ngày (áp dụng cho khách lẻ).`} error={errors.defaultDebtCycleDays}>
+            <FormField id="param-debt-cycle" label="Kỳ thu nợ mặc định" required error={errors.defaultDebtCycleDays}>
               {(control) => <NumberInput {...control} value={draft.defaultDebtCycleDays} suffix="ngày" maxDigits={3} onChange={(value) => edit({ defaultDebtCycleDays: value }, 'defaultDebtCycleDays')} />}
             </FormField>
-            <FormField id="param-debt-reminder" label="Báo trước khi đến hạn" required helper="Nhập 0 để chỉ báo khi đến hạn." error={errors.debtReminderDays}>
+            <FormField id="param-debt-reminder" label="Báo trước khi đến hạn" required error={errors.debtReminderDays}>
               {(control) => <NumberInput {...control} value={draft.debtReminderDays} suffix="ngày" maxDigits={3} onChange={(value) => edit({ debtReminderDays: value }, 'debtReminderDays')} />}
             </FormField>
           </div>

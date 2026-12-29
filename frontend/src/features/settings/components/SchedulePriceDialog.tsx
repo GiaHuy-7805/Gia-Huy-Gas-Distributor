@@ -66,7 +66,7 @@ export function SchedulePriceDialog({ row, onClose, onSaved }: SchedulePriceDial
               {(control) => <Input {...control} type="date" min={today} value={effectiveFrom} onChange={(event) => setEffectiveFrom(event.target.value)} />}
             </FormField>
           </div>
-          <FormField id="price-note" label="Ghi chú" helper="Không bắt buộc. Ví dụ lý do đổi giá.">
+          <FormField id="price-note" label="Ghi chú">
             {(control) => <Textarea {...control} rows={2} maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} />}
           </FormField>
 

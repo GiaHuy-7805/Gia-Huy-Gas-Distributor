@@ -14,7 +14,6 @@ import type { CustomerCapabilities } from '../permissions'
 import {
   GROUP_HINTS,
   GROUP_LABELS,
-  MAX_COLLECTION_PERIOD_DAYS,
   SHELL_CONDITION_LABELS,
   SHELL_STATUS_LABELS,
 } from '../rules'
@@ -189,7 +188,7 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
                 {(a11y) => <MoneyInput {...a11y} value={values.creditLimit} onChange={(creditLimit) => patch({ creditLimit })} disabled={creditLocked} />}
               </FormField>
               {values.group === 'LE' ? (
-                <FormField id={fieldId('collectionPeriodDays')} label="Kỳ thu nợ" required error={errors.collectionPeriodDays} hint={`Tối đa ${MAX_COLLECTION_PERIOD_DAYS} ngày.`}>
+                <FormField id={fieldId('collectionPeriodDays')} label="Kỳ thu nợ" required error={errors.collectionPeriodDays}>
                   {(a11y) => <NumericInput {...a11y} value={values.collectionPeriodDays} onChange={(collectionPeriodDays) => patch({ collectionPeriodDays })} suffix="ngày" maxDigits={3} disabled={termsLocked} />}
                 </FormField>
               ) : (
@@ -198,9 +197,7 @@ export function CustomerForm({ mode, initial, capabilities, products, cancelTo, 
                 </FormField>
               )}
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Khách này thanh toán đủ khi mua; không có hạn mức nợ.</p>
-          )}
+          ) : null}
         </CardContent>
       </Card>
 

@@ -29,7 +29,6 @@ export function ShellPricingSection({ value, errors, onSaleChange, onBuybackChan
     {
       id: 'sale',
       label: 'Giá vỏ bán cho khách',
-      hint: 'Cộng sẵn vào đơn nháp, mỗi vỏ.',
       read: (size) => value.salePrice[size],
       errorKey: salePriceKey,
       write: onSaleChange,
@@ -37,7 +36,6 @@ export function ShellPricingSection({ value, errors, onSaleChange, onBuybackChan
     ...BUYBACK_CONDITIONS.map<PriceRow>((condition) => ({
       id: `buyback-${condition}`,
       label: `Thu mua vỏ: ${BUYBACK_CONDITION_LABELS[condition].toLocaleLowerCase('vi')}`,
-      hint: condition === 'CUNG_HANG_MOI' ? 'Trừ vào đơn khi quản lý chọn “Thu vỏ mới”.' : undefined,
       read: (size) => value.buyback[condition][size],
       errorKey: (size) => buybackPriceKey(condition, size),
       write: (size, next) => onBuybackChange(condition, size, next),

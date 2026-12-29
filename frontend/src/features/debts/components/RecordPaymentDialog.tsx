@@ -41,7 +41,6 @@ export function RecordPaymentDialog({ receivable, actorId, onClose, onPaid }: Re
   }, [firstMethod])
 
   const patch = (changes: Partial<PaymentFormValues>) => setValues((current) => ({ ...current, ...changes }))
-  const afterRemaining = values.amount !== null && values.amount > 0 && values.amount <= receivable.remaining ? receivable.remaining - values.amount : null
 
   const submit = async () => {
     const { errors: nextErrors, input } = validatePayment(values, { remaining: receivable.remaining, today, earliestOrderDate: receivable.earliestOrderDate })
@@ -98,13 +97,6 @@ export function RecordPaymentDialog({ receivable, actorId, onClose, onPaid }: Re
               label="Số tiền thu"
               required
               error={errors.amount}
-              hint={
-                afterRemaining === null
-                  ? 'Được thu một phần; không thu quá số còn nợ.'
-                  : afterRemaining === 0
-                    ? 'Khoản nợ sẽ được tất toán.'
-                    : `Thu một phần: còn lại ${formatVnd(afterRemaining)} (số cuối do hệ thống tính).`
-              }
             >
               {(a11y) => (
                 <div className="flex gap-2">
@@ -133,10 +125,8 @@ export function RecordPaymentDialog({ receivable, actorId, onClose, onPaid }: Re
             </div>
 
             <FormField id="pay-note" label="Ghi chú" error={errors.note}>
-              {(a11y) => <Textarea {...a11y} rows={2} value={values.note} maxLength={500} onChange={(event) => patch({ note: event.target.value })} disabled={saving} placeholder="Ví dụ: thu khi giao lần sau" />}
+              {(a11y) => <Textarea {...a11y} rows={2} value={values.note} maxLength={500} onChange={(event) => patch({ note: event.target.value })} disabled={saving} />}
             </FormField>
-
-            <p className="text-xs text-muted-foreground">Khoản thu đã lưu không sửa hoặc xóa được.</p>
           </div>
         )}
 

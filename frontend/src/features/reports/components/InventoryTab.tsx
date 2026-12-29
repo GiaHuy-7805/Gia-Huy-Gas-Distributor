@@ -29,7 +29,6 @@ export function InventoryTab() {
 
   if (!data) return status === 'error' ? <Card><ErrorState error={error} onRetry={reload} /></Card> : <Card><LoadingBlock label="Đang tổng hợp tồn kho…" /></Card>
 
-  const low = data.rows.filter((row) => row.belowMin)
   const chartData = data.rows.slice(0, 12).map((row) => ({
     name: row.name.length > 26 ? `${row.name.slice(0, 25)}…` : row.name,
     fullName: row.name,
@@ -43,23 +42,11 @@ export function InventoryTab() {
     <div className="space-y-4" aria-busy={status === 'loading'}>
       <p className="text-sm text-muted-foreground">Số liệu tại {formatDateTime(data.asOf)}.</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon={PackageCheck} label="Bình gas đầy" value={formatQuantity(data.totalFullContainers)}>Tồn bán được của sản phẩm có vỏ</Kpi>
-        <Kpi icon={Container} label="Vỏ rỗng" value={formatQuantity(data.totalEmptyShells)}>Tách riêng khỏi bình đầy</Kpi>
-        <Kpi icon={PackageX} label="Hàng khác" value={`${data.otherItemCount} mặt hàng`}>Gạo, nước... không có vỏ</Kpi>
-        <Kpi icon={TriangleAlert} label="Dưới mức tối thiểu" value={`${data.belowMinCount} mặt hàng`} tone={data.belowMinCount > 0 ? 'danger' : undefined}>
-          Mức tối thiểu do ADMIN cấu hình
-        </Kpi>
+        <Kpi icon={PackageCheck} label="Bình gas đầy" value={formatQuantity(data.totalFullContainers)} />
+        <Kpi icon={Container} label="Vỏ rỗng" value={formatQuantity(data.totalEmptyShells)} />
+        <Kpi icon={PackageX} label="Hàng khác" value={`${data.otherItemCount} mặt hàng`} />
+        <Kpi icon={TriangleAlert} label="Dưới mức tối thiểu" value={`${data.belowMinCount} mặt hàng`} tone={data.belowMinCount > 0 ? 'danger' : undefined} />
       </div>
-
-      {low.length > 0 ? (
-        <div role="alert" className="flex items-start gap-3 rounded-lg border bg-warning-soft p-3 text-sm text-warning">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>
-            <strong>Gợi ý nhập hàng:</strong> {low.map((row) => `${row.name} (thiếu ${formatQuantity(row.shortfall)} ${row.unit} so với mức tối thiểu)`).join('; ')}.
-            Số thiếu chỉ so với mức tối thiểu, chưa phải số lượng đề xuất nhập vì tài liệu chưa quy định cách tính.
-          </p>
-        </div>
-      ) : null}
 
       <Card>
         <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
