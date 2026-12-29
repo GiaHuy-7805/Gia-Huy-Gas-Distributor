@@ -43,7 +43,13 @@ const ORDER_STATUS_TAG: Record<string, { label: string; color: string }> = {
   HUY: { label: 'Đã hủy', color: 'error' },
 }
 
-/** Dashboard quản lý viết lại hoàn toàn bằng Ant Design Pro (Row/Col, Card, Statistic, Segmented, Table, Tag). */
+/**
+ * Dashboard ưu tiên tác nghiệp (Action-First) chuẩn Ant Design Pro:
+ * 1) Thao tác nhanh ngay đầu trang (đặc biệt tiện trên điện thoại: mở app là tạo đơn / thêm hàng / thêm khách ngay).
+ * 2) 4 KPI tổng quan xếp lưới 2×2 gọn trên mobile, 4 cột trên desktop.
+ * 3) Cảnh báo quan trọng (nhập kho, thu nợ, nghỉ phép) & Đơn hàng gần đây đưa lên TRƯỚC để xử lý ngay.
+ * 4) Biểu đồ Doanh thu & Tình trạng đơn hàng ở bên dưới.
+ */
 export function ManagementView({ data, user }: { data: ManagementDashboard | null; user: AuthUser | null }) {
   const navigate = useNavigate()
   const { token } = antdTheme.useToken()
@@ -87,8 +93,8 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
 
   const quickActions = [
     { show: show('ORDER_WRITE'), to: `${ROUTE_PATHS.orders}?create=1`, icon: <ShoppingCartOutlined />, label: 'Tạo đơn hàng', primary: true },
-    { show: can(user, { roles: ['ADMIN', 'MANAGER'] }), to: ROUTE_PATHS.productNew, icon: <AppstoreAddOutlined />, label: 'Thêm sản phẩm', primary: false },
     { show: show('CUSTOMER_WRITE'), to: ROUTE_PATHS.customerNew, icon: <UserAddOutlined />, label: 'Thêm khách hàng', primary: false },
+    { show: can(user, { roles: ['ADMIN', 'MANAGER'] }), to: ROUTE_PATHS.productNew, icon: <AppstoreAddOutlined />, label: 'Thêm sản phẩm', primary: false },
     { show: show('REPORT_READ'), to: ROUTE_PATHS.reports, icon: <BarChartOutlined />, label: 'Xem báo cáo', primary: false },
   ].filter((item) => item.show)
 
@@ -105,19 +111,6 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
     })
   }
   if (data) {
-    if (show('INVENTORY_READ')) {
-      for (const item of data.lowStock) {
-        unifiedAlerts.push({
-          id: `stock-${item.productId}`,
-          kind: 'stock',
-          severity: item.stock <= Math.max(1, Math.floor(item.minimum / 2)) ? 'error' : 'warning',
-          title: `Thiếu tồn kho: ${item.name}`,
-          detail: `Chỉ còn ${formatQuantity(item.stock)} (tối thiểu ${formatQuantity(item.minimum)})`,
-          meta: 'Kho hàng',
-          to: ROUTE_PATHS.inventory,
-        })
-      }
-    }
     if (show('PAYMENT_READ')) {
       for (const item of data.dueDebts) {
         const overdue = item.dueDate < today
@@ -125,10 +118,23 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
           id: `debt-${item.customerId}-${item.dueDate}`,
           kind: 'debts',
           severity: overdue ? 'error' : 'warning',
-          title: `${overdue ? 'Công nợ quá hạn' : 'Công nợ đến hạn'}: ${item.customerName}`,
+          title: `${overdue ? 'Nợ quá hạn' : 'Nợ đến hạn'}: ${item.customerName}`,
           detail: `Còn nợ ${formatVnd(item.amount)}`,
           meta: describeDueDate(item.dueDate, today),
           to: ROUTE_PATHS.customerDetail(item.customerId),
+        })
+      }
+    }
+    if (show('INVENTORY_READ')) {
+      for (const item of data.lowStock) {
+        unifiedAlerts.push({
+          id: `stock-${item.productId}`,
+          kind: 'stock',
+          severity: item.stock <= Math.max(1, Math.floor(item.minimum / 2)) ? 'error' : 'warning',
+          title: `Thiếu tồn: ${item.name}`,
+          detail: `Còn ${formatQuantity(item.stock)} (tối thiểu ${formatQuantity(item.minimum)})`,
+          meta: 'Nhập kho',
+          to: ROUTE_PATHS.inventory,
         })
       }
     }
@@ -194,213 +200,118 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
 
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      {/* 1. 4 thẻ KPI Statistic chuẩn Ant Design Pro */}
-      <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} xl={6}>
-          <Card size="small" loading={!data}>
+      {/* 1. ƯU TIÊN SỐ 1: Thao tác nhanh ngay đầu trang */}
+      {quickActions.length > 0 ? (
+        <Card size="small" styles={{ body: { padding: 12 } }}>
+          <Row gutter={[10, 10]}>
+            {quickActions.map((item) => (
+              <Col xs={12} sm={6} key={item.label}>
+                <Button
+                  type={item.primary ? 'primary' : 'default'}
+                  size="large"
+                  icon={item.icon}
+                  block
+                  onClick={() => navigate(item.to)}
+                  style={{ height: 42, fontWeight: 600 }}
+                >
+                  {item.label}
+                </Button>
+              </Col>
+            ))}
+          </Row>
+        </Card>
+      ) : null}
+
+      {/* 2. 4 KPI Tổng quan (2×2 gọn trên mobile, 4 cột trên desktop) */}
+      <Row gutter={[12, 12]}>
+        <Col xs={12} xl={6}>
+          <Card size="small" loading={!data} style={{ height: '100%' }}>
             <Statistic
               title="Doanh thu hôm nay"
               value={data ? formatVnd(data.todayRevenue.amount) : '—'}
               prefix={<WalletOutlined style={{ color: '#1677ff' }} />}
-              styles={{ content: { fontSize: 22, fontWeight: 700 } }}
+              styles={{ content: { fontSize: 19, fontWeight: 700 } }}
             />
             {data ? (
-              <div style={{ marginTop: 8, fontSize: 12 }}>
+              <div style={{ marginTop: 6, fontSize: 11 }}>
                 <TrendText trend={data.todayRevenue} against="hôm qua" />
               </div>
             ) : null}
           </Card>
         </Col>
-        <Col xs={24} sm={12} xl={6}>
-          <Card size="small" loading={!data}>
+        <Col xs={12} xl={6}>
+          <Card size="small" loading={!data} style={{ height: '100%' }}>
             <Statistic
-              title="Đơn hàng hoàn thành"
+              title="Đơn hoàn thành"
               value={data ? data.todayOrders.completed : 0}
               prefix={<ShoppingCartOutlined style={{ color: '#52c41a' }} />}
-              styles={{ content: { fontSize: 22, fontWeight: 700 } }}
+              styles={{ content: { fontSize: 19, fontWeight: 700 } }}
             />
             {data ? (
-              <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 12 }}>
-                {formatQuantity(data.todayOrders.total)} đơn hôm nay · {formatQuantity(draftCount)} chờ xác nhận
+              <Typography.Text type="secondary" style={{ display: 'block', marginTop: 6, fontSize: 11 }}>
+                {formatQuantity(data.todayOrders.total)} đơn · {formatQuantity(draftCount)} chờ xác nhận
               </Typography.Text>
             ) : null}
           </Card>
         </Col>
-        <Col xs={24} sm={12} xl={6}>
-          <Card size="small" loading={!data}>
+        <Col xs={12} xl={6}>
+          <Card size="small" loading={!data} style={{ height: '100%' }}>
             <Statistic
               title="Công nợ cần thu"
               value={data ? formatVnd(data.debts.totalAmount) : '—'}
               prefix={<ExclamationCircleOutlined style={{ color: overdueCount > 0 ? '#ff4d4f' : '#faad14' }} />}
-              styles={{ content: { fontSize: 22, fontWeight: 700, color: overdueCount > 0 ? '#ff4d4f' : undefined } }}
+              styles={{ content: { fontSize: 19, fontWeight: 700, color: overdueCount > 0 ? '#ff4d4f' : undefined } }}
             />
             {data ? (
-              <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 12 }}>
+              <Typography.Text type="secondary" style={{ display: 'block', marginTop: 6, fontSize: 11 }}>
                 {formatQuantity(data.debts.customerCount)} khách · {formatQuantity(overdueCount)} quá hạn
               </Typography.Text>
             ) : null}
           </Card>
         </Col>
-        <Col xs={24} sm={12} xl={6}>
-          <Card size="small" loading={!data}>
+        <Col xs={12} xl={6}>
+          <Card size="small" loading={!data} style={{ height: '100%' }}>
             <Statistic
-              title="Tồn kho (Bình đầy / Vỏ rỗng)"
+              title="Tồn kho (Đầy / Rỗng)"
               value={data ? `${formatQuantity(data.stock.fullCylinders)} / ${formatQuantity(data.stock.emptyShells)}` : '—'}
               prefix={<InboxOutlined style={{ color: lowStockCount > 0 ? '#faad14' : '#1677ff' }} />}
-              styles={{ content: { fontSize: 22, fontWeight: 700 } }}
+              styles={{ content: { fontSize: 19, fontWeight: 700 } }}
             />
             {data ? (
-              <Typography.Text type={lowStockCount > 0 ? 'warning' : 'secondary'} style={{ display: 'block', marginTop: 8, fontSize: 12 }}>
-                {lowStockCount > 0 ? `${formatQuantity(lowStockCount)} mặt hàng dưới mức tối thiểu` : 'Tồn kho ổn định'}
+              <Typography.Text type={lowStockCount > 0 ? 'warning' : 'secondary'} style={{ display: 'block', marginTop: 6, fontSize: 11 }}>
+                {lowStockCount > 0 ? `${formatQuantity(lowStockCount)} hàng dưới tối thiểu` : 'Tồn kho ổn định'}
               </Typography.Text>
             ) : null}
           </Card>
         </Col>
       </Row>
 
-      {/* 2. Biểu đồ doanh thu + Tình trạng đơn hàng & Thao tác nhanh */}
+      {/* 3. VIỆC CẦN XỬ LÝ NGAY: Cảnh báo quan trọng (nhập kho, thu nợ) + Đơn hàng gần đây */}
       <Row gutter={[16, 16]}>
-        {show('REPORT_READ') ? (
-          <Col xs={24} lg={16}>
-            <RevenueChart revenue={data ? data.revenue : null} />
-          </Col>
-        ) : null}
-
-        <Col xs={24} lg={show('REPORT_READ') ? 8 : 24}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card
-              title="Tình trạng đơn hàng hôm nay"
-              extra={orderLink ? <Link to={orderLink.to}>Chi tiết →</Link> : null}
-            >
-              {!data ? (
-                <Skeleton active paragraph={{ rows: 3 }} />
-              ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-                  <div style={{ position: 'relative', width: 124, height: 124, flexShrink: 0 }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={donutData.length > 0 ? donutData : [{ name: 'Chưa có đơn', value: 1, color: token.colorFillSecondary }]}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={38}
-                          outerRadius={54}
-                          paddingAngle={donutData.length > 1 ? 3 : 0}
-                          stroke="none"
-                        >
-                          {(donutData.length > 0 ? donutData : [{ name: 'Chưa có đơn', value: 1, color: token.colorFillSecondary }]).map((entry) => (
-                            <Cell key={entry.name} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        {donutData.length > 0 ? (
-                          <Tooltip formatter={(val) => [`${formatQuantity(Number(val ?? 0))} đơn`, '']} />
-                        ) : null}
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        pointerEvents: 'none',
-                      }}
-                    >
-                      <Typography.Text strong style={{ fontSize: 18 }}>{formatQuantity(totalOrdersCount)}</Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: 11 }}>Tổng đơn</Typography.Text>
-                    </div>
-                  </div>
-                  <div style={{ flex: 1, minWidth: 140 }}>
-                    <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-                      {orderStatusSegments.map((seg) => (
-                        <div key={seg.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                          <Space size={8}>
-                            <span style={{ width: 8, height: 8, borderRadius: '50%', background: seg.color, display: 'inline-block' }} />
-                            <Typography.Text type="secondary">{seg.name}</Typography.Text>
-                          </Space>
-                          <Typography.Text strong>{formatQuantity(seg.value)}</Typography.Text>
-                        </div>
-                      ))}
-                      <Typography.Text type="secondary" style={{ fontSize: 12, paddingTop: 4, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
-                        Giao tận nơi: <strong>{formatQuantity(data.todayOrders.delivery)}</strong> · Tại quầy:{' '}
-                        <strong>{formatQuantity(data.todayOrders.counter)}</strong>
-                      </Typography.Text>
-                    </Space>
-                  </div>
-                </div>
-              )}
-            </Card>
-
-            {quickActions.length > 0 ? (
-              <Card title="Thao tác nhanh" size="small">
-                <Row gutter={[10, 10]}>
-                  {quickActions.map((item) => (
-                    <Col span={12} key={item.label}>
-                      <Button
-                        type={item.primary ? 'primary' : 'default'}
-                        icon={item.icon}
-                        block
-                        onClick={() => navigate(item.to)}
-                      >
-                        {item.label}
-                      </Button>
-                    </Col>
-                  ))}
-                </Row>
-              </Card>
-            ) : null}
-          </Space>
-        </Col>
-      </Row>
-
-      {/* 3. Đơn hàng gần đây + Cảnh báo quan trọng */}
-      <Row gutter={[16, 16]}>
-        {show('ORDER_READ') ? (
-          <Col xs={24} lg={14}>
-            <Card
-              title="Đơn hàng gần đây"
-              extra={orderLink ? <Link to={orderLink.to}>{orderLink.label} →</Link> : null}
-              styles={{ body: { padding: 0 } }}
-            >
-              <Table<RecentOrderItem>
-                rowKey="orderId"
-                size="middle"
-                loading={!data}
-                columns={recentColumns}
-                dataSource={data?.recentOrders.slice(0, 6) ?? []}
-                pagination={false}
-                onRow={(row) => ({
-                  onClick: () => navigate(orderDetailPath(row.orderId)),
-                  style: { cursor: 'pointer' },
-                })}
-                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào hôm nay" /> }}
-              />
-            </Card>
-          </Col>
-        ) : null}
-
-        <Col xs={24} lg={show('ORDER_READ') ? 10 : 24}>
+        <Col xs={24} lg={10}>
           <Card
-            title="Cảnh báo quan trọng"
+            title={
+              <Space size={8}>
+                <span>Cảnh báo cần xử lý ngay</span>
+                {unifiedAlerts.length > 0 ? <Tag color="error">{unifiedAlerts.length}</Tag> : null}
+              </Space>
+            }
             extra={alertViewAll ? <Link to={alertViewAll.to}>{alertViewAll.label} →</Link> : null}
           >
-            <Segmented<AlertFilter>
-              block
-              size="small"
-              value={alertFilter}
-              onChange={setAlertFilter}
-              style={{ marginBottom: 14 }}
-              options={[
-                { label: `Tất cả (${unifiedAlerts.length})`, value: 'all' },
-                { label: `Công nợ (${data?.dueDebts.length ?? 0})`, value: 'debts' },
-                { label: `Tồn kho (${data?.lowStock.length ?? 0})`, value: 'stock' },
-                { label: `Vỏ mượn (${data?.borrowedShells.length ?? 0})`, value: 'shells' },
-              ]}
-            />
+            <div style={{ overflowX: 'auto', marginBottom: 12 }}>
+              <Segmented<AlertFilter>
+                block
+                size="small"
+                value={alertFilter}
+                onChange={setAlertFilter}
+                options={[
+                  { label: `Tất cả (${unifiedAlerts.length})`, value: 'all' },
+                  { label: `Nợ (${data?.dueDebts.length ?? 0})`, value: 'debts' },
+                  { label: `Kho (${data?.lowStock.length ?? 0})`, value: 'stock' },
+                  { label: `Vỏ (${data?.borrowedShells.length ?? 0})`, value: 'shells' },
+                ]}
+              />
+            </div>
 
             {!data ? (
               <Skeleton active paragraph={{ rows: 4 }} />
@@ -408,7 +319,7 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có cảnh báo nào cần xử lý" />
             ) : (
               <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-                {visibleAlerts.slice(0, 5).map((alert) => (
+                {visibleAlerts.slice(0, 6).map((alert) => (
                   <Link
                     key={alert.id}
                     to={alert.to}
@@ -416,7 +327,7 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: 12,
+                      gap: 10,
                       padding: '10px 12px',
                       borderRadius: 8,
                       border: `1px solid ${token.colorBorderSecondary}`,
@@ -441,6 +352,110 @@ export function ManagementView({ data, user }: { data: ManagementDashboard | nul
                   </Link>
                 ))}
               </Space>
+            )}
+          </Card>
+        </Col>
+
+        {show('ORDER_READ') ? (
+          <Col xs={24} lg={14}>
+            <Card
+              title="Đơn hàng gần đây"
+              extra={orderLink ? <Link to={orderLink.to}>{orderLink.label} →</Link> : null}
+              styles={{ body: { padding: 0 } }}
+            >
+              <Table<RecentOrderItem>
+                rowKey="orderId"
+                size="middle"
+                loading={!data}
+                columns={recentColumns}
+                dataSource={data?.recentOrders.slice(0, 6) ?? []}
+                pagination={false}
+                scroll={{ x: 460 }}
+                onRow={(row) => ({
+                  onClick: () => navigate(orderDetailPath(row.orderId)),
+                  style: { cursor: 'pointer' },
+                })}
+                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào hôm nay" /> }}
+              />
+            </Card>
+          </Col>
+        ) : null}
+      </Row>
+
+      {/* 4. BIỂU ĐỒ & PHÂN TÍCH (xếp bên dưới phần tác nghiệp) */}
+      <Row gutter={[16, 16]}>
+        {show('REPORT_READ') ? (
+          <Col xs={24} lg={16}>
+            <RevenueChart revenue={data ? data.revenue : null} />
+          </Col>
+        ) : null}
+
+        <Col xs={24} lg={show('REPORT_READ') ? 8 : 24}>
+          <Card
+            title="Tình trạng đơn hàng hôm nay"
+            extra={orderLink ? <Link to={orderLink.to}>Chi tiết →</Link> : null}
+            style={{ height: '100%' }}
+          >
+            {!data ? (
+              <Skeleton active paragraph={{ rows: 3 }} />
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', width: 124, height: 124, flexShrink: 0 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={donutData.length > 0 ? donutData : [{ name: 'Chưa có đơn', value: 1, color: token.colorFillSecondary }]}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={38}
+                        outerRadius={54}
+                        paddingAngle={donutData.length > 1 ? 3 : 0}
+                        stroke="none"
+                      >
+                        {(donutData.length > 0 ? donutData : [{ name: 'Chưa có đơn', value: 1, color: token.colorFillSecondary }]).map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      {donutData.length > 0 ? (
+                        <Tooltip formatter={(val) => [`${formatQuantity(Number(val ?? 0))} đơn`, '']} />
+                      ) : null}
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <Typography.Text strong style={{ fontSize: 18 }}>{formatQuantity(totalOrdersCount)}</Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 11 }}>Tổng đơn</Typography.Text>
+                  </div>
+                </div>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+                    {orderStatusSegments.map((seg) => (
+                      <div key={seg.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                        <Space size={8}>
+                          <span style={{ width: 8, height: 8, borderRadius: '50%', background: seg.color, display: 'inline-block' }} />
+                          <Typography.Text type="secondary">{seg.name}</Typography.Text>
+                        </Space>
+                        <Typography.Text strong>{formatQuantity(seg.value)}</Typography.Text>
+                      </div>
+                    ))}
+                    <Typography.Text type="secondary" style={{ fontSize: 12, paddingTop: 4, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
+                      Giao tận nơi: <strong>{formatQuantity(data.todayOrders.delivery)}</strong> · Tại quầy:{' '}
+                      <strong>{formatQuantity(data.todayOrders.counter)}</strong>
+                    </Typography.Text>
+                  </Space>
+                </div>
+              </div>
             )}
           </Card>
         </Col>

@@ -1,6 +1,6 @@
-import { MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, SettingOutlined } from '@ant-design/icons'
+import { MenuOutlined, SettingOutlined } from '@ant-design/icons'
 import { Button, Layout, Space, Tooltip, theme as antdTheme } from 'antd'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { can } from '../../../features/auth/permissions'
 import { useAuth } from '../../../features/auth/useAuth'
 import { env } from '../../../shared/config/env'
@@ -23,13 +23,11 @@ const SEARCH_SCOPES: readonly { path: string; label: string }[] = [
 
 interface AppHeaderProps {
   isDesktop: boolean
-  collapsed: boolean
-  onToggleCollapse: () => void
   onOpenMenu: () => void
 }
 
-/** Thanh tiêu đề chuẩn Ant Design Pro: nút thu gọn Sider, tìm kiếm nhanh, hướng dẫn, theme, thông báo, cài đặt và tài khoản. */
-export function AppHeader({ isDesktop, collapsed, onToggleCollapse, onOpenMenu }: AppHeaderProps) {
+/** Thanh tiêu đề chuẩn Ant Design Pro — không viền lồng, có logo về Trang chủ trên Mobile. */
+export function AppHeader({ isDesktop, onOpenMenu }: AppHeaderProps) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const { token } = antdTheme.useToken()
@@ -50,32 +48,32 @@ export function AppHeader({ isDesktop, collapsed, onToggleCollapse, onOpenMenu }
         zIndex: 30,
         display: 'flex',
         alignItems: 'center',
-        gap: 12,
-        paddingInline: isDesktop ? 20 : 12,
+        gap: isDesktop ? 12 : 8,
+        paddingInline: isDesktop ? 24 : 10,
         height: 56,
         lineHeight: 'normal',
         background: token.colorBgContainer,
         borderBottom: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
-      {isDesktop ? (
-        <Tooltip title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
-          <Button
-            type="text"
-            aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={onToggleCollapse}
-          />
-        </Tooltip>
-      ) : (
-        <Button type="text" aria-label="Mở menu" icon={<MenuOutlined />} onClick={onOpenMenu} />
-      )}
+      {!isDesktop ? (
+        <Space size={4} style={{ flexShrink: 0 }}>
+          <Button type="text" aria-label="Mở menu" icon={<MenuOutlined />} onClick={onOpenMenu} />
+          <Link
+            to={ROUTE_PATHS.dashboard}
+            aria-label="Về Trang chủ Gia Huy Gas"
+            style={{ display: 'inline-flex', alignItems: 'center', paddingInline: 2 }}
+          >
+            <img src="/images/logo-giahuy.png" alt="Gia Huy Gas" style={{ width: 26, height: 26, objectFit: 'contain' }} />
+          </Link>
+        </Space>
+      ) : null}
 
       <div style={{ flex: 1, minWidth: 0, maxWidth: 460 }}>
         <GlobalSearch scopes={searchScopes} />
       </div>
 
-      <Space size={4} style={{ marginInlineStart: 'auto', flexShrink: 0 }}>
+      <Space size={2} style={{ marginInlineStart: 'auto', flexShrink: 0 }}>
         {isDesktop ? <QuickGuidePopover /> : null}
         <ThemeToggle />
         {showNotifications ? <NotificationPopover /> : null}

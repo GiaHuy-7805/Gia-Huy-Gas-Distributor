@@ -1,30 +1,31 @@
+import {
+  AppstoreOutlined,
+  FileTextOutlined,
+  HomeOutlined,
+  InboxOutlined,
+  PlusCircleFilled,
+  TeamOutlined,
+} from '@ant-design/icons'
 import { Drawer, Layout, theme as antdTheme } from 'antd'
-import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useState, type FocusEvent } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { can } from '../../features/auth/permissions'
 import { useAuth } from '../../features/auth/useAuth'
+import { ROUTE_PATHS } from '../../shared/config/paths'
 import { useTheme } from '../../shared/theme/useTheme'
-import { buildBreadcrumbs } from '../navigation'
+import { buildBreadcrumbs, findRouteForPath } from '../navigation'
 import { AppHeader } from './components/AppHeader'
 import { SidebarContent } from './components/Sidebar'
 import { useSidebarBadges } from './hooks/useSidebarBadges'
 
 const { Sider, Content } = Layout
-const SIDER_WIDTH = 236
+const SIDER_EXPANDED_WIDTH = 236
 const SIDER_COLLAPSED_WIDTH = 64
-const STORAGE_KEY = 'GiaHuyGas.siderCollapsed'
-
-function readInitialCollapsed(): boolean {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
 
 /**
  * Khung chính chuẩn Ant Design Pro:
- * - Desktop (>= md): Layout.Sider cố định bên trái, thu gọn/mở rộng bằng nút bấm trên Header.
- * - Mobile (< md): AntD Drawer mở từ nút menu trên Header.
+ * - Desktop (>= md): Layout.Sider mặc định thu gọn 64px, tự mở rộng 236px mượt dạng overlay khi lia chuột hoặc keyboard focus (không giật layout).
+ * - Mobile (< md): Header có logo về Trang chủ + Drawer menu + Thanh điều hướng nhanh dưới đáy (Home / Đơn hàng / Tạo đơn / Khách / Kho).
  */
 export function AppLayout() {
   const { user } = useAuth()
@@ -33,13 +34,16 @@ export function AppLayout() {
   const { token } = antdTheme.useToken()
   const badges = useSidebarBadges()
 
-  const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(min-width: 768px)').matches
       : true,
   )
+
+  const sidebarExpanded = hovered || focused
 
   useEffect(() => {
     syncDocument()
@@ -57,49 +61,74 @@ export function AppLayout() {
     return () => query.removeEventListener('change', onChange)
   }, [])
 
-  const toggleCollapsed = () => {
-    setCollapsed((prev) => {
-      const next = !prev
-      try {
-        window.localStorage.setItem(STORAGE_KEY, String(next))
-      } catch {
-        // ignore storage errors
-      }
-      return next
-    })
-  }
-
   const crumbs = buildBreadcrumbs(pathname, user)
   const currentTitle = crumbs[crumbs.length - 1]?.label
   useEffect(() => {
     document.title = currentTitle ? `${currentTitle} · Gia Huy Gas` : 'Gia Huy Gas'
   }, [currentTitle])
 
-  const siderWidth = isDesktop ? (collapsed ? SIDER_COLLAPSED_WIDTH : SIDER_WIDTH) : 0
+  function handleSidebarBlur(event: FocusEvent<HTMLElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setFocused(false)
+    }
+  }
+
+  const activeRoute = findRouteForPath(pathname)?.path ?? ROUTE_PATHS.dashboard
+  const canCreateOrder = can(user, { permissions: ['ORDER_WRITE'] })
+
+  const mobileNavItems = [
+    { path: ROUTE_PATHS.dashboard, label: 'Trang chủ', icon: <HomeOutlined /> },
+    { path: ROUTE_PATHS.orders, label: 'Đơn hàng', icon: <FileTextOutlined /> },
+    ...(canCreateOrder
+      ? [{ path: `${ROUTE_PATHS.orders}?create=1`, label: 'Tạo đơn', icon: <PlusCircleFilled style={{ fontSize: 22 }} />, primary: true }]
+      : [{ path: ROUTE_PATHS.products, label: 'Sản phẩm', icon: <AppstoreOutlined /> }]),
+    { path: ROUTE_PATHS.customers, label: 'Khách', icon: <TeamOutlined /> },
+    { path: ROUTE_PATHS.inventory, label: 'Kho', icon: <InboxOutlined /> },
+  ]
 
   return (
     <Layout style={{ minHeight: '100vh', background: token.colorBgLayout }}>
       {isDesktop ? (
-        <Sider
-          collapsible
-          collapsed={collapsed}
-          onCollapse={setCollapsed}
-          trigger={null}
-          width={SIDER_WIDTH}
-          collapsedWidth={SIDER_COLLAPSED_WIDTH}
-          theme={theme === 'dark' ? 'dark' : 'light'}
+        <div
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          onFocus={() => setFocused(true)}
+          onBlur={handleSidebarBlur}
           style={{
             position: 'fixed',
             insetInlineStart: 0,
             top: 0,
             bottom: 0,
-            zIndex: 40,
-            overflow: 'hidden',
-            borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
+            zIndex: 50,
+            width: sidebarExpanded ? SIDER_EXPANDED_WIDTH : SIDER_COLLAPSED_WIDTH,
+            transition: 'width 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s ease',
+            boxShadow: sidebarExpanded ? '6px 0 24px rgba(0, 0, 0, 0.12)' : 'none',
           }}
         >
-          <SidebarContent mode="desktop" collapsed={collapsed} badges={badges} />
-        </Sider>
+          <Sider
+            collapsible
+            collapsed={!sidebarExpanded}
+            trigger={null}
+            width={SIDER_EXPANDED_WIDTH}
+            collapsedWidth={SIDER_COLLAPSED_WIDTH}
+            theme={theme === 'dark' ? 'dark' : 'light'}
+            style={{
+              height: '100%',
+              overflow: 'hidden',
+              borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
+            }}
+          >
+            <SidebarContent
+              mode="desktop"
+              collapsed={!sidebarExpanded}
+              badges={badges}
+              onNavigate={() => {
+                setHovered(false)
+                setFocused(false)
+              }}
+            />
+          </Sider>
+        </div>
       ) : null}
 
       <Drawer
@@ -113,13 +142,14 @@ export function AppLayout() {
         <SidebarContent mode="drawer" collapsed={false} badges={badges} onNavigate={() => setDrawerOpen(false)} />
       </Drawer>
 
-      <Layout style={{ marginInlineStart: siderWidth, transition: 'margin-inline-start 0.2s ease', minWidth: 0, background: token.colorBgLayout }}>
-        <AppHeader
-          isDesktop={isDesktop}
-          collapsed={collapsed}
-          onToggleCollapse={toggleCollapsed}
-          onOpenMenu={() => setDrawerOpen(true)}
-        />
+      <Layout
+        style={{
+          marginInlineStart: isDesktop ? SIDER_COLLAPSED_WIDTH : 0,
+          minWidth: 0,
+          background: token.colorBgLayout,
+        }}
+      >
+        <AppHeader isDesktop={isDesktop} onOpenMenu={() => setDrawerOpen(true)} />
         <Content
           id="main-content"
           tabIndex={-1}
@@ -127,13 +157,58 @@ export function AppLayout() {
             width: '100%',
             maxWidth: 1520,
             margin: '0 auto',
-            padding: isDesktop ? '20px 24px 32px' : '14px 12px 24px',
+            padding: isDesktop ? '20px 24px 32px' : '12px 12px 76px',
             minWidth: 0,
           }}
         >
           <Outlet />
         </Content>
       </Layout>
+
+      {/* Thanh điều hướng dưới đáy chỉ dành cho Mobile — bấm 1 chạm về Trang chủ hoặc Tạo đơn ngay */}
+      {!isDesktop ? (
+        <nav
+          aria-label="Điều hướng nhanh di động"
+          style={{
+            position: 'fixed',
+            bottom: 0,
+            insetInline: 0,
+            zIndex: 45,
+            height: 60,
+            display: 'grid',
+            gridTemplateColumns: `repeat(${mobileNavItems.length}, minmax(0, 1fr))`,
+            alignItems: 'center',
+            background: token.colorBgContainer,
+            borderTop: `1px solid ${token.colorBorderSecondary}`,
+            boxShadow: '0 -2px 10px rgba(0, 0, 0, 0.05)',
+            paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          }}
+        >
+          {mobileNavItems.map((item) => {
+            const active = !item.primary && activeRoute === item.path
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 2,
+                  height: '100%',
+                  textDecoration: 'none',
+                  color: item.primary ? token.colorPrimary : active ? token.colorPrimary : token.colorTextSecondary,
+                  fontWeight: active || item.primary ? 600 : 500,
+                }}
+              >
+                <span style={{ fontSize: item.primary ? 22 : 18, lineHeight: 1 }}>{item.icon}</span>
+                <span style={{ fontSize: 10, lineHeight: 1.2 }}>{item.label}</span>
+              </Link>
+            )
+          })}
+        </nav>
+      ) : null}
     </Layout>
   )
 }

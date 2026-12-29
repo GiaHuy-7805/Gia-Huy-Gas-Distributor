@@ -1,5 +1,5 @@
 import { KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
-import { Avatar, Button, Dropdown, Space, Tag, Typography, type MenuProps } from 'antd'
+import { Avatar, Button, Dropdown, Tag, Typography, type MenuProps } from 'antd'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ROLE_LABELS, type Role } from '../../../features/auth/types'
@@ -79,21 +79,17 @@ export function UserMenu() {
       <Button
         type="text"
         aria-label={`Menu tài khoản: ${user.fullName}`}
-        style={{ height: 40, paddingInline: 8, display: 'inline-flex', alignItems: 'center' }}
+        style={{ height: 36, paddingInline: 6, display: 'inline-flex', alignItems: 'center', gap: 8 }}
       >
-        <Space size={8}>
-          <Avatar size={28} style={{ backgroundColor: '#1677ff', fontSize: 12, fontWeight: 700 }}>
-            {getInitials(user.fullName, user.username.slice(0, 1))}
-          </Avatar>
-          <span className="hidden lg:inline-block" style={{ textAlign: 'left', lineHeight: 1.2 }}>
-            <Typography.Text strong style={{ display: 'block', fontSize: 13, maxWidth: 140 }} ellipsis>
-              {user.fullName}
-            </Typography.Text>
-          </span>
-          <Tag color={primaryRole === 'ADMIN' ? 'blue' : 'cyan'} className="hidden sm:inline-block" style={{ marginInlineEnd: 0 }}>
-            {primaryRole}
-          </Tag>
-        </Space>
+        <Avatar size={28} style={{ backgroundColor: '#1677ff', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
+          {getInitials(user.fullName, user.username.slice(0, 1))}
+        </Avatar>
+        <Typography.Text strong className="hidden lg:inline-block" style={{ fontSize: 13, maxWidth: 140 }} ellipsis>
+          {user.fullName}
+        </Typography.Text>
+        <Tag color={primaryRole === 'ADMIN' ? 'blue' : 'cyan'} className="hidden sm:inline-block" style={{ marginInlineEnd: 0 }}>
+          {primaryRole}
+        </Tag>
       </Button>
     </Dropdown>
   )

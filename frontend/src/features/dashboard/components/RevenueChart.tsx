@@ -1,4 +1,4 @@
-import { Card, Empty, Segmented, Skeleton } from 'antd'
+import { Card, Empty, Segmented, Skeleton, Typography } from 'antd'
 import { useState } from 'react'
 import { RevenueAreaChart } from '../../../shared/components/RevenueAreaChart'
 import { formatVnd } from '../../../shared/utils/format'
@@ -15,7 +15,7 @@ interface RevenueChartProps {
   revenue: Partial<Record<DashboardPeriod, RevenueSeries>> | null
 }
 
-/** Biểu đồ doanh thu trên Trang chủ chuẩn Ant Design Pro Card + Segmented. */
+/** Biểu đồ doanh thu trên Trang chủ — header tự xuống dòng gọn trên mobile không bị cắt chữ. */
 export function RevenueChart({ revenue }: RevenueChartProps) {
   const [selected, setSelected] = useState<DashboardPeriod>('day')
   const available = PERIODS.filter((period) => revenue?.[period.id])
@@ -25,18 +25,27 @@ export function RevenueChart({ revenue }: RevenueChartProps) {
   const max = series ? Math.max(0, ...series.buckets.flatMap((bucket) => [bucket.amount, bucket.previousAmount])) : 0
 
   return (
-    <Card
-      title={
-        <div>
-          <div>{active?.title ?? 'Doanh thu theo thời gian'}</div>
+    <Card style={{ height: '100%' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 10,
+          marginBottom: 14,
+        }}
+      >
+        <div style={{ minWidth: 0 }}>
+          <Typography.Text strong style={{ display: 'block', fontSize: 15 }}>
+            {active?.title ?? 'Doanh thu theo thời gian'}
+          </Typography.Text>
           {series ? (
-            <div style={{ fontSize: 12, fontWeight: 400, marginTop: 2 }}>
+            <div style={{ fontSize: 12, marginTop: 2 }}>
               <TrendText trend={series.latest} against={series.comparisonLabel} showAmount />
             </div>
           ) : null}
         </div>
-      }
-      extra={
         <Segmented<DashboardPeriod>
           size="small"
           value={activeId ?? 'day'}
@@ -47,9 +56,8 @@ export function RevenueChart({ revenue }: RevenueChartProps) {
             disabled: !revenue?.[p.id],
           }))}
         />
-      }
-      style={{ height: '100%' }}
-    >
+      </div>
+
       {revenue === null ? (
         <Skeleton active paragraph={{ rows: 6 }} />
       ) : !series || !active || max === 0 ? (
