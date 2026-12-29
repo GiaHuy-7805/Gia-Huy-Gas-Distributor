@@ -3,12 +3,13 @@
 FROM maven:3.9.9-eclipse-temurin-21-alpine AS build
 WORKDIR /app
 
-# Tải phụ thuộc trước để tận dụng Docker layer cache khi chỉ sửa mã nguồn
+# Dùng Google Maven Central Asia Mirror để tránh bị Maven Central chặn 429 trên Render
+COPY maven-settings.xml /root/.m2/settings.xml
 COPY pom.xml ./
-RUN mvn -B -q dependency:go-offline
+RUN mvn -B -ntp dependency:resolve dependency:resolve-plugins
 
 COPY src ./src
-RUN mvn -B -q -DskipTests package
+RUN mvn -B -ntp -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
