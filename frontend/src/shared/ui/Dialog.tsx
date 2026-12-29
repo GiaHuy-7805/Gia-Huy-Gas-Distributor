@@ -7,9 +7,18 @@ export const Dialog = DialogPrimitive.Root
 export const DialogTrigger = DialogPrimitive.Trigger
 export const DialogClose = DialogPrimitive.Close
 
+function isAntdPortalTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false
+  return Boolean(
+    target.closest('.ant-picker-dropdown, .ant-select-dropdown, .ant-dropdown, .ant-popover'),
+  )
+}
+
 export function DialogContent({
   className,
   children,
+  onPointerDownOutside,
+  onInteractOutside,
   ...props
 }: ComponentPropsWithoutRef<typeof DialogPrimitive.Content>) {
   return (
@@ -20,6 +29,14 @@ export function DialogContent({
           'fixed left-1/2 top-1/2 z-modal max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border bg-card p-4 text-card-foreground shadow-lg focus:outline-none sm:w-[calc(100%-var(--space-8))] sm:p-6',
           className,
         )}
+        onPointerDownOutside={(event) => {
+          if (isAntdPortalTarget(event.target)) event.preventDefault()
+          onPointerDownOutside?.(event)
+        }}
+        onInteractOutside={(event) => {
+          if (isAntdPortalTarget(event.target)) event.preventDefault()
+          onInteractOutside?.(event)
+        }}
         {...props}
       >
         {children}
