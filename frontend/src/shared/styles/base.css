@@ -117,6 +117,37 @@ svg *:focus-visible {
   background-clip: padding-box;
 }
 
+/* Đảm bảo popup lịch & dropdown Ant Design luôn nổi mượt phía trên Radix Dialog và không bị chặn click */
+.ant-picker-dropdown,
+.ant-select-dropdown {
+  pointer-events: auto !important;
+  z-index: 1200 !important;
+}
+
+.ant-picker-dropdown .ant-picker-panel-container {
+  border-radius: 12px !important;
+  box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06) !important;
+  border: 1px solid hsl(var(--border));
+}
+
+.ant-picker-dropdown .ant-picker-cell-inner {
+  border-radius: 8px !important;
+  font-weight: 500;
+}
+
+.ant-picker-dropdown .ant-picker-header {
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 6px 10px;
+}
+
+.ant-picker-dropdown .ant-picker-header-view button {
+  font-weight: 600;
+}
+
+.ant-picker-dropdown .ant-picker-today-btn {
+  font-weight: 600;
+}
+
 /*
  * In hóa đơn: chỉ in vùng [data-print-area] (hộp thoại hóa đơn), ẩn toàn bộ phần còn lại.
  * Phần tử có class .no-print (nút, tiêu đề hộp thoại) không in.

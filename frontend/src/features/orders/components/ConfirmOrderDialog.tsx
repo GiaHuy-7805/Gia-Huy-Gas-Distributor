@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { getErrorMessage } from '../../../shared/api/errors'
 import { Alert, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../shared/ui'
 import { addDaysIso } from '../../../shared/utils/date'
-import { formatVnd, getVietnamDateKey } from '../../../shared/utils/format'
+import { formatDate, formatVnd, getVietnamDateKey } from '../../../shared/utils/format'
 import { DEFAULT_MIN_STOCK } from '../../inventory/stockItems'
 import { findShortages, planConfirmation, productOfLine, splitByShortage } from '../lib/confirmPlan'
 import { endOfMonthKey, getDebtWarnings, resolveDebtTerms } from '../lib/debtTerms'
@@ -244,6 +244,7 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
                       <Input
                         id={`${ids}-due`}
                         type="date"
+                        required
                         className="h-9 w-44"
                         min={today}
                         value={due}
@@ -272,7 +273,7 @@ export function ConfirmOrderDialog({ orderId, viewer, onClose, onConfirmed }: Pr
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {debtTerms?.mode === 'MONTHLY_CYCLE'
-                        ? `Khách đang theo kỳ tháng (gợi ý cuối tháng ${debtTerms.suggestedDueDate}), bạn vẫn có thể chọn ngày hẹn riêng để hệ thống nhắc nợ.`
+                        ? `Khách đang theo kỳ tháng (gợi ý cuối tháng ${formatDate(debtTerms.suggestedDueDate)}), bạn vẫn có thể chọn ngày hẹn riêng để hệ thống nhắc nợ.`
                         : 'Ngày hẹn sẽ tự động lưu vào Công nợ & Chuông nhắc nợ trước hạn.'}
                     </p>
                   </div>

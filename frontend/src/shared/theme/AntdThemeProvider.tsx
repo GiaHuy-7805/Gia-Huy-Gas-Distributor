@@ -74,6 +74,12 @@ export function AntdThemeProvider({ children }: { children: ReactNode }) {
           Button: {
             fontWeight: 500,
           },
+          DatePicker: {
+            borderRadiusLG: 12,
+            borderRadiusSM: 8,
+            cellHeight: 30,
+            cellWidth: 36,
+          },
         },
       }}
     >

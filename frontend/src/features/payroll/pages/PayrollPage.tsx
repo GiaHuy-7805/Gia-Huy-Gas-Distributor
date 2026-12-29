@@ -1760,7 +1760,6 @@ export function PayrollPage() {
                   value={dayjs(advDate)}
                   allowClear={false}
                   format="DD/MM/YYYY"
-                  getPopupContainer={(trigger) => trigger.parentElement ?? document.body}
                   onChange={(value: Dayjs | null) => {
                     if (value) setAdvDate(value.format('YYYY-MM-DD'))
                   }}
@@ -1830,7 +1829,6 @@ export function PayrollPage() {
                   value={dayjs(shDate)}
                   allowClear={false}
                   format="DD/MM/YYYY"
-                  getPopupContainer={(trigger) => trigger.parentElement ?? document.body}
                   onChange={(value: Dayjs | null) => {
                     if (value) setShDate(value.format('YYYY-MM-DD'))
                   }}
