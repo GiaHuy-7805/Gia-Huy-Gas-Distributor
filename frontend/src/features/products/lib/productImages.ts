@@ -1,22 +1,38 @@
+import { getCatalogProductImage } from './productImageCatalog'
+
 export interface ProductImagePreset {
   label: string
   url: string
 }
 
 export const PRESET_PRODUCT_IMAGES: readonly ProductImagePreset[] = [
-  { label: 'Gas 12kg', url: '/images/products/gas-12kg.jpg' },
-  { label: 'Gas 45kg', url: '/images/products/gas-45kg.jpg' },
-  { label: 'Gạo túi/bao', url: '/images/products/rice-bag.jpg' },
-  { label: 'Nước bình 19L', url: '/images/products/water-bottle.jpg' },
-  { label: 'Bếp mặt kính', url: '/images/products/stove-glass.jpg' },
-  { label: 'Bếp inox/men', url: '/images/products/stove-classic.jpg' },
-  { label: 'Bếp âm', url: '/images/products/stove-builtin.jpg' },
-  { label: 'Bếp mini', url: '/images/products/stove-mini.jpg' },
-  { label: 'Bếp khò CN', url: '/images/products/stove-industrial.jpg' },
-  { label: 'Mâm đồng & điếu', url: '/images/products/part-burner.jpg' },
-  { label: 'Van & dây gas', url: '/images/products/part-valve-hose.jpg' },
-  { label: 'Bộ linh kiện', url: '/images/products/part-kit.jpg' },
+  { label: 'Gas 12kg', url: '/images/products/gas-12kg.png' },
+  { label: 'Gas 45kg', url: '/images/products/gas-45kg.png' },
+  { label: 'Gạo túi/bao', url: '/images/products/rice-bag.png' },
+  { label: 'Nước bình 19L', url: '/images/products/water-bottle.png' },
+  { label: 'Bếp mặt kính', url: '/images/products/stove-glass.png' },
+  { label: 'Bếp inox/men', url: '/images/products/stove-classic.png' },
+  { label: 'Bếp âm', url: '/images/products/stove-builtin.png' },
+  { label: 'Bếp mini', url: '/images/products/stove-mini.png' },
+  { label: 'Bếp khò CN', url: '/images/products/stove-industrial.png' },
+  { label: 'Mâm đồng & điếu', url: '/images/products/part-burner.png' },
+  { label: 'Van & dây gas', url: '/images/products/part-valve-hose.png' },
+  { label: 'Bộ linh kiện', url: '/images/products/part-kit.png' },
 ]
+
+const LEGACY_PRESET_MAP: Readonly<Record<string, string>> = Object.fromEntries(
+  PRESET_PRODUCT_IMAGES.map((preset) => [preset.url.replace(/\.png$/i, '.jpg'), preset.url]),
+)
+
+export function isLegacyPresetImageUrl(url?: string | null): boolean {
+  if (!url) return false
+  return Object.prototype.hasOwnProperty.call(LEGACY_PRESET_MAP, url.trim())
+}
+
+export function upgradeLegacyPresetUrl(url: string): string {
+  const trimmed = url.trim()
+  return LEGACY_PRESET_MAP[trimmed] ?? trimmed
+}
 
 export function resolveProductImage(product: {
   imageUrl?: string | null
@@ -25,29 +41,42 @@ export function resolveProductImage(product: {
   categoryName?: string
   hasContainer?: boolean
 }): string | null {
-  if (product.imageUrl && product.imageUrl.trim() !== '') return product.imageUrl.trim()
+  const rawUrl = product.imageUrl?.trim() ?? ''
+  if (rawUrl && !isLegacyPresetImageUrl(rawUrl)) {
+    return rawUrl
+  }
+
+  const catalogImg = getCatalogProductImage(product.code)
+  if (catalogImg) {
+    return catalogImg
+  }
+
+  if (rawUrl) {
+    return upgradeLegacyPresetUrl(rawUrl)
+  }
+
   const code = (product.code ?? '').toUpperCase()
   const name = (product.name ?? '').toLowerCase()
   const cat = (product.categoryName ?? '').toLowerCase()
 
   if (code.startsWith('BEP-') || (cat.includes('bếp') && !cat.includes('linh kiện'))) {
-    if (name.includes('âm')) return '/images/products/stove-builtin.jpg'
-    if (name.includes('mini')) return '/images/products/stove-mini.jpg'
-    if (name.includes('công nghiệp') || name.includes('khò')) return '/images/products/stove-industrial.jpg'
-    if (name.includes('kính')) return '/images/products/stove-glass.jpg'
-    return '/images/products/stove-classic.jpg'
+    if (name.includes('âm')) return '/images/products/stove-builtin.png'
+    if (name.includes('mini')) return '/images/products/stove-mini.png'
+    if (name.includes('công nghiệp') || name.includes('khò')) return '/images/products/stove-industrial.png'
+    if (name.includes('kính')) return '/images/products/stove-glass.png'
+    return '/images/products/stove-classic.png'
   }
   if (code.startsWith('LK-') || cat.includes('linh kiện')) {
     if (name.includes('đồng') || name.includes('mâm') || name.includes('đầu đốt') || name.includes('điếu')) {
-      return '/images/products/part-burner.jpg'
+      return '/images/products/part-burner.png'
     }
-    if (name.includes('van') || name.includes('dây')) return '/images/products/part-valve-hose.jpg'
-    return '/images/products/part-kit.jpg'
+    if (name.includes('van') || name.includes('dây')) return '/images/products/part-valve-hose.png'
+    return '/images/products/part-kit.png'
   }
-  if (code.startsWith('GAS45') || name.includes('45kg') || cat.includes('gas lớn')) return '/images/products/gas-45kg.jpg'
-  if (code.startsWith('GAS12') || product.hasContainer || cat.includes('gas')) return '/images/products/gas-12kg.jpg'
-  if (code.startsWith('GAO') || cat.includes('gạo') || name.includes('gạo')) return '/images/products/rice-bag.jpg'
-  if (code.startsWith('NUOC') || cat.includes('nước') || name.includes('nước')) return '/images/products/water-bottle.jpg'
+  if (code.startsWith('GAS45') || name.includes('45kg') || cat.includes('gas lớn')) return '/images/products/gas-45kg.png'
+  if (code.startsWith('GAS12') || product.hasContainer || cat.includes('gas')) return '/images/products/gas-12kg.png'
+  if (code.startsWith('GAO') || cat.includes('gạo') || name.includes('gạo')) return '/images/products/rice-bag.png'
+  if (code.startsWith('NUOC') || cat.includes('nước') || name.includes('nước')) return '/images/products/water-bottle.png'
   return null
 }
 
@@ -79,10 +108,10 @@ export function compressImageFile(file: File, maxDimension = 640): Promise<strin
           resolve(dataUrl)
           return
         }
-        ctx.fillStyle = '#ffffff'
-        ctx.fillRect(0, 0, width, height)
+        ctx.clearRect(0, 0, width, height)
         ctx.drawImage(img, 0, 0, width, height)
-        resolve(canvas.toDataURL('image/jpeg', 0.82))
+        const hasAlphaSource = file.type === 'image/png' || file.type === 'image/webp'
+        resolve(hasAlphaSource ? canvas.toDataURL('image/webp', 0.88) : canvas.toDataURL('image/jpeg', 0.84))
       }
       img.src = dataUrl
     }

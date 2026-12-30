@@ -55,16 +55,7 @@ export function ProductTable({
                 src={img}
                 alt={product.name}
                 loading="lazy"
-                style={{
-                  width: 48,
-                  height: 40,
-                  objectFit: 'contain',
-                  borderRadius: 6,
-                  background: '#fff',
-                  border: '1px solid #eef1f6',
-                  padding: 2,
-                  flexShrink: 0,
-                }}
+                className="h-10 w-12 shrink-0 rounded-md border border-border/70 bg-slate-100/80 object-contain p-0.5 dark:bg-slate-800/75"
               />
             ) : (
               <div
@@ -204,16 +195,7 @@ export function ProductTable({
                       src={img}
                       alt={product.name}
                       loading="lazy"
-                      style={{
-                        width: 48,
-                        height: 44,
-                        objectFit: 'contain',
-                        borderRadius: 8,
-                        background: '#fff',
-                        border: '1px solid #eef1f6',
-                        padding: 2,
-                        flexShrink: 0,
-                      }}
+                      className="h-11 w-12 shrink-0 rounded-lg border border-border/70 bg-slate-100/80 object-contain p-0.5 dark:bg-slate-800/75"
                     />
                   ) : (
                     <div
