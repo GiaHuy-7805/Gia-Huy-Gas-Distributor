@@ -342,13 +342,16 @@ export function StovesPage() {
                     return (
                       <Card key={stove.id} className="group flex flex-col justify-between overflow-hidden transition-all hover:shadow-md">
                         <div>
-                          <Link to={productDetailPath(stove.id)} className="relative block aspect-[4/3] w-full overflow-hidden border-b bg-white">
+                          <Link
+                            to={productDetailPath(stove.id)}
+                            className="relative block aspect-[4/3] w-full overflow-hidden border-b border-border/75 bg-gradient-to-b from-slate-100/85 to-slate-200/55 dark:from-slate-800/75 dark:to-slate-900/90"
+                          >
                             {img ? (
                               <img
                                 src={img}
                                 alt={stove.name}
                                 loading="lazy"
-                                className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]"
+                                className="h-full w-full object-contain p-3 drop-shadow-[0_8px_16px_rgba(15,23,42,0.16)] transition-transform duration-300 group-hover:scale-[1.03] dark:drop-shadow-[0_10px_20px_rgba(0,0,0,0.55)]"
                               />
                             ) : (
                               <div className="flex h-full items-center justify-center bg-muted/30 text-muted-foreground">
@@ -524,7 +527,7 @@ export function StovesPage() {
                                       src={img}
                                       alt={part.name}
                                       loading="lazy"
-                                      className="h-11 w-14 shrink-0 rounded-lg border border-border/70 bg-white object-contain p-0.5 shadow-xs"
+                                      className="h-11 w-14 shrink-0 rounded-lg border border-border/70 bg-slate-100/80 object-contain p-1 shadow-xs dark:bg-slate-800/75"
                                     />
                                   ) : null}
                                   <div className="min-w-0">
@@ -589,7 +592,11 @@ export function StovesPage() {
                   {(() => {
                     const img = resolveProductImage({ imageUrl: selectedStove.imageUrl, code: selectedStove.code, name: selectedStove.name, categoryName: 'Bếp' })
                     return img ? (
-                      <img src={img} alt={selectedStove.name} className="h-20 w-28 shrink-0 rounded-xl border bg-white object-contain p-1.5 shadow-xs" />
+                      <img
+                        src={img}
+                        alt={selectedStove.name}
+                        className="h-20 w-28 shrink-0 rounded-xl border border-border/80 bg-gradient-to-b from-slate-100/90 to-slate-200/60 object-contain p-1.5 shadow-xs dark:from-slate-800/80 dark:to-slate-900/90"
+                      />
                     ) : null
                   })()}
                   <div className="min-w-0 flex-1 space-y-1">

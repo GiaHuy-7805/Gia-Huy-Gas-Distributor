@@ -138,6 +138,7 @@ export function ProductForm({
       <CardContent>
         <ProductImagePicker
           value={values.imageUrl}
+          productCode={values.code}
           disabled={readOnly || saving}
           onChange={(imageUrl) => onChange({ imageUrl })}
         />
