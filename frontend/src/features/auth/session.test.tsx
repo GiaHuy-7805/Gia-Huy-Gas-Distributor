@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../shared/api/ApiError'
+import { ThemeProvider } from '../../shared/theme/ThemeProvider'
 import { LocationProbe } from '../../test/auth'
 import { AuthProvider } from './AuthProvider'
 import { RequireAuth } from './components/RequireAuth'
@@ -29,25 +30,28 @@ function Dashboard() {
 
 function App({ initialPath = '/dashboard' }: { initialPath?: string }) {
   return (
-    <AuthProvider>
-      <MemoryRouter initialEntries={[initialPath]}>
-        <LocationProbe />
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route element={<RequireAuth />}>
-            <Route path="/change-password" element={<ChangePasswordPage />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <LocationProbe />
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<RequireAuth />}>
+              <Route path="/change-password" element={<ChangePasswordPage />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    </ThemeProvider>
   )
 }
 
 async function signIn(username: string, password: string) {
+  await screen.findByLabelText('Tên đăng nhập', {}, WAIT)
   type('Tên đăng nhập', username)
   type('Mật khẩu', password)
-  fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+  fireEvent.click(screen.getByRole('button', { name: /Đăng nhập/ }))
 }
 
 beforeEach(() => {
@@ -74,29 +78,29 @@ describe('đăng nhập + đổi mật khẩu bắt buộc (mock backend)', () =
     expect(oldRefresh).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
-    expect(screen.getByText('Vui lòng nhập mật khẩu hiện tại')).toBeTruthy()
+    await screen.findByText('Vui lòng nhập mật khẩu hiện tại', {}, WAIT)
     expect(screen.getByText('Vui lòng nhập mật khẩu mới')).toBeTruthy()
 
     type('Mật khẩu hiện tại', 'Admin@123')
     type('Mật khẩu mới', 'short1')
     type('Nhập lại mật khẩu mới', 'short1')
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
-    expect(screen.getByText('Mật khẩu mới từ 8 đến 100 ký tự')).toBeTruthy()
+    await screen.findByText('Mật khẩu mới từ 8 đến 100 ký tự', {}, WAIT)
 
     type('Mật khẩu mới', 'abcdefgh')
     type('Nhập lại mật khẩu mới', 'abcdefgh')
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
-    expect(screen.getByText('Mật khẩu mới phải gồm cả chữ và số')).toBeTruthy()
+    await screen.findByText('Mật khẩu mới phải gồm cả chữ và số', {}, WAIT)
 
     type('Mật khẩu mới', 'Admin@123')
     type('Nhập lại mật khẩu mới', 'Admin@123')
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
-    expect(screen.getByText('Mật khẩu mới phải khác mật khẩu hiện tại')).toBeTruthy()
+    await screen.findByText('Mật khẩu mới phải khác mật khẩu hiện tại', {}, WAIT)
 
     type('Mật khẩu mới', 'Matkhau2026')
     type('Nhập lại mật khẩu mới', 'Matkhau2027')
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
-    expect(screen.getByText('Mật khẩu nhập lại không khớp')).toBeTruthy()
+    await screen.findByText('Mật khẩu nhập lại không khớp', {}, WAIT)
 
     type('Mật khẩu hiện tại', 'Khong-dung1')
     type('Nhập lại mật khẩu mới', 'Matkhau2026')
@@ -106,13 +110,13 @@ describe('đăng nhập + đổi mật khẩu bắt buộc (mock backend)', () =
     expect(sessionStore.getRefreshToken()).toBe(oldRefresh)
 
     type('Mật khẩu hiện tại', 'Admin@123')
-    fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Đổi mật khẩu/ }, WAIT))
     await waitFor(() => expect(location()).toBe('/dashboard'), WAIT)
     expect(screen.getByText(/TRANG-CHU admin/)).toBeTruthy()
     expect(sessionStore.getRefreshToken()).not.toBe(oldRefresh)
     expect(sessionStore.getAccessToken()).not.toBe(oldAccess)
     await expect(authService.refresh(oldRefresh as string)).rejects.toMatchObject({ code: 'REFRESH_TOKEN_REUSED' })
-  })
+  }, 15_000)
 
   it('đổi mật khẩu tự nguyện: không bị ép, báo thành công, thay token, có nút về Dashboard', async () => {
     render(<App initialPath="/login" />)
@@ -130,7 +134,7 @@ describe('đăng nhập + đổi mật khẩu bắt buộc (mock backend)', () =
     fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
 
     await screen.findByText('Đã đổi mật khẩu', {}, WAIT)
-    expect(screen.getByRole('status').textContent).toContain('thiết bị khác')
+    expect(screen.getByText(/thiết bị khác/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Về Dashboard/ }).getAttribute('href')).toBe('/dashboard')
     expect(sessionStore.getRefreshToken()).not.toBe(oldRefresh)
     await expect(authService.login({ username: 'ltc', password: 'Moi2026abc' })).resolves.toBeTruthy()

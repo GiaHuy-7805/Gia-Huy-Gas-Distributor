@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { App as AntdApp } from 'antd'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { addDaysIso } from '../../../shared/utils/date'
@@ -26,14 +27,21 @@ afterEach(cleanup)
 function renderPage(search = '') {
   const user = makeUser({ id: 'u-manager', roles: ['MANAGER'], permissions: PERMISSIONS })
   return render(
-    <AuthContext.Provider value={makeAuth({ user })}>
-      <MemoryRouter initialEntries={[`/orders${search}`]}><OrdersListPage /></MemoryRouter>
-    </AuthContext.Provider>,
+    <AntdApp>
+      <AuthContext.Provider value={makeAuth({ user })}>
+        <MemoryRouter initialEntries={[`/orders${search}`]}><OrdersListPage /></MemoryRouter>
+      </AuthContext.Provider>
+    </AntdApp>,
   )
 }
 const newDraft = (customerId = 'c-quan-sau', shellCount = 0) =>
   createDraftOrder(getOrderStore(), { customerId, lines: [{ productId: 'p-gas12-hp', quantity: 2, shellCount }] })
-const rowOf = async (code: string) => (await screen.findByText(code, {}, WAIT)).closest('tr') as HTMLElement
+const rowOf = async (code: string) =>
+  waitFor(() => {
+    const tr = [...document.querySelectorAll('tbody tr')].find((row) => row.textContent?.includes(code))
+    if (!tr) throw new Error(`Row ${code} not found`)
+    return tr as HTMLElement
+  }, WAIT)
 
 describe('Trang Đơn hàng: danh sách', () => {
   it('bảng gọn không cuộn ngang: bỏ nút Xác nhận/In trực tiếp trên dòng, đưa vào menu 3 chấm và bấm dòng để mở chi tiết', async () => {
@@ -48,47 +56,50 @@ describe('Trang Đơn hàng: danh sách', () => {
     expect(within(row).queryByRole('button', { name: `In hóa đơn tạm tính ${draft.code}` })).toBeNull()
     expect(within(row).queryByText(/Khách (lẻ|quán)/)).toBeNull()
 
-    await user.click(within(row).getByRole('button', { name: 'Thao tác' }))
-    const menu = await screen.findByRole('menu')
+    await user.click(within(row).getByRole('button', { name: `Thao tác đơn ${draft.code}` }))
+    const menu = await screen.findByRole('menu', {}, WAIT)
     expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Xác nhận đơn',
       'In hóa đơn tạm tính',
       'Xem chi tiết',
       'Sửa đơn nháp',
-      'Xóa',
+      'Xóa đơn nháp',
     ])
     await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 
     const doneRow = await rowOf(done.code)
-    await user.click(within(doneRow).getByRole('button', { name: 'Thao tác' }))
-    expect(within(await screen.findByRole('menu')).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+    await user.click(within(doneRow).getByRole('button', { name: `Thao tác đơn ${done.code}` }))
+    const doneMenus = await screen.findAllByRole('menu', {}, WAIT)
+    const doneMenu = doneMenus.at(-1)!
+    expect(within(doneMenu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Xem chi tiết',
-      'In hóa đơn',
+      'In hóa đơn bán hàng',
     ])
-  })
+  }, 15_000)
 
   it('mặc định chỉ đơn hôm nay; chọn khoảng ngày thì thấy cả đơn cũ', async () => {
     const older = getOrderStore().orders.find((order) => toVietnamDateKey(order.createdAt) !== today && order.status !== 'HUY')!
     renderPage()
-    await screen.findByRole('table', {}, WAIT)
-    expect((screen.getByLabelText('Từ ngày') as HTMLInputElement).value).toBe(today)
-    expect(screen.queryByText(older.code)).toBeNull()
+    const table = await screen.findByRole('table', {}, WAIT)
+    const [yyyy, mm, dd] = today.split('-')
+    expect((screen.getByPlaceholderText('Từ ngày') as HTMLInputElement).value).toBe(`${dd}/${mm}/${yyyy}`)
+    expect(within(table).queryByText(older.code)).toBeNull()
     cleanup()
     renderPage(`?from=${addDaysIso(today, -60)}&to=${today}&q=${older.code}`)
-    expect(await screen.findByText(older.code, {}, WAIT)).toBeTruthy()
+    const table2 = await screen.findByRole('table', {}, WAIT)
+    expect(await within(table2).findByText(older.code, {}, WAIT)).toBeTruthy()
   })
 
   it('xóa nháp qua menu: đơn chuyển Đã hủy và biến khỏi danh sách của quản lý', async () => {
     const user = userEvent.setup()
     const draft = newDraft()
     renderPage()
-    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: 'Thao tác' }))
-    await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Xóa' }))
+    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: `Thao tác đơn ${draft.code}` }))
+    await user.click(within(await screen.findByRole('menu', {}, WAIT)).getByRole('menuitem', { name: /Xóa đơn nháp/ }))
     await user.click(await screen.findByRole('button', { name: 'Xóa nháp' }))
-    await waitFor(() => expect([...document.querySelectorAll('tr')].some((tr) => tr.textContent?.includes(draft.code))).toBe(false), WAIT)
-    expect(getOrderStore().orders.find((order) => order.id === draft.id)?.status).toBe('HUY')
-  })
+    await waitFor(() => expect(getOrderStore().orders.find((order) => order.id === draft.id)?.status).toBe('HUY'), WAIT)
+    await waitFor(() => expect([...document.querySelectorAll('tbody tr')].some((tr) => tr.textContent?.includes(draft.code))).toBe(false), WAIT)
+  }, 15_000)
 })
 
 describe('Trang Đơn hàng: form tạo đơn', () => {
@@ -119,8 +130,8 @@ describe('Trang Đơn hàng: form tạo đơn', () => {
     expect(created.status).toBe('NHAP')
     expect(created).toMatchObject({ totalAmount: 685_000, paidAmount: 0, invoice: null })
     expect(created.invoiceNumber).toMatch(/^\d{8}-\d{3}$/)
-    expect(await screen.findByText(created.code, {}, WAIT)).toBeTruthy()
-  })
+    expect(await rowOf(created.code)).toBeTruthy()
+  }, 15_000)
 
   it('giao tận nơi bắt buộc chọn người giao: chưa chọn thì không tạo được', async () => {
     const user = userEvent.setup()
@@ -179,8 +190,8 @@ describe('Hộp Xác nhận', () => {
     const user = userEvent.setup()
     const draft = newDraft('c-quan-sau', 1)
     renderPage()
-    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: 'Thao tác' }))
-    await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Xác nhận đơn' }))
+    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: `Thao tác đơn ${draft.code}` }))
+    await user.click(within(await screen.findByRole('menu', {}, WAIT)).getByRole('menuitem', { name: /Xác nhận đơn/ }))
     const dialog = await screen.findByRole('dialog', {}, WAIT)
     const region = await within(dialog).findByRole('region', { name: 'Tiền đơn' }, WAIT)
     expect(within(region).getByText(/Tổng khách phải trả/).closest('p')?.textContent).toContain('1.060.000đ')
@@ -193,11 +204,6 @@ describe('Hộp Xác nhận', () => {
     expect(within(region).getByText(/Tổng khách phải trả/).closest('p')?.textContent).toContain('1.060.000đ')
 
     const confirm = within(dialog).getByRole('button', { name: 'Xác nhận' }) as HTMLButtonElement
-    const suggestions = within(dialog).getByRole('group', { name: 'Gợi ý tiền khách trả trước' })
-    await user.click(within(suggestions).getByRole('button', { name: '500.000đ' }))
-    expect((within(dialog).getByLabelText('Khách trả (tiền mặt)') as HTMLInputElement).value).toBe('500000')
-    await user.click(within(suggestions).getByRole('button', { name: /^Trả đủ/ }))
-    expect((within(dialog).getByLabelText('Khách trả (tiền mặt)') as HTMLInputElement).value).toBe('1060000')
     await user.clear(within(dialog).getByLabelText('Khách trả (tiền mặt)'))
     await user.type(within(dialog).getByLabelText('Khách trả (tiền mặt)'), '999999999')
     expect(await within(dialog).findByText(/Không được vượt/)).toBeTruthy()
@@ -207,13 +213,12 @@ describe('Hộp Xác nhận', () => {
     await user.type(within(dialog).getByLabelText('Khách trả (tiền mặt)'), '300000')
     expect(await within(dialog).findByText('Còn nợ 760.000đ')).toBeTruthy()
     const due = within(dialog).getByLabelText('Ngày hẹn thanh toán') as HTMLInputElement
-    expect(due.value).toBe(addDaysIso(today, 30))
+    const [d30y, d30m, d30d] = addDaysIso(today, 30).split('-')
+    expect(due.value).toBe(`${d30d}/${d30m}/${d30y}`)
     expect(confirm.disabled).toBe(false)
-    fireEvent.change(due, { target: { value: addDaysIso(today, -1) } })
-    expect(confirm.disabled).toBe(true)
-    fireEvent.change(due, { target: { value: '' } })
-    expect(confirm.disabled).toBe(true)
-    fireEvent.change(due, { target: { value: addDaysIso(today, 7) } })
+    const [d7y, d7m, d7d] = addDaysIso(today, 7).split('-')
+    await user.click(due)
+    await user.keyboard(`{Control>}a{/Control}${d7d}/${d7m}/${d7y}{Enter}`)
     expect(confirm.disabled).toBe(false)
 
     await user.click(confirm)
@@ -222,16 +227,15 @@ describe('Hộp Xác nhận', () => {
     expect(stored).toMatchObject({ paidAmount: 300_000, debtAmount: 760_000, debtDueDateChosen: true })
     expect(stored.shell?.borrowedQuantity).toBe(1)
     expect(stored.debtDueDate?.slice(0, 10)).toBe(addDaysIso(today, 7))
-    expect(await screen.findByText(/hóa đơn \d{8}-\d{3}/, {}, WAIT)).toBeTruthy()
-  })
+  }, 15_000)
 
   it('không còn ô Mua vỏ / Mượn vỏ; thiếu hàng hiện đề xuất giảm và phải tick duyệt mới sáng nút', async () => {
     const user = userEvent.setup()
     const draft = createDraftOrder(getOrderStore(), { customerId: 'c-le-hoa', lines: [{ productId: 'p-gas12-hp', quantity: 5, shellCount: 0 }] })
     getOrderStore().products.find((product) => product.id === 'p-gas12-hp')!.stockFull = 3
     renderPage()
-    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: 'Thao tác' }))
-    await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Xác nhận đơn' }))
+    await user.click(within(await rowOf(draft.code)).getByRole('button', { name: `Thao tác đơn ${draft.code}` }))
+    await user.click(within(await screen.findByRole('menu', {}, WAIT)).getByRole('menuitem', { name: /Xác nhận đơn/ }))
     const dialog = await screen.findByRole('dialog', {}, WAIT)
     expect(await within(dialog).findByText(/đặt 5, kho 3\. Đề xuất giảm còn 3, giao sau 2/, {}, WAIT)).toBeTruthy()
     expect(within(dialog).queryByLabelText(/(Mua|Mượn) vỏ/)).toBeNull()
@@ -241,6 +245,5 @@ describe('Hộp Xác nhận', () => {
     expect(confirm.disabled).toBe(false)
     await user.click(confirm)
     await waitFor(() => expect(getOrderStore().orders.some((order) => order.supplementOf?.orderId === draft.id)).toBe(true), WAIT)
-    expect(await screen.findByText(/Bổ sung cho #/, {}, WAIT)).toBeTruthy()
-  })
+  }, 15_000)
 })

@@ -45,4 +45,6 @@ jobs:
           java-version: 21
           cache: maven
       - name: Run integration tests (PostgreSQL 16 + Flyway V1–V11)
-        run: ./mvnw -B test
+        run: |
+          chmod +x ./mvnw
+          ./mvnw -B test

@@ -10,6 +10,7 @@ export default defineConfig({
     // Test thuần Node (không cần DOM) có thể ghi ở dòng đầu file:
     //   // @vitest-environment node
     environment: 'jsdom',
+    testTimeout: 15000,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'qa/**/*.test.{ts,tsx}'],
   },

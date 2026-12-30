@@ -29,9 +29,14 @@ export function ChangePasswordPage() {
   if (!user) return <Navigate to={ROUTE_PATHS.login} replace />
   const forced = user.mustChangePassword
 
-  async function handleFinish(values: ChangePasswordValues) {
+  async function handleFinish(values: Partial<ChangePasswordValues>) {
     if (submitting) return
-    const invalid = validateChangePassword(values)
+    const normalized: ChangePasswordValues = {
+      currentPassword: values.currentPassword ?? '',
+      newPassword: values.newPassword ?? '',
+      confirmPassword: values.confirmPassword ?? '',
+    }
+    const invalid = validateChangePassword(normalized)
     setFormError(null)
     if (Object.keys(invalid).length > 0) {
       form.setFields(
@@ -44,7 +49,7 @@ export function ChangePasswordPage() {
 
     setSubmitting(true)
     try {
-      await changePassword({ currentPassword: values.currentPassword, newPassword: values.newPassword })
+      await changePassword({ currentPassword: normalized.currentPassword, newPassword: normalized.newPassword })
       form.resetFields()
       if (forced) navigate(getRedirectTarget(location.state), { replace: true })
       else setDone(true)
@@ -103,6 +108,7 @@ export function ChangePasswordPage() {
           layout="vertical"
           size="large"
           requiredMark={false}
+          initialValues={{ currentPassword: '', newPassword: '', confirmPassword: '' }}
           onFinish={(values) => void handleFinish(values)}
         >
           <Form.Item name="currentPassword" label="Mật khẩu hiện tại">

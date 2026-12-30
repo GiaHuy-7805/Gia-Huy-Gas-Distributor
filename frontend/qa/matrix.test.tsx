@@ -34,12 +34,12 @@ describe('route matrix + guard', () => {
 
   it('guard ON: non-admin sees 403 on /settings; admin sees page', async () => {
     vi.stubEnv('VITE_ENFORCE_ROUTE_GUARD', 'true')
-    const { RequireRole } = await import('../src/features/auth/components/RequireRole')
+    const { RequireAccess } = await import('../src/features/auth/components/RequireAccess')
     const { AuthContext } = await import('../src/features/auth/authContext')
     const { MemoryRouter } = await import('react-router-dom')
     const mk = (role: string) => (
       <MemoryRouter><AuthContext.Provider value={{ status: 'authenticated', user: user(role) as never, establishSession() {}, clearSession() {} }}>
-        <RequireRole roles={['ADMIN']}><p>SETTINGS OK</p></RequireRole></AuthContext.Provider></MemoryRouter>)
+        <RequireAccess roles={['ADMIN']}><p>SETTINGS OK</p></RequireAccess></AuthContext.Provider></MemoryRouter>)
     render(mk('MANAGER')); expect(screen.getByText('Bạn không có quyền truy cập')).toBeTruthy(); cleanup()
     render(mk('ADMIN')); expect(screen.getByText('SETTINGS OK')).toBeTruthy()
   })

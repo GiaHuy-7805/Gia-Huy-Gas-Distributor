@@ -20,7 +20,7 @@ describe('SubPageHeader & useSmartBack', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Quay lại Đơn hàng' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Đơn hàng' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Đơn hàng' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'DH-261227-004' })).toBeTruthy()
 
     fireEvent.keyDown(window, { key: 'Escape' })

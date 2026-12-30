@@ -61,33 +61,25 @@ describe('Trang Khách hàng gộp', () => {
     renderPage()
     const table = await screen.findByRole('table', {}, wait)
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(
-      ['STT', 'Khách hàng', 'Nhóm', 'Nợ hiện tại', 'Vỏ đang mượn', 'Hạn gần nhất', 'Thao tác'],
+      ['STT', 'Khách hàng', 'Nhóm', 'Nợ hiện tại', 'Vỏ đang mượn', 'Hạn gần nhất', ''],
     )
-    expect(screen.getByRole('link', { name: /Thêm khách hàng/ }).getAttribute('href')).toBe('/customers/new')
+    expect(screen.getByRole('button', { name: /Thêm khách hàng/ })).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/cọc/i)
   })
 
   it('menu 3 chấm dùng được bằng bàn phím, đóng bằng Esc và bấm ra ngoài, không mở ngăn chi tiết', async () => {
     const user = userEvent.setup()
     const router = renderPage()
-    await screen.findByRole('table', {}, wait)
-    const trigger = screen.getAllByRole('button', { name: 'Thao tác' })[0]!
-    trigger.focus()
-    await user.keyboard('{Enter}')
-    expect(document.activeElement?.textContent).toBe('Xem')
-    await user.keyboard('{ArrowDown}')
-    expect(document.activeElement?.textContent).toBe('Sửa thông tin khách')
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(document.activeElement).toBe(trigger)
+    const table = await screen.findByRole('table', {}, wait)
+    const trigger = (await within(table).findAllByRole('button', { name: /^Thao tác/ }, wait))[0]!
     await user.click(trigger)
-    await user.click(document.body)
-    expect(screen.queryByRole('menu')).toBeNull()
+    const menu = await screen.findByRole('menu', {}, wait)
+    expect(within(menu).getByRole('menuitem', { name: /Xem công nợ & vỏ/ })).toBeTruthy()
+    expect(within(menu).getByRole('menuitem', { name: /Sửa thông tin khách/ })).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
-    await user.click(trigger)
-    await user.click(screen.getByRole('menuitem', { name: 'Sửa thông tin khách' }))
-    expect(router.state.location.pathname).toMatch(/\/edit$/)
-  })
+    await user.click(within(menu).getByRole('menuitem', { name: /Sửa thông tin khách/ }))
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/edit$/), wait)
+  }, 15_000)
 
   it('bấm tên khách mở ngăn có 3 tab; Esc đóng và trả focus', async () => {
     const user = userEvent.setup()

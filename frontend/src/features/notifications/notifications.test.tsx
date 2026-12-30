@@ -82,9 +82,9 @@ describe('thông báo', () => {
     setup()
     expect(screen.queryByText(/Thông báo demo/)).toBeNull()
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe(`true|ready|${total}`), WAIT)
-    expect(screen.getByRole('button', { name: `Chưa đọc (${total})` })).toBeTruthy()
+    expect(screen.getByText(`Chưa đọc (${total})`)).toBeTruthy()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Đánh dấu đã đọc' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Đã đọc' })[0]!)
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe(`true|ready|${total - 1}`), WAIT)
 
     fireEvent.click(screen.getByRole('button', { name: /Đánh dấu đã đọc tất cả/ }))
@@ -96,17 +96,17 @@ describe('thông báo', () => {
     const total = await expectedCount()
     setup()
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe(`true|ready|${total}`), WAIT)
-    fireEvent.click(screen.getByRole('button', { name: `Chưa đọc (${total})` }))
-    expect(screen.getAllByRole('listitem')).toHaveLength(total)
+    fireEvent.click(screen.getByText(`Chưa đọc (${total})`))
+    expect(screen.getAllByRole('button', { name: 'Đã đọc' })).toHaveLength(total)
     fireEvent.click(screen.getByRole('button', { name: /Đánh dấu đã đọc tất cả/ }))
-    await screen.findByText('Không có thông báo phù hợp', {}, WAIT)
+    await screen.findByText('Không có thông báo nào phù hợp', {}, WAIT)
   })
 
   it('lỗi tải hiện thông báo lỗi và có nút thử lại', async () => {
     const total = await expectedCount()
     vi.spyOn(notificationService, 'list').mockRejectedValueOnce(new Error('boom'))
     setup()
-    await screen.findByText('Không tải được thông báo', {}, WAIT)
+    await screen.findByText('Không tải được danh sách thông báo', {}, WAIT)
     fireEvent.click(screen.getByRole('button', { name: /Thử lại/ }))
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe(`true|ready|${total}`), WAIT)
   })

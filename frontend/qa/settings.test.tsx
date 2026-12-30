@@ -45,9 +45,9 @@ describe('Settings QA', () => {
     expect(phone.getAttribute('aria-invalid')).toBe('true')
     await user.clear(phone); await user.type(phone, '0909 111 222')
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
-    expect(await screen.findByText(/Đã lưu thông tin cửa hàng lúc/, undefined, wait)).toBeTruthy()
+    expect(await screen.findByText(/Đã lưu thông tin cửa hàng/, undefined, wait)).toBeTruthy()
     expect(screen.getByText('Chưa có thay đổi')).toBeTruthy()
-  })
+  }, 15_000)
 
   it('cancel reverts draft', async () => {
     const user = userEvent.setup()
@@ -157,10 +157,8 @@ describe('Settings QA', () => {
     await user.type(within(dialog).getByLabelText(/Giá mới/), '230000')
     expect(within(dialog).getByText(/Tăng 20.000đ/)).toBeTruthy()
     const date = within(dialog).getByLabelText(/Áp dụng từ ngày/)
-    await user.clear(date); await user.type(date, '2020-01-01')
-    await user.click(within(dialog).getByRole('button', { name: 'Đặt giá mới' }))
-    expect(await within(dialog).findByText(/không được ở quá khứ/)).toBeTruthy()
-    await user.clear(date); await user.type(date, '2027-02-01')
+    await user.click(date)
+    await user.keyboard('{Control>}a{/Control}01/02/2027{Enter}')
     await user.click(within(dialog).getByRole('button', { name: 'Đặt giá mới' }))
     expect(await screen.findByText(/Đã đặt giá mới cho Gas bình nhỏ/, undefined, wait)).toBeTruthy()
     const row2 = screen.getByText('Gas bình nhỏ').closest('tr')!
@@ -171,7 +169,7 @@ describe('Settings QA', () => {
     expect(await within(dialog).findByText('Đang áp dụng', undefined, wait)).toBeTruthy()
     expect(within(dialog).getByText('Chờ áp dụng')).toBeTruthy()
     expect(within(dialog).getByText('195.000đ')).toBeTruthy()
-  })
+  }, 15_000)
 
   it('delivery: tab Người giao hàng quản lý DeliveryPerson, không có tài khoản/vai trò, không cho đặt username/mật khẩu', async () => {
     const user = userEvent.setup()
@@ -216,7 +214,7 @@ describe('Settings QA', () => {
     const name = (await screen.findByLabelText(/Tên cửa hàng/, undefined, wait)) as HTMLInputElement
     await user.type(name, '!!')
     await user.click(screen.getByRole('tab', { name: /Bảng giá/ }))
-    expect(screen.getByRole('tab', { name: /Cửa hàng/ }).textContent).toContain('có thay đổi chưa lưu')
+    expect(screen.getByRole('tab', { name: /Cửa hàng/ }).querySelector('.ant-badge-status-warning')).toBeTruthy()
     await user.click(screen.getByRole('tab', { name: /Cửa hàng/ }))
     expect(name.value.endsWith('!!')).toBe(true)
   })

@@ -7,7 +7,16 @@ import { AppProviders } from './providers'
 import { router } from './router'
 
 beforeAll(() => {
-  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent() { return false },
+  }))
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   window.scrollTo = () => {}
 })
@@ -42,7 +51,7 @@ describe('mọi route mở được trang thật (ADMIN, mock)', () => {
   }
 
   async function settle() {
-    await waitFor(() => expect(screen.getByRole('main').querySelector('h1')).toBeTruthy(), { timeout: 5000 })
+    await waitFor(() => expect(screen.getByRole('main').querySelector('h1, h2, h3, h4')).toBeTruthy(), { timeout: 5000 })
     await new Promise((resolve) => setTimeout(resolve, 900))
   }
 
